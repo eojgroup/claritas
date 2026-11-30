@@ -87,7 +87,6 @@ import {
   trackDemandSignal,
   updateAutomationRule,
 } from "./ingestion-automation";
-import { getBillingPublicUrls } from "./billing";
 import {
   ensureNewsSummaryTranslation,
   normalizeNewsLanguageCode,
@@ -1685,17 +1684,8 @@ app.get("/api/billing/me", requireSession, async (_req, res) => {
       };
     };
     const billing = locals.auth?.user?.billing ?? null;
-    const urls = getBillingPublicUrls();
-    return res.json({
-      billing: billing || {
-        paywall_enabled: false,
-        has_access: true,
-        reason: "paywall_disabled",
-        checkout_url: urls.checkout_url,
-        portal_url: urls.portal_url,
-        subscription: null,
-      },
-    });
+    if (!billing) return res.status(503).json({ error: "Subscription status is temporarily unavailable. Retry shortly." });
+    return res.json({ billing });
   } catch (e: any) {
     return res.status(500).json({ error: e.message || String(e) });
   }

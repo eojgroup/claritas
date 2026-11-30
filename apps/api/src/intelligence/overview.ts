@@ -1,6 +1,6 @@
 import { headlineTranslationFields, type HeadlineTranslationPresentation } from "./translation-presentation";
 import { sourceRecordBigintSql, canonicalSocialSignalBigintSql } from "./source-record";
-import { activeSocialEvidenceSql } from "./event-priority";
+import { activeSocialEvidenceSql, eventOriginDomainSql } from "./event-priority";
 import { intelligenceEventExpiresAtSql, intelligenceEventFreshness } from "./freshness";
 import { OVERVIEW_TOPICS, OVERVIEW_EVENT_LIMIT, OVERVIEW_TIMELINE_LIMIT,
   normalizeOverviewOptions, overviewWindow, buildOverviewAnalytics, overviewTopic, overviewPriority,
@@ -87,7 +87,7 @@ export function buildOverviewEventQuery(ids: string[]) {
       event.start_time,event.last_activity_time,event.primary_location_id,event.primary_country_iso2,
       event.source_diversity,event.domain_count,event.relevance_score,event.urgency_score,event.materiality_score,
       ${intelligenceEventExpiresAtSql("event")} AS expires_at,
-      COALESCE(NULLIF(feed.metadata->>'origin_domain',''),'news') AS origin_domain,
+      ${eventOriginDomainSql("event")} AS origin_domain,
       location.canonical_name AS location_name,location.location_type,location.monitoring_tier,
       COALESCE(CASE WHEN event.geography IS NULL THEN NULL ELSE ST_Y(ST_PointOnSurface(event.geography)) END,location.latitude) AS latitude,
       COALESCE(CASE WHEN event.geography IS NULL THEN NULL ELSE ST_X(ST_PointOnSurface(event.geography)) END,location.longitude) AS longitude,
@@ -160,7 +160,7 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
       WHERE feed.last_activity_time >= $1::timestamptz AND feed.last_activity_time <= $2::timestamptz
         AND ($3::timestamptz IS NULL OR (feed.last_activity_time,feed.id)<($3::timestamptz,$4::uuid))
       ORDER BY feed.last_activity_time DESC,feed.id DESC LIMIT $5
-    ) SELECT projection.*,location.canonical_name AS location_name,country.name AS country_name,
+    ) SELECT projection.*,${eventOriginDomainSql("event")} AS origin_domain,location.canonical_name AS location_name,country.name AS country_name,
       (projection.status<>'dismissed'
         AND NOT (COALESCE(projection.metadata->>'canonical_evidence_key','') LIKE 'news:global_event:%'
           AND projection.domain_count<=1 AND projection.source_diversity<=1 AND projection.relevance_score<0.65)

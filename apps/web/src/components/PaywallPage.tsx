@@ -2,7 +2,7 @@ import type { AuthUser, BillingAccessState } from "../lib/api";
 
 type PaywallPageProps = {
   user: AuthUser;
-  billing: BillingAccessState;
+  billing?: BillingAccessState | null;
   onRefresh: () => void;
   onSignOut: () => void;
   refreshing: boolean;
@@ -28,14 +28,16 @@ export default function PaywallPage({
   refreshing,
   signingOut,
 }: PaywallPageProps) {
-  const subscription = billing.subscription;
+  const subscription = billing?.subscription;
+  const checkoutURL = secureBillingURL(billing?.checkout_url);
+  const portalURL = secureBillingURL(billing?.portal_url);
 
   return (
     <div className="min-h-screen bg-[color:var(--shell-bg)] text-[color:var(--shell-ink)]">
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] p-6 shadow-sm sm:p-8">
           <div className="text-xs uppercase tracking-[0.32em] text-[color:var(--shell-muted)]">
-            Payment required
+            Your Claritas account
           </div>
           <h1
             className="mt-3 text-3xl font-semibold text-[color:var(--shell-ink)]"
@@ -44,16 +46,21 @@ export default function PaywallPage({
             Activate access to Claritas
           </h1>
           <p className="mt-3 text-sm text-[color:var(--shell-muted)]">
-            You are signed in as {user.email ?? user.display_name ?? `user #${user.id}`}, but this account does not
-            currently have paid access to the application data endpoints.
+            Signed in as {user.email ?? user.display_name ?? `user #${user.id}`}. Activate a subscription to explore developments, live transport, markets and imagery in one workspace.
           </p>
 
+          <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+            {["World map & country insights", "News & daily briefings", "Transport & market context", "Event imagery & evidence"].map((feature) => (
+              <li key={feature} className="rounded-xl bg-[color:var(--shell-bg)] px-4 py-3">{feature}</li>
+            ))}
+          </ul>
+
           <div className="mt-5 rounded-2xl border border-[color:var(--shell-border)] bg-[color:var(--shell-bg)] p-4 text-sm">
-            <div className="font-semibold text-[color:var(--shell-ink)]">Status: {reasonLabel(billing.reason)}</div>
+            <div className="font-semibold text-[color:var(--shell-ink)]">{billing ? reasonLabel(billing.reason) : "Subscription status unavailable"}</div>
             <div className="mt-1 text-[color:var(--shell-muted)]">
               {subscription
                 ? `Plan: ${subscription.plan.name} (${subscription.plan.code}) · Subscription: ${subscription.status}`
-                : "No subscription is currently associated with this account."}
+                : billing ? "Choose access for this account. Signing in does not start a paid subscription." : "Refresh access to check your subscription. Your account is still signed in."}
             </div>
             {subscription?.current_period_end && (
               <div className="mt-1 text-[color:var(--shell-muted)]">
@@ -63,21 +70,19 @@ export default function PaywallPage({
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
-            {billing.checkout_url ? (
+            {checkoutURL ? (
               <a
-                href={billing.checkout_url}
+                href={checkoutURL}
                 className="inline-flex items-center rounded-full border border-[color:var(--shell-strong)] bg-[color:var(--shell-strong)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--shell-on-strong)]"
               >
                 Subscribe now
               </a>
             ) : (
-              <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
-                Checkout URL not configured
-              </span>
+              billing && <p className="w-full text-sm text-[color:var(--shell-muted)]">Online subscriptions are not available yet. If your organization provides access, ask its Claritas administrator to activate your account.</p>
             )}
-            {billing.portal_url && (
+            {portalURL && (
               <a
-                href={billing.portal_url}
+                href={portalURL}
                 className="inline-flex items-center rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--shell-ink)]"
               >
                 Manage billing
@@ -89,7 +94,7 @@ export default function PaywallPage({
               disabled={refreshing}
               className="inline-flex items-center rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--shell-ink)] disabled:opacity-50"
             >
-              {refreshing ? "Checking…" : "I have paid, refresh"}
+              {refreshing ? "Checking…" : "Refresh access"}
             </button>
             <button
               type="button"
@@ -104,4 +109,12 @@ export default function PaywallPage({
       </div>
     </div>
   );
+}
+
+function secureBillingURL(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+  } catch { return null; }
 }

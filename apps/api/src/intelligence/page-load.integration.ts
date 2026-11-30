@@ -194,6 +194,28 @@ test("authenticated overview page and readiness survive a real HTTP burst of blo
     const weather = await read(`/api/intelligence/events/${fixture}/weather`);
     assert.equal(weather.status, 200);
     assert.equal(weather.body.weather, null, "missing weather is an explicit null object, never an array");
+
+    // The same newly-created account is authenticated without an admin role
+    // or subscription. Signup must reach billing, never paid data endpoints.
+    await pool.query("DELETE FROM auth_user_role WHERE user_id=$1", [userID]);
+    const unpaid = await read("/api/auth/me");
+    assert.equal(unpaid.status, 200);
+    assert.equal(unpaid.body.user.billing.reason, "no_subscription");
+    assert.equal(unpaid.body.user.billing.has_access, false);
+    const billing = await read("/api/billing/me");
+    assert.equal(billing.status, 200);
+    assert.equal(billing.body.billing.has_access, false);
+    for (const path of ["/api/intelligence/overview", "/api/briefings/daily/latest", `/api/intelligence/events/${fixture}`, "/api/transport/positions", "/api/news"]) {
+      const blocked = await read(path);
+      assert.equal(blocked.status, 402, path);
+      assert.equal(blocked.body.error, "payment_required");
+    }
+    await pool.query(`INSERT INTO billing_subscription(user_id,plan_id,status,current_period_end)
+      SELECT $1,id,'active',now()+interval '30 days' FROM billing_plan WHERE code='pro'`, [userID]);
+    const activated = await read("/api/auth/me");
+    assert.equal(activated.body.user.billing.has_access, true);
+    assert.equal(activated.body.user.billing.reason, "active_subscription");
+    assert.equal((await read(`/api/intelligence/events/${fixture}`)).status, 200);
   } finally {
     try {
       if (blocker) {

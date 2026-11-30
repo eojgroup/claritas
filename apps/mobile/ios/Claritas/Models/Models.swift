@@ -447,6 +447,9 @@ struct AuthUser: Codable {
     let avatar_url: String?
     let roles: [String]?
     let billing: BillingAccessState?
+
+    /// A missing or unreadable billing response never unlocks paid data.
+    var hasPaidAccess: Bool { billing?.has_access == true }
 }
 
 enum ClaritasInterfaceLanguage {

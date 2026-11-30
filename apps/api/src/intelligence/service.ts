@@ -1435,6 +1435,11 @@ export async function upsertIntelligenceSignalTx(
       })
     : null;
   const eventMetadata = { ...(input.metadata ?? {}) };
+  if (!existing.rows[0] && !eventMetadata.origin_domain) {
+    eventMetadata.origin_domain = input.evidence.domain === "disaster" ? "earth_observation"
+      : input.evidence.domain === "earth_observation" && ["earth_observation", "earth_scene"].includes(input.evidence.sourceRecordType) ? "imagery"
+        : input.evidence.domain;
+  }
   delete eventMetadata.exact_geography;
   delete eventMetadata.geography_provenance_key;
   if (trustedIncomingCoordinates) {
@@ -1480,13 +1485,13 @@ export async function upsertIntelligenceSignalTx(
        dedupe_key, event_type, title, summary, status, severity, confidence,
        start_time, last_activity_time, primary_location_id, primary_country_iso2,
        geography, relevance_score, urgency_score, materiality_score,
-       score_components, metadata
+       score_components, metadata, end_time
      ) VALUES (
        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10::uuid,$11,
        CASE WHEN $12::double precision IS NULL OR $13::double precision IS NULL THEN NULL
             ELSE ST_SetSRID(ST_MakePoint($13,$12),4326) END,
        $14,$15,$16,$17::jsonb,
-       $18::jsonb || jsonb_build_object('canonical_signal_rank',$20::double precision,'canonical_evidence_key',$21::text)
+       $18::jsonb || jsonb_build_object('canonical_signal_rank',$20::double precision,'canonical_evidence_key',$21::text),$23::timestamptz
      )
      ON CONFLICT (dedupe_key) DO UPDATE SET
        event_type = CASE WHEN $19::boolean THEN EXCLUDED.event_type ELSE intelligence_event.event_type END,
@@ -1501,6 +1506,7 @@ export async function upsertIntelligenceSignalTx(
        confidence = GREATEST(intelligence_event.confidence, EXCLUDED.confidence),
        start_time = LEAST(intelligence_event.start_time, EXCLUDED.start_time),
        last_activity_time = GREATEST(intelligence_event.last_activity_time, EXCLUDED.last_activity_time),
+       end_time = CASE WHEN $19::boolean THEN COALESCE(EXCLUDED.end_time,intelligence_event.end_time) ELSE intelligence_event.end_time END,
        primary_location_id = CASE
          WHEN intelligence_event.primary_location_id IS NULL THEN EXCLUDED.primary_location_id
          WHEN EXCLUDED.primary_location_id IS NULL THEN intelligence_event.primary_location_id
@@ -1536,6 +1542,7 @@ export async function upsertIntelligenceSignalTx(
       Math.min(1, Math.max(0, input.materialityScore)),
       JSON.stringify(input.scoreComponents), JSON.stringify(eventMetadata),
       replaceCanonical, incomingCanonicalRank, canonicalEvidenceKey, Boolean(trustedIncomingCoordinates),
+      input.endTime && Number.isFinite(input.endTime.getTime()) ? input.endTime : null,
     ],
   );
   let event = eventResult.rows[0];

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ArrowUpRight, Check, LockKeyhole, Radio, Satellite, ShieldCheck } from "lucide-react";
 import type { AuthProvider, AuthProviderId } from "../lib/api";
 import googleIcon from "../assets/provider-icons/google.svg";
@@ -88,6 +88,7 @@ function ProviderButton({
 }
 
 export default function LoginPage({ providers, providersLoading = false, status, error, onSignIn, onRetry }: LoginPageProps) {
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const enabledProviders = useMemo(() => {
     const enabled = new Set(
       providers.filter((provider) => provider.enabled).map((provider) => provider.id),
@@ -169,11 +170,17 @@ export default function LoginPage({ providers, providersLoading = false, status,
               Secure access
             </div>
             <h2 className="mt-5 font-[var(--font-display)] text-3xl font-semibold tracking-[-0.025em] text-[#10283a]">
-              Enter your workspace
+              {creatingAccount ? "Create your Claritas account" : "Enter your workspace"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              Sign in with the identity provider trusted by your organization. Claritas never asks for a separate password.
+              {creatingAccount
+                ? "Create your account with a trusted provider, then activate access to your workspace. Signing up does not start a paid subscription."
+                : "Sign in with your trusted identity provider. Claritas never asks for a separate password."}
             </p>
+            <div className="mt-5 flex gap-2" role="group" aria-label="Account access">
+              <button type="button" aria-pressed={!creatingAccount} onClick={() => setCreatingAccount(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold aria-pressed:bg-[#10283a] aria-pressed:text-white">Sign in</button>
+              <button type="button" aria-pressed={creatingAccount} onClick={() => setCreatingAccount(true)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold aria-pressed:bg-[#10283a] aria-pressed:text-white">Create account</button>
+            </div>
 
             {error ? (
               <div role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-5 text-rose-800">
@@ -191,7 +198,7 @@ export default function LoginPage({ providers, providersLoading = false, status,
                 enabledProviders.map((provider) => (
                   <ProviderButton
                     key={provider.id}
-                    provider={provider}
+                    provider={creatingAccount ? { ...provider, label: provider.label.replace("Continue", "Sign up") } : provider}
                     busy={false}
                     onClick={() => onSignIn(provider.id)}
                   />

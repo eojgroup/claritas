@@ -955,7 +955,7 @@ struct PaywallView: View {
                 VStack(spacing: 16) {
                     AdminCard {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Payment required")
+                            Text("Your Claritas account")
                                 .font(.caption.weight(.semibold))
                                 .tracking(2)
                                 .foregroundStyle(.secondary)
@@ -964,7 +964,7 @@ struct PaywallView: View {
                                 .font(.title3.weight(.semibold))
 
                             Text(
-                                "You are signed in as \(userLabel), but this account does not currently have paid access to the application data endpoints."
+                                "Signed in as \(userLabel). Activate a subscription to explore developments, transport, markets and imagery in one workspace."
                             )
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -987,12 +987,19 @@ struct PaywallView: View {
                                     .foregroundStyle(.secondary)
                             }
 
+                            if billing != nil && checkoutURL == nil {
+                                Text("Online subscriptions are not available yet. If your organization provides access, ask its Claritas administrator to activate your account.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+
                             HStack(spacing: 10) {
-                                Button("Subscribe now") {
-                                    openLink(billing?.checkout_url)
+                                if checkoutURL != nil {
+                                    Button("Subscribe now") {
+                                        openLink(billing?.checkout_url)
+                                    }
+                                    .buttonStyle(.borderedProminent)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(checkoutURL == nil)
 
                                 if portalURL != nil {
                                     Button("Manage billing") {
@@ -1003,7 +1010,7 @@ struct PaywallView: View {
                             }
 
                             HStack(spacing: 10) {
-                                Button(model.isRefreshingAccess ? "Checking…" : "I have paid, refresh") {
+                                Button(model.isRefreshingAccess ? "Checking…" : "Refresh access") {
                                     Task {
                                         await model.refreshAccess()
                                     }
@@ -1018,6 +1025,10 @@ struct PaywallView: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .disabled(isSigningOut)
+                            }
+
+                            if let error = model.authError {
+                                Text(error).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1063,13 +1074,15 @@ struct PaywallView: View {
         case "admin_override":
             return "Admin override"
         default:
-            return "Access managed by billing"
+            return "Subscription status unavailable"
         }
     }
 
     private var subscriptionSummary: String {
         guard let subscription = billing?.subscription else {
-            return "No subscription is currently associated with this account."
+            return billing == nil
+                ? "Refresh access to check your subscription. Your account is still signed in."
+                : "Signing in does not start a paid subscription."
         }
         return "Plan: \(subscription.plan.name) (\(subscription.plan.code)) - Subscription: \(subscription.status)"
     }
@@ -1096,7 +1109,8 @@ struct PaywallView: View {
 
     private func validatedURL(_ rawURL: String?) -> URL? {
         guard let rawURL,
-              let url = URL(string: rawURL) else {
+              let url = URL(string: rawURL), url.scheme?.lowercased() == "https",
+              url.host != nil, url.user == nil, url.password == nil else {
             return nil
         }
         return url

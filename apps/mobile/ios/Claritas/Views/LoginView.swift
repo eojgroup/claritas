@@ -119,7 +119,7 @@ struct LoginView: View {
 
             Text(mode == .signin
                  ? "Use your trusted identity provider to access the Claritas signal desk."
-                 : "Create your Claritas account using the provider you already trust.")
+                 : "Create your account, then activate a subscription to explore Claritas. Signing up does not start a paid subscription.")
                 .font(.footnote)
                 .foregroundStyle(ClaritasPalette.shellMuted(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -357,7 +357,7 @@ private struct ProviderMeta {
         case .apple:
             return ProviderMeta(
                 title: mode == .signin ? "Continue with Apple" : "Sign up with Apple",
-                subtitle: "Apple ID for iOS and macOS"
+                subtitle: "Apple Account"
             )
         }
     }

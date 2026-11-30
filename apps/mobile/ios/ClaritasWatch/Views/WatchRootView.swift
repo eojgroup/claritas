@@ -51,6 +51,21 @@ struct WatchRootView: View {
         Group {
             if !model.hasSession {
                 WatchPairingView()
+            } else if !model.hasPaidAccess {
+                ScrollView {
+                    VStack(spacing: 12) {
+                        Image(systemName: "lock.shield").font(.title2).foregroundStyle(WatchPalette.orange)
+                        Text("Claritas access").font(.headline)
+                        if case .refreshing = model.connectionState {
+                            ProgressView("Checking subscription…")
+                        } else {
+                            Text(model.accessError ?? "Activate a subscription on your iPhone to explore Claritas on your Watch.")
+                                .font(.footnote).multilineTextAlignment(.center)
+                            Button("Continue on iPhone") { model.openOnPhone("profile") }
+                            Button("Refresh access") { Task { await model.refresh() } }
+                        }
+                    }.padding()
+                }
             } else {
                 TabView(selection: $page) {
                     WatchSignalGlanceView().tag(Page.map)

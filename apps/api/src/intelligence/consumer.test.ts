@@ -12,6 +12,40 @@ const consumer = import("./consumer");
 const majorEventContext = import("./major-event-context");
 const intelligenceService = import("./service");
 
+test("warning presentation groups require the same exact area and validity period", async () => {
+  const { weatherAlertPresentationGroup } = await consumer;
+  const warning = { sourceId: 1, country: "US", event: "Winter Storm Warning", area: "Sheep Range", endsAt: "2026-12-02T00:00:00Z" };
+  assert.deepEqual(weatherAlertPresentationGroup(warning), weatherAlertPresentationGroup({ ...warning, area: " Sheep   Range " }));
+  assert.notDeepEqual(weatherAlertPresentationGroup(warning), weatherAlertPresentationGroup({ ...warning, area: "Spring Mountains" }));
+  assert.notDeepEqual(weatherAlertPresentationGroup(warning), weatherAlertPresentationGroup({ ...warning, endsAt: "2026-12-03T00:00:00Z" }));
+  assert.equal(weatherAlertPresentationGroup({ ...warning, area: null }), null);
+  assert.equal(weatherAlertPresentationGroup({ ...warning, endsAt: null }), null);
+  assert.equal(weatherAlertPresentationGroup({ ...warning, endsAt: "bad-date" }), null);
+});
+
+test("weather families require weather terms rather than substrings or metaphors", async () => {
+  const { classifyEventType } = await consumer;
+  for (const title of [
+    "Leaders brainstorm a new economic policy",
+    "Protesters stormed parliament after the election",
+    "Minister faces a political storm over appointments",
+    "Company weathers the storm as investors debate earnings",
+    "A storm of criticism follows the court decision",
+    "Adobe releases a new crop tool for photographers",
+    "Harvester manufacturer announces record profits",
+    "12 O'Clock High: Bombing the Reich (PC) – Paperikenraali",
+    "Health minister recovering after a heart attack",
+  ]) assert.equal(classifyEventType(title), "reported_development", title);
+  for (const title of [
+    "Severe storm warning issued for the coast",
+    "Thunderstorms close schools and disrupt flights",
+    "Hurricane Melissa approaches Jamaica",
+    "Winter storms expected across northern Europe",
+    "Political storm as government responds to tropical storm damage",
+  ]) assert.equal(classifyEventType(title), "severe_storm", title);
+  assert.equal(classifyEventType("Drought causes crop losses across the region"), "agricultural_stress");
+});
+
 test("legacy GDELT articles stay hidden until the publisher-date quality check accepts them", async () => {
   const { isAcceptedNewsQuality } = await consumer;
   assert.equal(isAcceptedNewsQuality({}, "gdelt"), false);

@@ -1162,7 +1162,7 @@ export default function ClaritasDashboard() {
   }, [activeView]);
 
   const isAdmin = (authUser?.roles ?? []).includes("admin");
-  const hasPaidAccess = authUser?.billing?.has_access ?? true;
+  const hasPaidAccess = authUser?.billing?.has_access === true;
   const { briefing: dailyBriefing, error: dailyBriefingError, refresh: refreshDailyBriefing } = useDailyBriefing(authStatus === "authed" && hasPaidAccess && activeView === "dashboard");
 
   const parsedSearch = useMemo(

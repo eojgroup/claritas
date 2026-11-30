@@ -13,6 +13,31 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+it("holds new users at the paywall without paid feed requests and unlocks after access refresh", async () => {
+  const requests: string[] = [];
+  let activated = false;
+  vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(String(input), "http://localhost");
+    requests.push(url.pathname);
+    let data: unknown;
+    if (url.pathname === "/api/auth/me") data = { user: { id: 1, email: "new@example.test", roles: [], billing: {
+      paywall_enabled: true, has_access: activated, reason: activated ? "active_subscription" : "no_subscription", subscription: null,
+    } } };
+    else if (url.pathname === "/api/auth/providers") data = { providers: [{ id: "apple", enabled: true }] };
+    else if (url.pathname === "/api/intelligence/overview" && activated) data = overviewFixture("all", null);
+    else if (url.pathname === "/api/briefings/daily/latest" && activated) data = { briefing: null };
+    else throw new Error(`Unexpected request before activation: ${url.pathname}`);
+    return new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } });
+  }));
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Activate access to Claritas" })).toBeTruthy();
+  expect(requests.every(path => path.startsWith("/api/auth/"))).toBe(true);
+  activated = true;
+  fireEvent.click(screen.getByRole("button", { name: "Refresh access" }));
+  await screen.findByRole("region", { name: "Latest developments" });
+  expect(requests).toContain("/api/intelligence/overview");
+});
+
 it("loads the overview and briefing without an optional-feed request burst and shares map/list filters and selection", async () => {
   const requests: string[] = [];
   let pending = 0; let peak = 0;

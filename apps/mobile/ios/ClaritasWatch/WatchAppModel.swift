@@ -39,6 +39,8 @@ final class WatchAppModel: ObservableObject {
     @Published private(set) var isSavingBriefingSchedule: Bool = false
     @Published private(set) var briefingScheduleError: String?
     @Published private(set) var connectionState: ConnectionState = .waitingForPhone
+    @Published private(set) var hasPaidAccess = false
+    @Published private(set) var accessError: String?
     @Published private(set) var lastUpdated: Date?
     @Published private(set) var selectedCountry: String?
     @Published private(set) var selectedNewsCategory: String = NewsCategoryCatalog.allCode
@@ -145,6 +147,29 @@ final class WatchAppModel: ObservableObject {
         requestAPI.setAuthToken(token)
         api = requestAPI
 
+        // Check the shared entitlement before loading paid feeds or showing a
+        // cached workspace. New accounts activate access on their iPhone.
+        do {
+            let user = try await requestAPI.fetchAuthMe()
+            guard refreshRequestID == requestID, !Task.isCancelled else { return }
+            guard user?.hasPaidAccess == true else {
+                if user == nil { WatchKeychain.authToken = nil }
+                clearProtectedData()
+                accessError = user?.billing == nil && user != nil ? "Subscription status is unavailable. Try again." : nil
+                connectionState = user == nil ? .waitingForPhone : .ready
+                return
+            }
+            hasPaidAccess = true
+            accessError = nil
+        } catch {
+            guard refreshRequestID == requestID else { return }
+            if isUnauthorized(error) { WatchKeychain.authToken = nil }
+            clearProtectedData()
+            accessError = "Could not check your subscription. Try again."
+            connectionState = .failed(error.localizedDescription)
+            return
+        }
+
         async let briefingResult = progressiveResult(requestID: requestID, fetch: {
             try await requestAPI.fetchLatestDailyBriefing()
         }, apply: { self.briefing = $0; self.widgetFreshness.overview = Date() })
@@ -201,6 +226,9 @@ final class WatchAppModel: ObservableObject {
             WatchKeychain.authToken = nil
             clearProtectedData()
             connectionState = .waitingForPhone
+        } else if errors.contains(where: { ($0 as? APIError)?.status == 402 }) {
+            clearProtectedData()
+            connectionState = .ready
         } else {
             lastUpdated = widgetFreshness.latest ?? lastUpdated
             saveCache()
@@ -610,6 +638,8 @@ final class WatchAppModel: ObservableObject {
     }
 
     private func clearProtectedData() {
+        hasPaidAccess = false
+        accessError = nil
         refreshRequestID = UUID()
         pendingRefreshKey = nil
         overviewHours = 24

@@ -115,8 +115,10 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
     ), pool AS MATERIALIZED (
       SELECT id,last_activity_time,topic,attention FROM ranked WHERE topic_rank<=400
     ), candidates AS (
-      SELECT pool.*,COALESCE(projection.sample->'metadata'->>'origin_domain','news') AS origin_domain,
-        row_number() OVER (PARTITION BY CASE WHEN pool.topic='transport' THEN concat('transport:',event->>'title',':',COALESCE(location_key,''))
+      SELECT pool.*,COALESCE(projection.event->>'origin_domain',projection.sample->'metadata'->>'origin_domain','news') AS origin_domain,
+        row_number() OVER (PARTITION BY CASE WHEN jsonb_typeof(projection.sample->'metadata'->'weather_alert_group')='array'
+          THEN concat('weather:',projection.sample->'metadata'->'weather_alert_group')
+          WHEN pool.topic='transport' THEN concat('transport:',event->>'title',':',COALESCE(location_key,''))
           ELSE COALESCE(NULLIF(lower(regexp_replace(event->>'title','[^[:alnum:]]','','g')),''),pool.id::text) END
           ORDER BY pool.last_activity_time DESC,pool.id) AS duplicate_rank
       FROM pool CROSS JOIN LATERAL (
@@ -250,7 +252,8 @@ const projectionRecords = (rows: ProjectionRow[], generation: string) => rows.fi
     source_diversity: row.source_diversity, domain_count: row.domain_count, last_activity_time: row.last_activity_time,
     primary_location_id: row.primary_location_id, primary_country_iso2: row.primary_country_iso2, location_name: row.location_name,
     country_name: row.country_name, metadata: row.metadata, period: "current", displayable: true };
-  const origin = row.metadata?.origin_domain || "news";
+  const origin = row.origin_domain || row.metadata?.origin_domain || "news";
+  sample.metadata = { ...sample.metadata, origin_domain: origin };
   const event: HydratedOverviewRow = { ...row, origin_domain: origin, source_refs: row.source_refs ?? [], imagery: null, earth_observation_available: false };
   // Do not duplicate feed metadata and cursor internals inside every card.
   const { metadata: _metadata, period: _period, displayable: _displayable, country_name: _country, ...card } = event as HydratedOverviewRow & OverviewSample;

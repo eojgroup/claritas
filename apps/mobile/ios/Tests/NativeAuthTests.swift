@@ -3,6 +3,15 @@ import XCTest
 @testable import ClaritasAppleModels
 
 final class NativeAuthTests: XCTestCase {
+    func testNewAccountAndMissingBillingNeverUnlockPaidData() throws {
+        let missing = try JSONDecoder().decode(AuthUser.self, from: Data(#"{"id":1}"#.utf8))
+        XCTAssertFalse(missing.hasPaidAccess)
+        let unpaid = try JSONDecoder().decode(AuthUser.self, from: Data(#"{"id":1,"billing":{"paywall_enabled":true,"has_access":false,"reason":"no_subscription"}}"#.utf8))
+        XCTAssertFalse(unpaid.hasPaidAccess)
+        let paid = try JSONDecoder().decode(AuthUser.self, from: Data(#"{"id":1,"billing":{"paywall_enabled":true,"has_access":true,"reason":"active_subscription"}}"#.utf8))
+        XCTAssertTrue(paid.hasPaidAccess)
+    }
+
     func testProviderAvailabilityFailsClosedWithoutExplicitEnablement() {
         let disabled = AuthProvider(
             id: .microsoft,

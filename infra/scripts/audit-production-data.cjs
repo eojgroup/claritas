@@ -43,8 +43,11 @@ async function read(name, sql) {
   await read('weather_lifecycle', `SELECT count(*)::int AS warning_events,
     count(*) FILTER(WHERE alert.ends_at<now() AND event.end_time IS NULL)::int AS missing_expiry,
     count(*) FILTER(WHERE event.metadata ? 'weather_alert_group')::int AS presentation_grouped
-    FROM intelligence_event event JOIN weather_alert alert
-      ON event.metadata->>'canonical_evidence_key'=concat('weather:weather_alert:',alert.id)
+    FROM intelligence_event event JOIN weather_alert alert ON alert.id=CASE
+      WHEN event.metadata->>'canonical_evidence_key' ~ '^weather:weather_alert:[0-9]{1,19}$'
+       AND (length(split_part(event.metadata->>'canonical_evidence_key',':',3))<19
+        OR split_part(event.metadata->>'canonical_evidence_key',':',3) COLLATE "C"<='9223372036854775807' COLLATE "C")
+      THEN split_part(event.metadata->>'canonical_evidence_key',':',3)::bigint END
     WHERE event.last_activity_time>=now()-interval '7 days'`);
   await read('overview_card_balance', `SELECT snapshot.priority,
     jsonb_agg(jsonb_build_object('title',entry.value->>'title','origin',entry.value->>'origin_domain',

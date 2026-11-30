@@ -13,6 +13,15 @@ const providers: AuthProvider[] = [
 afterEach(cleanup);
 
 describe("LoginPage", () => {
+  it("offers Apple signup when the broker is enabled and explains subscription activation", () => {
+    const onSignIn = vi.fn();
+    render(<LoginPage providers={[{ id: "apple", enabled: true }]} status="unauthed" onSignIn={onSignIn} />);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByRole("heading", { name: "Create your Claritas account" })).toBeTruthy();
+    expect(screen.getByText(/Signing up does not start a paid subscription/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Sign up with Apple/ }));
+    expect(onSignIn).toHaveBeenCalledWith("apple");
+  });
   it("keeps provider discovery visibly pending when there is no existing session", () => {
     render(<LoginPage providers={[]} providersLoading status="unauthed" onSignIn={vi.fn()} />);
     expect(screen.getByText("Connecting to your workspace…")).toBeTruthy();

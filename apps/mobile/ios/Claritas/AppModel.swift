@@ -201,7 +201,7 @@ final class AppModel: ObservableObject {
     }
 
     var hasPaidAccess: Bool {
-        authUser?.billing?.has_access ?? true
+        authUser?.hasPaidAccess ?? false
     }
 
     var billingState: BillingAccessState? {

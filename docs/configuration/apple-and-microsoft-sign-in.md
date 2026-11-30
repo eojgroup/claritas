@@ -300,6 +300,29 @@ as the claim type, and include it in the ID token only. Keep Direct Access
 Grants disabled. Without this mapper the API intentionally rejects broker
 callbacks because it cannot prove which upstream provider authenticated them.
 
+## Signup and paid access
+
+First sign-in through a configured provider creates a Claritas account with
+the ordinary `user` role. It does not create a subscription. Production sets
+`PAYWALL_ENABLED=true` and exempts only administrators. Web, iPhone, iPad and
+Watch require an explicit positive billing entitlement before loading paid
+data; an absent billing response keeps the activation view visible.
+
+`BILLING_CHECKOUT_URL` and `BILLING_PORTAL_URL` must be HTTPS URLs without
+embedded credentials. When checkout is absent, the paywall explains that online
+subscriptions are unavailable and offers access refresh and sign-out. It does
+not show a nonfunctional purchase button or charge for account creation.
+The current billing implementation records administrator-managed subscriptions;
+it does **not** verify StoreKit purchases or synchronize a payment processor.
+Before enabling self-service purchases, configure the chosen products and add
+verified server-side transaction/webhook handling. A checkout link alone is
+not a payment integration.
+
+The **Audit production data quality** workflow uses the existing GitHub OIDC
+identity to report aggregate freshness, source balance, warning lifecycle and
+Apple credential presence. It runs database queries in read-only mode and never
+prints secret values or user records. Use it when a local cloud login expires.
+
 ## Test and verify
 
 1. Confirm the deployed API advertises the provider:

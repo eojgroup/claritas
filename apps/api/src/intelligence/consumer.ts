@@ -123,14 +123,25 @@ export function classifyEventType(text: string) {
   // earthquake headline at the start of the record.
   if (hasEarthquakeHeadlineSignal(text.slice(0, 1_000))) return "earthquake";
   if (isMajorServiceDisruption(normalized)) return "service_disruption";
+  // Explicit game/review packaging is not a report of a real disaster or
+  // attack. Keep it as ordinary reporting rather than inventing high severity.
+  if (/\b(?:gameplay|walkthrough|playthrough|game review|movie review|film review)\b|\((?:pc|ps[345]|xbox|nintendo switch)\)/.test(normalized)) return "reported_development";
   const mappings: Array<[RegExp, string]> = [
-    [/wildfire|forest fire|bushfire|active fire/, "wildfire"],
-    [/flood|inundation|flash flood/, "flood"],
-    [/hurricane|typhoon|cyclone|storm/, "severe_storm"],
-    [/drought|crop|harvest/, "agricultural_stress"],
+    [/\b(?:wildfires?|forest fires?|bushfires?|active fires?)\b/, "wildfire"],
+    [/\b(?:floods?|flooding|floodwaters?|inundation|flash floods?)\b/, "flood"],
+    // Metaphors, company names and verbs ("brainstorm", "stormed parliament")
+    // do not establish a meteorological event. Remove common metaphors before
+    // matching the bounded weather vocabulary; a separate real storm survives.
+    [/\b(?:hurricanes?|typhoons?|cyclones?|thunderstorms?|snowstorms?|blizzards?|windstorms?|rainstorms?|(?:severe|tropical|winter|coastal|dust|sand|ice|geomagnetic|solar) storms?|storms?)\b/, "severe_storm"],
+    [/\b(?:droughts?|crop (?:failures?|losses?|damage)|harvest (?:failures?|losses?))\b/, "agricultural_stress"],
     [/\b(?:attack|explosion|airstrike|missile strike|armed conflict|bombing)\b/, "security_incident"],
   ];
-  const physical = mappings.find(([pattern]) => pattern.test(normalized))?.[1];
+  const physicalText = normalized
+    .replace(/\b(?:heart|panic|asthma|anxiety) attacks?\b/g, " ")
+    .replace(/\b(?:political|political fire|media|social media|twitter|economic|financial|diplomatic|legal|perfect) storm\b/g, " ")
+    .replace(/\bstorm (?:of (?:criticism|controversy|protest|protests)|in a (?:teacup|tea cup))\b/g, " ")
+    .replace(/\b(?:weather(?:s|ed|ing)?|ride(?:s)? out|riding out) (?:the|a) storm\b/g, " ");
+  const physical = mappings.find(([pattern]) => pattern.test(physicalText))?.[1];
   if (physical) return physical;
   const disruption = /\b(?:disrupt\w*|clos(?:ed|ure|ures|ing)|cancel\w*|delay\w*|suspend\w*|block(?:ed|age|ages|ade)|congestion|grounded|shutdown|halt(?:ed|s)?|strike|accident|derail\w*)\b/;
   if (disruption.test(normalized)) {
@@ -372,6 +383,17 @@ async function resolveTargetedEarthquakeEvent(
     return null;
   }
   return target.event_id;
+}
+
+export function weatherAlertPresentationGroup(input: {
+  sourceId: number | string; country: string; event: string; area?: string | null; endsAt?: string | Date | null;
+}): string[] | null {
+  const area = input.area?.toLowerCase().replace(/\s+/g, " ").trim();
+  const ends = input.endsAt ? new Date(input.endsAt).getTime() : NaN;
+  if (!area || !Number.isFinite(ends)) return null;
+  // Same provider, exact area, alert kind and validity end. A country alone
+  // cannot group unrelated warnings, and separate warning periods survive.
+  return [String(input.sourceId), input.country, input.event.toLowerCase().trim(), area, String(Math.floor(ends / 1000))];
 }
 
 function weatherSeverity(value: string | null): IntelligenceSeverity {
@@ -883,13 +905,14 @@ async function handleWeatherAlert(event: DomainEventEnvelope) {
     eventType: classifyEventType(alert.event), title: alert.headline ?? alert.event,
     summary: String(alert.description ?? `${alert.event} affecting ${alert.area ?? alert.country_iso2}.`).slice(0, 1_800),
     severity, confidence: alert.certainty?.toLowerCase() === "observed" ? 0.95 : 0.82,
-    startTime: start, lastActivityTime: new Date(alert.updated_at),
+    startTime: start, lastActivityTime: new Date(alert.updated_at), endTime: alert.ends_at ? new Date(alert.ends_at) : null,
     primaryLocationId: location?.id ?? null, primaryCountryIso2: alert.country_iso2,
     latitude: location?.latitude ?? null, longitude: location?.longitude ?? null,
     coordinatesAreExact: false,
     relevanceScore: priority.score, urgencyScore: ["immediate", "expected"].includes(String(alert.urgency).toLowerCase()) ? 0.9 : 0.55,
     materialityScore: severity === "critical" ? 1 : severity === "high" ? 0.8 : 0.5, scoreComponents: priority.components,
-    metadata: { ends_at: alert.ends_at, instruction: alert.instruction },
+    metadata: { ends_at: alert.ends_at, instruction: alert.instruction,
+      weather_alert_group: weatherAlertPresentationGroup({ sourceId: alert.source_id, country: alert.country_iso2, event: alert.event, area: alert.area, endsAt: alert.ends_at }) },
     evidence: {
       domain: "weather", evidenceType: "official_alert", sourceRecordType: "weather_alert", sourceRecordId: String(id),
       sourceId: alert.source_id, observedAt: start, publishedAt: new Date(alert.created_at), locationId: location?.id ?? null,

@@ -34,6 +34,10 @@ data:
   AUTH_SESSION_TTL_DAYS: "30"
   AUTH_STATE_TTL_MINUTES: "10"
   AUTH_NATIVE_HANDOFF_TTL_SECONDS: "60"
+  # Every new account must activate access; authentication alone is not a
+  # subscription. Administrator access remains available for operations.
+  PAYWALL_ENABLED: "true"
+  PAYWALL_BYPASS_ROLES: "admin"
   # Daily briefings are text-only. Disabling OpenCode tools allows routing to
   # free/non-tool-capable models and prevents unnecessary container access.
   OPENCODE_DISABLE_TOOLS: "true"

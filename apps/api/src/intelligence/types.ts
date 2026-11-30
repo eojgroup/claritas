@@ -77,6 +77,7 @@ export type IntelligenceSignalInput = {
   confidence: number;
   startTime: Date;
   lastActivityTime: Date;
+  endTime?: Date | null;
   primaryLocationId?: string | null;
   primaryCountryIso2?: string | null;
   latitude?: number | null;
