@@ -25,6 +25,10 @@ export type OverviewSample = {
 };
 export const OVERVIEW_EVENT_LIMIT = 40;
 export const OVERVIEW_TIMELINE_LIMIT = 24;
+// A source-only article deliberately earns no self-corroboration bonus and
+// commonly tops out near 40/100. Navigation must still surface material news;
+// this threshold changes attention, never reported severity or confidence.
+export const IMPORTANT_REPORTING_THRESHOLD = .35;
 
 export function normalizeOverviewOptions(input: { hours?: unknown; country?: unknown; topic?: unknown; priority?: unknown; displayLanguage?: unknown; bucket?: unknown; q?: unknown } = {}): Required<OverviewOptions> {
   const hours = Number(input.hours ?? 24);
@@ -69,12 +73,12 @@ export function overviewPriority(event: OverviewSample, now: Date) {
 }
 
 export const overviewHighPriority = (event: OverviewSample, now: Date) =>
-  ["high", "critical"].includes(event.severity) || Number(event.news_priority ?? 0) >= .6 || overviewPriority(event, now) >= 70;
+  ["high", "critical"].includes(event.severity) || Number(event.news_priority ?? 0) >= IMPORTANT_REPORTING_THRESHOLD || overviewPriority(event, now) >= 70;
 
 export function overviewPriorityReasons(event: OverviewSample) {
   const reasons: string[] = [];
   if (["high", "critical"].includes(event.severity)) reasons.push(`${event.severity === "critical" ? "Critical" : "High"} reported severity`);
-  if (Number(event.news_priority ?? 0) >= .6) reasons.push("High-importance publisher reporting");
+  if (Number(event.news_priority ?? 0) >= IMPORTANT_REPORTING_THRESHOLD) reasons.push("Important publisher reporting");
   if (Number(event.relevance_score) >= .65) reasons.push("High recorded relevance");
   if (Number(event.urgency_score) >= .65) reasons.push("Time-sensitive development");
   if (Number(event.source_diversity) > 1) reasons.push(`${event.source_diversity} source identities`);

@@ -109,6 +109,15 @@ test("publisher importance contributes to overview priority and the high-priorit
   assert.ok(overviewPriorityReasons(sample).some((reason) => /publisher/.test(reason)));
 });
 
+test("material source-only news can enter high priority without claiming sensor corroboration", () => {
+  const material = event("source-only-budget", 1, { relevance_score: .3, urgency_score: .3, materiality_score: .3, news_priority: .39, severity: "medium" });
+  const routine = event("routine-report", 1, { relevance_score: .2, urgency_score: .2, materiality_score: .2, news_priority: .23, severity: "medium" });
+  const result = buildOverviewAnalytics([material, routine], normalizeOverviewOptions({ priority: "high" }), now);
+  assert.equal(result.summary.event_count, 1);
+  assert.equal(material.severity, "medium");
+  assert.ok(overviewPriorityReasons(material).some(reason => /publisher reporting/.test(reason)));
+});
+
 test("financial publisher categories connect reporting to the market overview", () => {
   const sample = event("market-report", 1, { event_type: "reported_development", news_category: "markets" });
   const result = buildOverviewAnalytics([sample], normalizeOverviewOptions({ priority: "all", topic: "markets" }), now);

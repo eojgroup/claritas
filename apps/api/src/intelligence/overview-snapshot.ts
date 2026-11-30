@@ -6,7 +6,7 @@ import { SharedReadCache } from "../shared-read-cache";
 import { assembleIntelligenceOverview, buildOverviewProjectionQuery, buildOverviewEventQuery,
   type HydratedOverviewRow, type IntelligenceOverview, type OverviewSnapshot } from "./overview";
 import { buildOverviewAnalytics, normalizeOverviewOptions, overviewTopic, overviewWindow, OVERVIEW_EVENT_LIMIT, OVERVIEW_TOPICS,
-  type OverviewOptions, type OverviewSample } from "./overview-model";
+  IMPORTANT_REPORTING_THRESHOLD, type OverviewOptions, type OverviewSample } from "./overview-model";
 import { loadTranslationContext, translateEventPresentation, presentTranslatedSource, headlineTranslationFields,
   unavailableTranslationFields } from "./translation-presentation";
 
@@ -26,7 +26,7 @@ const WINDOWS = [24, 72, 168] as const;
 const PRIORITIES = ["high", "all"] as const;
 const socialIdText = "split_part(sample->'metadata'->>'canonical_evidence_key',':',3)";
 const prioritySql = `round((LEAST(priority_cap,priority_base+0.1*GREATEST(0,1-GREATEST(0,extract(epoch FROM ($2::timestamptz-last_activity_time)))/259200))*100)::numeric)::int`;
-const highSql = `(severity IN ('high','critical') OR COALESCE((sample->>'news_priority')::numeric,0)>=0.6 OR ${prioritySql}>=70)`;
+const highSql = `(severity IN ('high','critical') OR COALESCE((sample->>'news_priority')::numeric,0)>=${IMPORTANT_REPORTING_THRESHOLD} OR ${prioritySql}>=70)`;
 const scopeSql = `generation_id=$1::uuid AND last_activity_time>=$3::timestamptz AND last_activity_time<=$2::timestamptz
   AND ($4::text IS NULL OR country_iso2=$4) AND ($5::text IS NULL OR topic=$5) AND ($6::text='all' OR ${highSql})`;
 const searchSql = (parameter: string) => ` AND (${parameter}::text IS NULL OR
@@ -113,11 +113,11 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
   // Bound JSON/title processing independently for each topic. Full-period
   // counts and map coverage above/below still use every eligible saved event.
   const { rows: cards } = await read<SavedCard>(`WITH ranked AS (
-      SELECT id,last_activity_time,topic,${prioritySql} AS attention,
+      SELECT id,last_activity_time,topic,severity,${prioritySql} AS attention,
         row_number() OVER (PARTITION BY topic ORDER BY ${prioritySql} DESC,last_activity_time DESC,id) AS topic_rank
       FROM intelligence_overview_projection WHERE ${detailScope}${warningCardScope}
     ), pool AS MATERIALIZED (
-      SELECT id,last_activity_time,topic,attention FROM ranked WHERE topic_rank<=400
+      SELECT id,last_activity_time,topic,severity,attention FROM ranked WHERE topic_rank<=400
     ), candidates AS (
       SELECT pool.*,COALESCE(projection.event->>'origin_domain',projection.sample->'metadata'->>'origin_domain','news') AS origin_domain,
         row_number() OVER (PARTITION BY CASE WHEN jsonb_typeof(projection.sample->'metadata'->'weather_alert_group')='array'
@@ -130,15 +130,15 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
         WHERE generation_id=$1::uuid AND id=pool.id LIMIT 1
       ) projection
     ), diverse AS (
-      SELECT id,last_activity_time,attention,row_number() OVER (PARTITION BY origin_domain,topic
+      SELECT id,last_activity_time,severity,attention,row_number() OVER (PARTITION BY origin_domain,topic
         ORDER BY attention DESC,last_activity_time DESC,id) AS family_rank
       FROM candidates WHERE duplicate_rank=1
     ), selected AS MATERIALIZED (
-      SELECT id,last_activity_time,attention,(family_rank>2) AS deferred
-      FROM diverse ORDER BY (family_rank>2),attention DESC,last_activity_time DESC,id LIMIT ${OVERVIEW_EVENT_LIMIT}
+      SELECT id,last_activity_time,attention,(severity='critical') AS critical,LEAST(family_rank,3) AS display_round
+      FROM diverse ORDER BY (severity='critical') DESC,LEAST(family_rank,3),attention DESC,last_activity_time DESC,id LIMIT ${OVERVIEW_EVENT_LIMIT}
     ) SELECT projection.sample,projection.event FROM selected
       JOIN intelligence_overview_projection projection ON projection.generation_id=$1::uuid AND projection.id=selected.id
-      ORDER BY selected.deferred,selected.attention DESC,selected.last_activity_time DESC,selected.id`, detailParams);
+      ORDER BY selected.critical DESC,selected.display_round,selected.attention DESC,selected.last_activity_time DESC,selected.id`, detailParams);
   // Geography must come from the full selected window, not the latest cards:
   // a burst of unlocated reporting must not erase every known map position.
   const { rows: mapped } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
