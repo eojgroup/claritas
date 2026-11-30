@@ -40,6 +40,18 @@ async function read(name, sql) {
     primary_country_iso2,last_activity_time,source_diversity
     FROM intelligence_event WHERE event_type='severe_storm' AND last_activity_time>=now()-interval '24 hours'
     ORDER BY relevance_score DESC,last_activity_time DESC LIMIT 12`);
+  await read('weather_lifecycle', `SELECT count(*)::int AS warning_events,
+    count(*) FILTER(WHERE alert.ends_at<now() AND event.end_time IS NULL)::int AS missing_expiry,
+    count(*) FILTER(WHERE event.metadata ? 'weather_alert_group')::int AS presentation_grouped
+    FROM intelligence_event event JOIN weather_alert alert
+      ON event.metadata->>'canonical_evidence_key'=concat('weather:weather_alert:',alert.id)
+    WHERE event.last_activity_time>=now()-interval '7 days'`);
+  await read('overview_card_balance', `SELECT snapshot.priority,
+    jsonb_agg(jsonb_build_object('title',entry.value->>'title','origin',entry.value->>'origin_domain',
+      'event_type',entry.value->>'event_type') ORDER BY entry.ordinality) AS cards
+    FROM intelligence_overview_snapshot snapshot,
+      jsonb_array_elements(snapshot.payload->'events') WITH ORDINALITY entry(value,ordinality)
+    WHERE snapshot.hours=24 AND entry.ordinality<=12 GROUP BY snapshot.priority`);
   await read('pending_outbox', `SELECT event_type,status,count(*)::int AS queued,
     min(occurred_at) AS oldest,max(occurred_at) AS newest,min(available_at) AS next_available
     FROM event_outbox WHERE status IN ('pending','failed','publishing')
