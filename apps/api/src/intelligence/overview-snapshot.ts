@@ -82,6 +82,10 @@ export function buildSavedOverviewAggregateQuery(state: State, options: Required
 }
 
 export async function buildSavedIntelligenceOverview(state: State, options: Required<OverviewOptions>, read: OverviewQuery = query, prepared?: IntelligenceOverview): Promise<IntelligenceOverview> {
+  // Expired official warnings belong in history, not in the default current
+  // reading list. Explicit interval selection can still inspect that history.
+  const warningCardScope = options.bucket == null ? ` AND (COALESCE(event->>'origin_domain','news')<>'weather'
+    OR COALESCE((event->>'expires_at')::timestamptz,'infinity'::timestamptz)>$2::timestamptz)` : "";
   // Interval selection changes cards and pins, not the full-period chart.
   // Reuse analytics already published for this same generation/window rather
   // than scanning the entire current/previous cohort again on a cold read.
@@ -111,7 +115,7 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
   const { rows: cards } = await read<SavedCard>(`WITH ranked AS (
       SELECT id,last_activity_time,topic,${prioritySql} AS attention,
         row_number() OVER (PARTITION BY topic ORDER BY ${prioritySql} DESC,last_activity_time DESC,id) AS topic_rank
-      FROM intelligence_overview_projection WHERE ${detailScope}
+      FROM intelligence_overview_projection WHERE ${detailScope}${warningCardScope}
     ), pool AS MATERIALIZED (
       SELECT id,last_activity_time,topic,attention FROM ranked WHERE topic_rank<=400
     ), candidates AS (
@@ -138,12 +142,12 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
   // Geography must come from the full selected window, not the latest cards:
   // a burst of unlocated reporting must not erase every known map position.
   const { rows: mapped } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
-    WHERE ${detailScope}
+    WHERE ${detailScope}${warningCardScope}
       AND event->>'latitude' IS NOT NULL AND event->>'longitude' IS NOT NULL
       AND COALESCE(event->>'location_type','')<>'country'
     ORDER BY last_activity_time DESC,id LIMIT 200`, detailParams);
   const { rows: visual } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
-    WHERE ${detailScope} AND event->'imagery'<>'null'::jsonb
+    WHERE ${detailScope}${warningCardScope} AND event->'imagery'<>'null'::jsonb
     ORDER BY last_activity_time DESC,id LIMIT 8`, detailParams);
   const inInterval = `(last_activity_time >= $7::timestamptz AND (last_activity_time < $8::timestamptz OR ($9::boolean AND last_activity_time=$8::timestamptz)))`;
   const previousInterval = inInterval.replaceAll("last_activity_time", "(last_activity_time+($10::double precision*interval '1 second'))");

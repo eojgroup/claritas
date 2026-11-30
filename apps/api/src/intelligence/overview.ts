@@ -160,7 +160,9 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
       WHERE feed.last_activity_time >= $1::timestamptz AND feed.last_activity_time <= $2::timestamptz
         AND ($3::timestamptz IS NULL OR (feed.last_activity_time,feed.id)<($3::timestamptz,$4::uuid))
       ORDER BY feed.last_activity_time DESC,feed.id DESC LIMIT $5
-    ) SELECT projection.*,${eventOriginDomainSql("event")} AS origin_domain,location.canonical_name AS location_name,country.name AS country_name,
+    ) SELECT projection.*,
+      projection.metadata||jsonb_build_object('weather_alert_group',event.metadata->'weather_alert_group') AS metadata,
+      ${eventOriginDomainSql("event")} AS origin_domain,location.canonical_name AS location_name,country.name AS country_name,
       (projection.status<>'dismissed'
         AND NOT (COALESCE(projection.metadata->>'canonical_evidence_key','') LIKE 'news:global_event:%'
           AND projection.domain_count<=1 AND projection.source_diversity<=1 AND projection.relevance_score<0.65)

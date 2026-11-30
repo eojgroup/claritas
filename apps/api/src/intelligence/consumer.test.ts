@@ -13,7 +13,11 @@ const majorEventContext = import("./major-event-context");
 const intelligenceService = import("./service");
 
 test("warning presentation groups require the same exact area and validity period", async () => {
-  const { weatherAlertPresentationGroup } = await consumer;
+  const { weatherAlertPresentationGroup, weatherAlertEventType } = await consumer;
+  assert.equal(weatherAlertEventType("Heavy Freezing Spray Warning"), "weather_alert");
+  assert.equal(weatherAlertEventType("Heat Advisory"), "weather_alert");
+  assert.equal(weatherAlertEventType("Winter Storm Watch"), "severe_storm");
+  assert.equal(weatherAlertEventType("Flash Flood Warning"), "flood");
   const warning = { sourceId: 1, country: "US", event: "Winter Storm Warning", area: "Sheep Range", endsAt: "2026-12-02T00:00:00Z" };
   assert.deepEqual(weatherAlertPresentationGroup(warning), weatherAlertPresentationGroup({ ...warning, area: " Sheep   Range " }));
   assert.notDeepEqual(weatherAlertPresentationGroup(warning), weatherAlertPresentationGroup({ ...warning, area: "Spring Mountains" }));

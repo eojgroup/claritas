@@ -151,6 +151,11 @@ export function classifyEventType(text: string) {
   return "reported_development";
 }
 
+export function weatherAlertEventType(text: string) {
+  const classified = classifyEventType(text);
+  return classified === "reported_development" ? "weather_alert" : classified;
+}
+
 /** Machine topic codes are classification metadata, not publisher prose. */
 export function newsReaderSummary(summary: unknown) {
   if (typeof summary !== "string") return null;
@@ -902,7 +907,7 @@ async function handleWeatherAlert(event: DomainEventEnvelope) {
   });
   const signalInput = {
     dedupeKey: buildEventDedupeKey(["weather", alert.external_id, alert.country_iso2]),
-    eventType: classifyEventType(alert.event), title: alert.headline ?? alert.event,
+    eventType: weatherAlertEventType(alert.event), title: alert.headline ?? alert.event,
     summary: String(alert.description ?? `${alert.event} affecting ${alert.area ?? alert.country_iso2}.`).slice(0, 1_800),
     severity, confidence: alert.certainty?.toLowerCase() === "observed" ? 0.95 : 0.82,
     startTime: start, lastActivityTime: new Date(alert.updated_at), endTime: alert.ends_at ? new Date(alert.ends_at) : null,
