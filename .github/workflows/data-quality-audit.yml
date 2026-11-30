@@ -1,0 +1,37 @@
+name: Audit production data quality
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: claritas-data-quality-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/920949118609/locations/global/workloadIdentityPools/claritas-oidc-pool/providers/gh-provider
+          service_account: terraform-github-oidc@claritas-457808.iam.gserviceaccount.com
+      - uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: claritas-cluster
+          location: europe-west2
+          project_id: claritas-457808
+          use_auth_provider: false
+      - name: Read aggregate quality and freshness
+        run: kubectl --request-timeout=180s -n claritas exec -i deployment/claritas-api -c claritas-api -- node - < infra/scripts/audit-production-data.cjs
+      - name: Inspect Apple credential readiness without exposing values
+        run: |
+          kubectl --request-timeout=20s -n claritas get secret claritas-auth -o json | python3 -c '
+          import json,sys
+          data=json.load(sys.stdin).get("data",{})
+          keys=["KC_IDP_APPLE_CLIENT_ID","KC_IDP_APPLE_TEAM_ID","KC_IDP_APPLE_KEY_ID","KC_IDP_APPLE_PRIVATE_KEY"]
+          print(json.dumps({"apple_credentials_present":{key:bool(data.get(key)) for key in keys}}))'
