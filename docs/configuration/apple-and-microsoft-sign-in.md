@@ -300,6 +300,32 @@ as the claim type, and include it in the ID token only. Keep Direct Access
 Grants disabled. Without this mapper the API intentionally rejects broker
 callbacks because it cannot prove which upstream provider authenticated them.
 
+## Apple-only activation for production
+
+To add Apple alongside the existing Google login:
+
+1. In Apple Developer **Certificates, Identifiers & Profiles → Identifiers**,
+   enable **Sign in with Apple** on `com.eojgroup.claritas` as the primary App ID.
+2. Register a **Services ID**, such as `info.claritas.web`, enable Sign in with
+   Apple, and associate it with that primary App ID. Register domain
+   `auth.claritas.info` and return URL
+   `https://auth.claritas.info/realms/claritas/broker/apple/endpoint`.
+3. Under **Keys**, create a Sign in with Apple key associated with the same app.
+   Download the `.p8` file and record the Key ID and your membership Team ID.
+4. Add the four `KC_IDP_APPLE_*` GitHub Actions secrets from the table above.
+   Put the complete `.p8` contents in `KC_IDP_APPLE_PRIVATE_KEY`; keep the key
+   out of chat, Git and shell arguments. Register the Claritas outbound email
+   source with Apple's private relay so Hide My Email accounts receive mail.
+5. Once those values are present, set `AUTH_PROVIDERS: "google,apple"` in
+   `infra/k8s/config/claritas-config.yaml` and release it. The existing bootstrap
+   verifies the Apple broker before the API exposes its login button.
+
+Microsoft remains disabled until its own credentials are configured. The web,
+iPhone and iPad clients discover enabled providers from the same API; Watch
+uses the authenticated iPhone handoff. Activating the broker does not require
+another native app binary. Complete a first-time and returning Apple login,
+including Hide My Email, before considering the provider fully verified.
+
 ## Signup and paid access
 
 First sign-in through a configured provider creates a Claritas account with
