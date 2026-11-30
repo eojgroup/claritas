@@ -114,7 +114,7 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
   // counts and map coverage above/below still use every eligible saved event.
   const { rows: cards } = await read<SavedCard>(`WITH ranked AS (
       SELECT id,last_activity_time,topic,severity,${prioritySql} AS attention,
-        row_number() OVER (PARTITION BY topic ORDER BY ${prioritySql} DESC,last_activity_time DESC,id) AS topic_rank
+        row_number() OVER (PARTITION BY topic ORDER BY (severity='critical') DESC,${prioritySql} DESC,last_activity_time DESC,id) AS topic_rank
       FROM intelligence_overview_projection WHERE ${detailScope}${warningCardScope}
     ), pool AS MATERIALIZED (
       SELECT id,last_activity_time,topic,severity,attention FROM ranked WHERE topic_rank<=400
@@ -131,7 +131,7 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
       ) projection
     ), diverse AS (
       SELECT id,last_activity_time,severity,attention,row_number() OVER (PARTITION BY origin_domain,topic
-        ORDER BY attention DESC,last_activity_time DESC,id) AS family_rank
+        ORDER BY (severity='critical') DESC,attention DESC,last_activity_time DESC,id) AS family_rank
       FROM candidates WHERE duplicate_rank=1
     ), selected AS MATERIALIZED (
       SELECT id,last_activity_time,attention,(severity='critical') AS critical,LEAST(family_rank,3) AS display_round
