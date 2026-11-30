@@ -84,7 +84,7 @@ export function buildSavedOverviewAggregateQuery(state: State, options: Required
 export async function buildSavedIntelligenceOverview(state: State, options: Required<OverviewOptions>, read: OverviewQuery = query, prepared?: IntelligenceOverview): Promise<IntelligenceOverview> {
   // Expired official warnings belong in history, not in the default current
   // reading list. Explicit interval selection can still inspect that history.
-  const warningCardScope = options.bucket == null ? ` AND (COALESCE(event->>'origin_domain','news')<>'weather'
+  const warningCardScope = options.bucket < 0 ? ` AND (COALESCE(event->>'origin_domain','news')<>'weather'
     OR COALESCE((event->>'expires_at')::timestamptz,'infinity'::timestamptz)>$2::timestamptz)` : "";
   // Interval selection changes cards and pins, not the full-period chart.
   // Reuse analytics already published for this same generation/window rather
