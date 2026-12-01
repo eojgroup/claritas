@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchEventWeather, type EventWeatherVisual as Weather, type IntelligenceEventDetail } from "../lib/api";
 import EventWeatherVisual from "./EventWeatherVisual";
-import SatelliteImage from "./SatelliteImage";
-import { sortEarthObservationsForDisplay } from "./earthObservationPresentation";
+import EventImageGallery from "./EventImageGallery";
 import EventTransportDetails from "./EventTransportDetails";
 
 /** Visual summaries reuse the selected event's already-loaded evidence. */
@@ -28,13 +27,8 @@ export default function EventSignalVisuals({ detail, onOpenEvent }: { detail: In
   const comparable = comparison && Number.isFinite(current) && Number.isFinite(baseline) && current >= 0 && baseline >= 0;
   const movement = "arrivals and departures";
   const maximum = Math.max(1, current || 0, baseline || 0);
-  const images = (detail.news_images ?? []).slice(0, 3);
-  const scene = sortEarthObservationsForDisplay(detail.earth_observations ?? [])
-    .filter((observation) => observation.product_type === "true_color" && observation.status === "available")
-    .map((observation) => ({ observation, asset: observation.imagery?.preferred_asset ?? observation.assets?.find((asset) => asset.asset_type === "preview") }))
-    .find(({ asset }) => asset?.url);
-  const retained = (detail.context_images ?? []).slice(0, scene || images.length ? 1 : 2);
-  const hasImages = images.length > 0 || Boolean(scene) || retained.length > 0;
+  const images = detail.event_images ?? [];
+  const hasImages = images.length > 0;
   const selected = layer ?? (hasImages ? "images" : comparable ? "transport" : null);
   if (!comparable && !hasImages && !country) return null;
   return <section className="event-signal-visuals" aria-label="Event signal visuals">
@@ -53,22 +47,6 @@ export default function EventSignalVisuals({ detail, onOpenEvent }: { detail: In
         {movementDetails && <EventTransportDetails eventId={detail.event.id} />}
       </details>
     </figure>}
-    {selected === "images" && hasImages && <div className="event-photo-strip">
-    {scene && <figure>
-      <SatelliteImage sources={[scene.asset!.url]} alt={`Satellite view of ${scene.observation.location_name || detail.event.location_name || "the event area"}`} className="event-context-photo" />
-      <figcaption>Event-linked satellite view · Captured {new Date(scene.observation.capture_start).toLocaleDateString()}<br />{scene.observation.attribution || scene.observation.mission}</figcaption>
-    </figure>}
-    {images.map((image) => <figure key={image.id}>
-      <SatelliteImage sources={[image.preview_url]} alt={image.caption || image.article_title} className="event-context-photo" />
-      <figcaption><a href={image.article_url} target="_blank" rel="noreferrer">{image.publisher}</a> · Publisher photo; capture unverified</figcaption>
-    </figure>)}
-    {retained.map((image) => <figure key={`context-${image.id}`}>
-      <SatelliteImage sources={[image.thumbnail_url || image.preview_url]} alt={image.title} className="event-context-photo" />
-      <figcaption><strong>Retained location context</strong><br />{image.captured_at ? `Captured ${new Date(image.captured_at).toLocaleDateString()}` : "Capture time unverified"} · {image.attribution}
-        <details><summary>Image source & limits</summary><p>{image.notice}</p>{image.source_url && <a href={image.source_url} target="_blank" rel="noreferrer">Image provenance</a>}<p>{image.license}</p></details>
-        {image.source_event_id && onOpenEvent && <button type="button" onClick={() => onOpenEvent(image.source_event_id!)}>Open original event</button>}
-      </figcaption>
-    </figure>)}
-    </div>}
+    {selected === "images" && hasImages && <EventImageGallery key={detail.event?.id} images={images} onOpenEvent={onOpenEvent} />}
   </section>;
 }

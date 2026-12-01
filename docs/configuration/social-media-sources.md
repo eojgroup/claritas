@@ -331,3 +331,36 @@ account attribution, original URL, timestamp, matched terms, and an explicit
 uncertainty boundary. Conclusions must label these as unverified claims. Expired
 posts are excluded immediately and deletion cascades to context links. No
 matching posts means coverage is unavailable, not that discussion is absent.
+
+## Reviewed publisher feeds and event imagery (December 2026)
+
+Claritas polls the free Bluesky AppView author feeds for Reuters (`reuters.com`),
+Bloomberg (`bloomberg.com`) and the Financial Times (`financialtimes.com`) every
+15 minutes. The reviewed immutable account DIDs live in
+`apps/api/src/connectors/social-publishers.ts`. A matching display name or a
+platform badge alone never promotes an account. Reposts from other identities
+are excluded from these author feeds. General event discovery remains enabled.
+
+These accounts are labelled **publisher reporting**, with the publisher name and
+original Bluesky post link. Other accounts remain **unverified social claims**.
+Publisher attribution never supplies independent corroboration or image location.
+Reading priority uses the existing news materiality assessment; timely posts on
+narrowly material topics can enter the notable tier without increasing severity
+or asserting confirmation. Native and web clients share the same server ordering.
+The underlying social record keeps its conservative verification fields; API
+presentation derives the reviewed publisher classification from account identity.
+
+Images remain subject to social retention and event/time matching. Only reviewed
+Bluesky CDN images are displayed, through the existing authenticated image proxy;
+external article embed targets cannot become image requests. The shared
+`event_images` event-detail contract mixes publisher photos, satellite scenes and
+social photos. It distinguishes article publication, satellite capture and social
+post time. Older location imagery is labelled separately and links to its original
+investigation. Web, iPhone and iPad provide a larger swipe/arrow viewer and an
+expanded view. The country map and development previews can use a timely attached
+social image when publisher/satellite imagery is absent.
+
+Useful next additions are the Associated Press (`apnews.com`) for broad reporting
+and the European Central Bank (`ecb.europa.eu`) for primary monetary-policy
+announcements. Their domain handles and platform verification were checked on
+2026-12-01; adding them still requires reviewing and pinning their immutable DIDs.

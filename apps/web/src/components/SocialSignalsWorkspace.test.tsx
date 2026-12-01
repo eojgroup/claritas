@@ -80,7 +80,7 @@ describe("SocialSignalsWorkspace", () => {
 
   it("keeps author responsibility and the unverified boundary visible", async () => {
     render(<SocialSignalsWorkspace initialCountry="DE" />);
-    expect(screen.getByText(/Social posts are attributed claims, not verified facts/i)).toBeTruthy();
+    expect(screen.getByText(/Publisher reporting and attributed social signals/i)).toBeTruthy();
     expect(await screen.findByText(example.text)).toBeTruthy();
     expect(screen.getByText("Port Watch")).toBeTruthy();
     expect(screen.getByText("@portwatch")).toBeTruthy();

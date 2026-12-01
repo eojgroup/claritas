@@ -138,6 +138,21 @@ final class UnifiedEventTests: XCTestCase {
         XCTAssertEqual(result.reason, "Awaiting source assessment")
     }
 
+    func testUnifiedGalleryPreservesSocialSourceAndPostTime() throws {
+        let detail = try decode(IntelligenceEventDetail.self, [
+            "event": eventPayload,
+            "event_images": [["id": "social:1:0", "kind": "social",
+                "preview_url": "https://cdn.bsky.app/img/fullsize/photo", "title": "Port photo",
+                "source_name": "Reuters · bluesky", "source_url": "https://bsky.app/profile/reuters.com/post/one",
+                "time": "2026-09-23T12:00:00Z", "time_label": "Posted", "location_label": "Event area: Port",
+                "notice": "Publisher post · capture time and location are unverified."]],
+            "social_context": [socialPayload(id: 1).merging(["classification": "publisher_report"]) { _, incoming in incoming }],
+        ])
+        XCTAssertEqual(detail.event_images.first?.time_label, "Posted")
+        XCTAssertEqual(detail.event_images.first?.source_name, "Reuters · bluesky")
+        XCTAssertEqual(detail.social_context.first?.classification, "publisher_report")
+    }
+
     private var eventPayload: [String: Any] {
         [
             "id": "event-1", "event_type": "logistics_development", "title": "Colombia logistics development",

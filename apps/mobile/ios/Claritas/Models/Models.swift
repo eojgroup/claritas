@@ -3570,6 +3570,20 @@ struct IntelligenceLinkedNews: Codable, Identifiable {
     }
 }
 
+struct EventGalleryImage: Codable, Identifiable {
+    let id: String
+    let kind: String
+    let preview_url: String
+    let title: String
+    let source_name: String
+    let source_url: String?
+    let time: Date?
+    let time_label: String
+    let location_label: String
+    let notice: String
+    let related_event_id: String?
+}
+
 struct SocialEventContext: Codable, Identifiable {
     var id: String { "\(event_id):\(signal_id)" }
     let event_id: String
@@ -3580,8 +3594,10 @@ struct SocialEventContext: Codable, Identifiable {
     let author: String
     let posted_at: Date
     let assessment_boundary: String
+    var classification: String = "unverified_social_claim"
 
     enum CodingKeys: String, CodingKey {
+        case classification
         case event_id, signal_id, platform, text, url, author, posted_at, assessment_boundary
     }
     init(from decoder: Decoder) throws {
@@ -3594,6 +3610,7 @@ struct SocialEventContext: Codable, Identifiable {
         author = try values.decode(String.self, forKey: .author)
         posted_at = try values.decode(Date.self, forKey: .posted_at)
         assessment_boundary = try values.decode(String.self, forKey: .assessment_boundary)
+        classification = try values.decodeIfPresent(String.self, forKey: .classification) ?? "unverified_social_claim"
     }
 }
 
@@ -3654,6 +3671,7 @@ struct IntelligenceEventDetail: Codable {
     let understanding: IntelligenceEventUnderstanding?
     let evidence: [IntelligenceEvidence]
     let linked_news: [IntelligenceLinkedNews]
+    let event_images: [EventGalleryImage]
     let news_images: [IntelligenceNewsImage]
     let locations: [IntelligenceEventLocation]
     let earth_observations: [EarthObservation]
@@ -3667,6 +3685,7 @@ struct IntelligenceEventDetail: Codable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case event_images
         case event, understanding, evidence, linked_news, news_images, locations, earth_observations, context_images, related_events, epistemic_notice, social_context, regional_reporting, signal_coverage, context_signals
     }
 
@@ -3680,6 +3699,7 @@ struct IntelligenceEventDetail: Codable {
         understanding = try container.decodeIfPresent(IntelligenceEventUnderstanding.self, forKey: .understanding)
         evidence = try container.decodeIfPresent([IntelligenceEvidence].self, forKey: .evidence) ?? []
         linked_news = try container.decodeIfPresent([IntelligenceLinkedNews].self, forKey: .linked_news) ?? []
+        event_images = try container.decodeIfPresent([EventGalleryImage].self, forKey: .event_images) ?? []
         news_images = try container.decodeIfPresent([IntelligenceNewsImage].self, forKey: .news_images) ?? []
         locations = try container.decodeIfPresent([IntelligenceEventLocation].self, forKey: .locations) ?? []
         earth_observations = try container.decodeIfPresent([EarthObservation].self, forKey: .earth_observations) ?? []

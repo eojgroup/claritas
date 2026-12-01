@@ -26,3 +26,9 @@ test("archive stories outside the automatic window do not claim to be queued", (
   assert.equal(result[0].translation_availability?.status, "unavailable");
   assert.match(result[0].translation_availability?.reason ?? "", /recent reporting/);
 });
+
+test("English aliases and regional codes never advertise translation quotas for English text", () => {
+  for (const language_code of ["en", " eng ", "English", "EN_us", "en-GB"]) {
+    assert.equal(needsTranslationAvailability({language_code}, "en"),false,language_code);
+  }
+});

@@ -1,6 +1,6 @@
 import { headlineTranslationFields, type HeadlineTranslationPresentation } from "./translation-presentation";
 import { sourceRecordBigintSql, canonicalSocialSignalBigintSql } from "./source-record";
-import { activeSocialEvidenceSql, eventOriginDomainSql } from "./event-priority";
+import { activeSocialEvidenceSql, eventOriginDomainSql, publisherReportingPrioritySql } from "./event-priority";
 import { editorialReportingSql } from "./editorial-quality";
 import { intelligenceEventExpiresAtSql, intelligenceEventFreshness } from "./freshness";
 import { OVERVIEW_TOPICS, OVERVIEW_EVENT_LIMIT, OVERVIEW_TIMELINE_LIMIT,
@@ -97,10 +97,10 @@ export function buildOverviewEventQuery(ids: string[]) {
         JOIN earth_observation_asset available_asset ON available_asset.observation_id=available_observation.id
         WHERE available_observation.event_id=event.id AND available_observation.status='available'
           AND (available_asset.expires_at IS NULL OR available_asset.expires_at>now())) AS earth_observation_available,
-      CASE WHEN COALESCE(imagery.preview_url,publisher_image.preview_url) IS NULL THEN NULL ELSE jsonb_build_object(
-        'preview_url',COALESCE(imagery.preview_url,publisher_image.preview_url),
-        'captured_at',imagery.captured_at,'attribution',COALESCE(imagery.attribution,publisher_image.attribution),
-        'source_kind',CASE WHEN imagery.preview_url IS NOT NULL THEN 'satellite' ELSE 'publisher' END) END AS imagery,
+      CASE WHEN COALESCE(imagery.preview_url,publisher_image.preview_url,social_image.preview_url) IS NULL THEN NULL ELSE jsonb_build_object(
+        'preview_url',COALESCE(imagery.preview_url,publisher_image.preview_url,social_image.preview_url),
+        'captured_at',imagery.captured_at,'attribution',COALESCE(imagery.attribution,publisher_image.attribution,social_image.attribution),
+        'source_kind',CASE WHEN imagery.preview_url IS NOT NULL THEN 'satellite' WHEN publisher_image.preview_url IS NOT NULL THEN 'publisher' ELSE 'social' END) END AS imagery,
       COALESCE(source_refs.records,'[]'::jsonb) AS source_refs
     FROM intelligence_event event JOIN intelligence_event_feed feed ON feed.id=event.id
     LEFT JOIN intelligence_location location ON location.id=event.primary_location_id
@@ -135,6 +135,20 @@ export function buildOverviewEventQuery(ids: string[]) {
         AND ${acceptedEvidenceSql("article", "evidence_source")}
       ORDER BY image.collected_at DESC,image.id LIMIT 1
     ) publisher_image ON true
+    LEFT JOIN LATERAL (
+      SELECT '/api/proxy-image?url='||replace(replace(replace(media.url,':','%3A'),'/','%2F'),'?','%3F') AS preview_url,
+        post.responsible_party_name||' · Bluesky' AS attribution
+      FROM intelligence_event_evidence evidence
+      JOIN social_signal post ON post.id=${sourceRecordBigintSql("evidence", "social_signal")}
+      CROSS JOIN LATERAL (
+        SELECT CASE WHEN image->>'type'='external' THEN image->>'preview_url' ELSE image->>'url' END AS url
+        FROM jsonb_array_elements(post.media) image WHERE image->>'type' IN ('image','external')
+      ) media
+      WHERE evidence.event_id=event.id AND evidence.domain='social' AND post.platform='bluesky'
+        AND post.expires_at>now() AND post.posted_at BETWEEN event.last_activity_time-interval '72 hours' AND event.last_activity_time+interval '24 hours'
+        AND media.url ~ '^https://cdn[.]bsky[.]app/[A-Za-z0-9_/:@.~-]+$'
+      ORDER BY post.posted_at DESC,post.id LIMIT 1
+    ) social_image ON true
     LEFT JOIN LATERAL (
       SELECT jsonb_agg(jsonb_build_object('label',record.label,'url',record.url,'domain',record.domain,'item_id',record.item_id)
         ORDER BY record.observed_at DESC,record.id) AS records FROM (
@@ -174,9 +188,9 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
         AND coverage.evidence_count>0) AS displayable,
       coverage.evidence_count,coverage.signal_domains,coverage.source_refs,coverage.news_category,
       ${signalVisualSql("projection")} AS signal_visual,
-      COALESCE((SELECT max(assessment.score)/100.0 FROM intelligence_event_evidence report
+      GREATEST(${publisherReportingPrioritySql("event")},COALESCE((SELECT max(assessment.score)/100.0 FROM intelligence_event_evidence report
         JOIN news_item_assessment assessment ON assessment.item_id=${sourceRecordBigintSql("report", "item")}
-        WHERE report.event_id=projection.id AND report.domain='news'),0) AS news_priority,
+        WHERE report.event_id=projection.id AND report.domain='news'),0)) AS news_priority,
       event.title,left(event.summary,500) AS summary,event.confidence,event.start_time,
       ${intelligenceEventExpiresAtSql("event")} AS expires_at,
       location.location_type,location.monitoring_tier,

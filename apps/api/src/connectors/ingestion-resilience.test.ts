@@ -54,7 +54,7 @@ test("social acquisition retains totals even when independent retention would fa
     },
     release() {},
   })) as any;
-  globalThis.fetch = (async () => new Response(JSON.stringify({ posts: [{
+  globalThis.fetch = (async (url) => new Response(JSON.stringify(String(url).includes("getAuthorFeed") ? { feed: [] } : { posts: [{
     uri: "at://did:plc:test/app.bsky.feed.post/one",
     indexedAt: new Date().toISOString(),
     record: { text: "Port disruption" },
@@ -63,7 +63,7 @@ test("social acquisition retains totals even when independent retention would fa
   try {
     const result = await ingestSocialProvider("bluesky", { queries: ["port disruption"] });
     assert.equal(result.inserted, 1);
-    assert.equal(result.successful_queries, 1);
+    assert.equal(result.successful_queries, 4);
     assert.equal(statements.some((sql) => sql.includes("DELETE")), false);
   } finally {
     pool.connect = originalConnect;
@@ -85,7 +85,7 @@ test("blocked AppViews stop a query storm and preserve actionable failure diagno
     assert.equal(requests, 2);
     assert.equal(result.requests, 2);
     assert.equal(result.failed_queries, 1);
-    assert.equal(result.deferred_queries, 4);
+    assert.equal(result.deferred_queries, 7);
     assert.match(result.failures[0].error, /Bluesky AppView.*HTTP 403/);
   } finally { pool.connect = originalConnect; globalThis.fetch = originalFetch; }
 });

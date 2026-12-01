@@ -580,8 +580,7 @@ struct IntelligenceWorkspaceView: View {
 
     @ViewBuilder
     private func eventVisuals(_ detail: IntelligenceEventDetail) -> some View {
-        let hasImages = !detail.news_images.isEmpty || !detail.context_images.isEmpty
-            || detail.earth_observations.contains { $0.preferredDisplayAsset != nil }
+        let hasImages = !detail.event_images.isEmpty
         let hasTransport = detail.evidence.contains { item in
             guard item.domain == "transport", item.evidence_type == "rolling_baseline_anomaly",
                   let current = item.metadata?.object?["current"]?.number,
@@ -598,48 +597,10 @@ struct IntelligenceWorkspaceView: View {
                 }
             }.accessibilityElement(children: .contain).accessibilityLabel("Event visual layers")
             if selected == "images" {
-                if let observation = detail.earth_observations.sortedForDisplay.first(where: { $0.preferredDisplayAsset != nil }) {
-                    BrandCard {
-                        EventImageryHero(observation: observation)
-                        Label("Linked observation · \(observation.capture_start.formatted(date: .abbreviated, time: .shortened))", systemImage: "photo")
-                            .font(.caption2).foregroundStyle(.secondary)
-                        if let attribution = observation.attribution {
-                            Text(attribution).font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                if !detail.news_images.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 12) {
-                            ForEach(Array(detail.news_images.prefix(3))) { image in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    AuthenticatedEarthImage(path: image.preview_url, contentMode: .fit, unavailableLabel: "Publisher image unavailable")
-                                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    Text(image.caption ?? image.article_title).font(.caption).lineLimit(2)
-                                    if let url = URL(string: image.article_url), url.scheme == "https" {
-                                        Link(image.publisher, destination: url).font(.caption.weight(.semibold))
-                                    }
-                                    if let published = image.article_published_at {
-                                        Text("Published \(published.formatted(date: .abbreviated, time: .shortened))")
-                                            .font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                    Text("Publisher photo · capture unverified").font(.caption2).foregroundStyle(.secondary)
-                                }.frame(width: 260, alignment: .leading)
-                            }
-                        }
-                    }
-                }
-
-                if detail.earth_observations.sortedForDisplay.first(where: { $0.preferredDisplayAsset != nil }) == nil,
-                   let image = detail.context_images.first {
-                    ReusedContextImageCard(image: image) { id in
-                        if contextualEventID != nil { model.selectedIntelligenceEventID = id }
-                        else { selectEvent(id, revealDetail: true) }
-                    }
-                }
-
+                EventGalleryViewer(images: detail.event_images) { id in
+                    if contextualEventID != nil { model.selectedIntelligenceEventID = id }
+                    else { selectEvent(id, revealDetail: true) }
+                }.id(detail.event.id)
             } else if selected == "transport" {
                 transportSignalChart(detail)
             } else if selected == "weather" {
@@ -743,7 +704,7 @@ struct IntelligenceWorkspaceView: View {
             if activeFilter == nil || activeFilter == "social" {
                 ForEach(detail.unattachedSocialContext) { post in
                     VStack(alignment: .leading, spacing: 7) {
-                        Label("Socials · unverified claim", systemImage: "bubble.left.and.bubble.right")
+                        Label(post.classification == "publisher_report" ? "Publisher reporting · Bluesky" : "Socials · unverified claim", systemImage: "bubble.left.and.bubble.right")
                             .font(.caption2.weight(.bold)).foregroundStyle(ClaritasPalette.shellAccent(for: colorScheme))
                         Text(post.text).font(.subheadline)
                         Text("\(post.author) · \(post.platform) · \(post.posted_at.formatted(date: .abbreviated, time: .shortened))")
@@ -2569,6 +2530,106 @@ private struct EventMovementDetailView: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 loading = false; failed = true
+            }
+        }
+    }
+}
+
+/// The same event-bound imagery contract as web, with an adaptive swipe viewer.
+private struct EventGalleryViewer: View {
+    let images: [EventGalleryImage]
+    let onOpenEvent: (String) -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var selection = 0
+    @State private var expanded = false
+    private var selected: EventGalleryImage? { images.indices.contains(selection) ? images[selection] : nil }
+
+    var body: some View {
+        if !images.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                pages(height: sizeClass == .regular ? 360 : 240, expandable: true)
+                navigation
+                if let selected { caption(selected) }
+            }
+            .fullScreenCover(isPresented: $expanded) {
+                GeometryReader { geometry in
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("Event images").font(.headline)
+                            Spacer()
+                            Button("Done") { expanded = false }.frame(minHeight: 44)
+                        }
+                        pages(height: geometry.size.height * 0.62, expandable: false)
+                        navigation
+                        if let selected { ScrollView { caption(selected) } }
+                    }.padding()
+                        .background(ClaritasPalette.shellSurface(for: colorScheme))
+                }
+            }
+        }
+    }
+
+    private func pages(height: CGFloat, expandable: Bool) -> some View {
+        TabView(selection: $selection) {
+            ForEach(Array(images.enumerated()), id: \.element.id) { index, image in
+                Group {
+                    if expandable {
+                        Button { expanded = true } label: {
+                            picture(image).overlay(alignment: .topTrailing) {
+                                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                    .padding(10).background(.ultraThinMaterial, in: Circle()).padding(10)
+                            }
+                        }.buttonStyle(.plain).accessibilityLabel("Enlarge image: \(image.title)")
+                    } else { picture(image) }
+                }.tag(index)
+            }
+        }.tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: height).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    @ViewBuilder private func picture(_ image: EventGalleryImage) -> some View {
+        Group {
+            if image.preview_url.hasPrefix("https://") {
+                AuthenticatedRemoteImage(url: image.preview_url, unavailableLabel: "Social image unavailable", contentMode: .fit)
+            } else {
+                AuthenticatedEarthImage(path: image.preview_url, contentMode: .fit, unavailableLabel: "Image unavailable")
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(ClaritasPalette.shellSurfaceMuted(for: colorScheme))
+            .accessibilityLabel(image.title)
+    }
+
+    private var navigation: some View {
+        HStack {
+            Button { selection = (selection + images.count - 1) % images.count } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
+                .accessibilityLabel("Previous image").disabled(images.count < 2)
+            Spacer()
+            Text("\(selection + 1) / \(images.count) · Swipe to explore").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Button { selection = (selection + 1) % images.count } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
+                .accessibilityLabel("Next image").disabled(images.count < 2)
+        }.buttonStyle(.plain)
+    }
+
+    private func caption(_ image: EventGalleryImage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(image.kind == "retained" ? "Retained location context" : image.kind == "satellite" ? "Satellite" : image.kind == "social" ? "Social photo" : "Publisher photo")
+                    .font(.caption.weight(.semibold))
+                Spacer()
+                if let time = image.time {
+                    Text("\(image.time_label) \(time.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Text(image.title).font(.subheadline).lineLimit(2)
+            if let source = image.source_url, let url = URL(string: source), url.scheme == "https" {
+                Link(image.source_name, destination: url).font(.caption.weight(.semibold))
+            } else { Text(image.source_name).font(.caption) }
+            Text(image.location_label).font(.caption2).foregroundStyle(.secondary)
+            Text(image.notice).font(.caption2).foregroundStyle(.secondary)
+            if let id = image.related_event_id {
+                Button("Open original event") { expanded = false; onOpenEvent(id) }.font(.caption).frame(minHeight: 44)
             }
         }
     }

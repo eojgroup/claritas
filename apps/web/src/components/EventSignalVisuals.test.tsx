@@ -12,29 +12,24 @@ it("shows observed transport against its recorded baseline without requesting mo
   expect(screen.getByRole("img", { name: "Observed 187 arrivals and departures; rolling baseline 100" })).toBeTruthy();
   expect(screen.getByText(/does not establish disruption/)).toBeTruthy();
 });
-it("omits empty charts and preserves publisher image provenance", () => {
-  const detail = { evidence: [], news_images: [{ id: "photo", preview_url: "/api/news-images/photo/preview", caption: "Port entrance", publisher: "Port authority", article_url: "https://example.org/report" }] } as unknown as IntelligenceEventDetail;
-  render(<EventSignalVisuals detail={detail} />);
+it("presents event-bound publisher, satellite and retained images in one gallery", () => {
+  const onOpenEvent = vi.fn();
+  const detail = { event: { id: "event" }, evidence: [], event_images: [
+    { id: "photo", kind: "publisher", preview_url: "/api/news-images/photo/preview", title: "Port entrance", source_name: "Port authority", source_url: "https://example.org/report", time: "2026-11-10T10:00:00Z", time_label: "Published", location_label: "Event area: Port", notice: "Publisher photo · capture unverified", related_event_id: null },
+    { id: "scene", kind: "satellite", preview_url: "/api/earth-observation/assets/scene", title: "Satellite view of Port", source_name: "Sentinel-2", source_url: null, time: "2026-11-10T10:00:00Z", time_label: "Captured", location_label: "Event area: Port", notice: "Event-linked satellite view", related_event_id: null },
+    { id: "retained", kind: "retained", preview_url: "/api/earth-observation/assets/retained", title: "Earlier port view", source_name: "Copernicus", source_url: null, time: "2026-11-01T10:00:00Z", time_label: "Captured", location_label: "Port", notice: "Historical location context; not evidence of this event.", related_event_id: "earlier-event" },
+  ] } as unknown as IntelligenceEventDetail;
+  render(<EventSignalVisuals detail={detail} onOpenEvent={onOpenEvent} />);
   expect(screen.getByAltText("Port entrance")).toBeTruthy();
   expect(screen.getByText(/capture unverified/)).toBeTruthy();
-  expect(screen.queryByRole("img", { name: /Observed/ })).toBeNull();
-});
-it("surfaces retained location imagery without pretending it is evidence of the selected event", () => {
-  const onOpenEvent = vi.fn();
-  const detail = { evidence: [], context_images: [{ id: "retained", kind: "satellite", preview_url: "/api/earth-observation/assets/retained", title: "Earlier port view", captured_at: "2026-11-01T10:00:00Z", attribution: "Copernicus", notice: "Historical location context; not evidence of this event.", license: "Open data", source_event_id: "earlier-event" }] } as unknown as IntelligenceEventDetail;
-  render(<EventSignalVisuals detail={detail} onOpenEvent={onOpenEvent} />);
-  expect(screen.getByAltText("Earlier port view")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+  expect(screen.getByAltText("Satellite view of Port")).toBeTruthy();
+  expect(screen.getByText(/Event-linked satellite view/)).toBeTruthy();
+  fireEvent.keyDown(screen.getByRole("region", { name: "Event image gallery" }), { key: "ArrowRight" });
   expect(screen.getByText("Retained location context")).toBeTruthy();
-  fireEvent.click(screen.getByText("Image source & limits"));
   expect(screen.getByText(/not evidence of this event/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Open original event" }));
   expect(onOpenEvent).toHaveBeenCalledWith("earlier-event");
-});
-it("shows an available natural-colour satellite preview without expanding technical assessment", () => {
-  const detail = { event: { location_name: "Port" }, evidence: [], earth_observations: [{ id: "scene", product_type: "true_color", status: "available", capture_start: "2026-11-10T10:00:00Z", captured_at: "2026-11-10T10:00:00Z", mission: "Sentinel-2", assets: [{ asset_type: "preview", url: "/api/earth-observation/assets/scene" }] }] } as unknown as IntelligenceEventDetail;
-  render(<EventSignalVisuals detail={detail} />);
-  expect(screen.getByAltText("Satellite view of Port")).toBeTruthy();
-  expect(screen.getByText(/Event-linked satellite view/)).toBeTruthy();
 });
 
 it("loads weather only after selection and labels reference conditions and forecasts", async () => {

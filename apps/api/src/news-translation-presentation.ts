@@ -1,11 +1,11 @@
+import { sourceLanguageBase } from "./source-language";
 export type TranslationAvailability = {
   status: "available" | "pending" | "quota_limited" | "disabled" | "unavailable";
   reason: string | null;
   retry_after?: string | null;
 };
 
-const baseLanguage = (value: unknown) =>
-  typeof value === "string" ? value.trim().toLowerCase().replace(/_/g, "-").split("-")[0] : "";
+const baseLanguage = sourceLanguageBase;
 
 export function needsTranslationAvailability(item: Record<string, unknown>, targetLanguage: string): boolean {
   const source = baseLanguage(item.language_code);

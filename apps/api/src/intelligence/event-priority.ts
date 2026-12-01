@@ -34,14 +34,21 @@ export function eventSignalDomainsSql(alias = "event") {
 }
 
 /** News assessment is an input to the event feed, never a separate ranked list. */
+export function publisherReportingPrioritySql(alias: string) {
+  const event = sqlAlias(alias);
+  return `(CASE WHEN ${event}.metadata->>'epistemic_class'='publisher_report'
+    AND ${event}.metadata->>'publisher_reporting_score' ~ '^(0([.][0-9]{1,6})?|1([.]0{1,6})?)$'
+    THEN (${event}.metadata->>'publisher_reporting_score')::numeric ELSE 0 END)`;
+}
+
 export function eventNewsPrioritySql(alias = "event") {
   const event = sqlAlias(alias);
-  return `COALESCE((SELECT max(assessment.score)/100
+  return `GREATEST(${publisherReportingPrioritySql(event)},COALESCE((SELECT max(assessment.score)/100
     FROM intelligence_event_evidence report
     JOIN item article ON article.id=${sourceRecordBigintSql("report", "item")}
     JOIN news_item_assessment assessment ON assessment.item_id=article.id AND assessment.assessed_at>=article.updated_at
     WHERE report.event_id=${event}.id AND report.domain='news'
-      AND COALESCE(article.payload->>'quality_status','accepted')='accepted'),0)`;
+      AND COALESCE(article.payload->>'quality_status','accepted')='accepted'),0))`;
 }
 
 export function eventPriorityScoreSql(alias = "event", precomputed = false) {

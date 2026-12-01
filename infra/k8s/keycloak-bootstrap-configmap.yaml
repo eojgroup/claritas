@@ -398,8 +398,8 @@ data:
       "addReadTokenRoleOnCreate": false,
       "authenticateByDefault": false,
       "firstBrokerLoginFlowAlias": "first broker login",
-      "syncMode": "FORCE",
       "config": {
+        "syncMode": "FORCE",
         "clientId": "$(json_escape "${KC_IDP_MICROSOFT_CLIENT_ID}")",
         "clientSecret": "$(json_escape "${KC_IDP_MICROSOFT_CLIENT_SECRET}")",
         "tenantId": "$(json_escape "${tenant}")"
@@ -447,8 +447,8 @@ data:
       "addReadTokenRoleOnCreate": false,
       "authenticateByDefault": false,
       "firstBrokerLoginFlowAlias": "first broker login",
-      "syncMode": "FORCE",
       "config": {
+        "syncMode": "FORCE",
         "clientId": "$(json_escape "${KC_IDP_APPLE_CLIENT_ID}")",
         "teamId": "$(json_escape "${KC_IDP_APPLE_TEAM_ID}")",
         "keyId": "$(json_escape "${KC_IDP_APPLE_KEY_ID}")",

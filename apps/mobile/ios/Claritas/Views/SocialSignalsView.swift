@@ -12,7 +12,7 @@ struct SocialSignalsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     BrandSectionHeader(
-                        kicker: "Source lens · unverified",
+                        kicker: "Source lens · attributed",
                         title: "Social signal monitor",
                         detail: "Newest attributed posts with the posting account and responsible party preserved."
                     )
@@ -36,7 +36,7 @@ struct SocialSignalsView: View {
                     } else if model.socialSignals.isEmpty && model.isRefreshingSocial {
                         HStack(spacing: 10) {
                             ProgressView()
-                            Text("Loading attributed social claims…")
+                            Text("Loading social signals…")
                                 .font(.subheadline)
                                 .foregroundStyle(ClaritasPalette.shellMuted(for: colorScheme))
                         }
@@ -79,7 +79,7 @@ struct SocialSignalsView: View {
                 .foregroundStyle(.orange)
                 .font(.headline)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Attributed claim — not a verified fact")
+                Text("Publisher reporting and social signals")
                     .font(.subheadline.weight(.semibold))
                 Text("A platform badge and engagement describe the account and reach only. Corroborate material claims with independent reporting or primary evidence.")
                     .font(.caption)

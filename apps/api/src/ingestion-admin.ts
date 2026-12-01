@@ -1497,7 +1497,7 @@ async function executeSocialRun(runId: number, plan: SocialRunPlan): Promise<voi
     await updateRunStatus(runId, "running");
     await safeAppendRunLog(runId, "info", "Social signal ingestion run started.", {
       request: plan.requestPayload,
-      trust_policy: "All acquired posts remain unverified claims pending independent corroboration.",
+      trust_policy: "Reviewed official publisher accounts are attributed reporting; other accounts remain unverified claims. Neither is independent corroboration.",
     });
     // Event discovery enriches acquisition; a correlation query failure must
     // not prevent an otherwise available provider from fetching new posts.
@@ -1516,7 +1516,7 @@ async function executeSocialRun(runId: number, plan: SocialRunPlan): Promise<voi
         runId,
         steps,
         totals,
-        `${platform}/unverified-social-claims`,
+        `${platform}/attributed-social-signals`,
         () => ingestSocialProvider(platform, {
           queries,
           maxResultsPerQuery: plan.maxResultsPerQuery,

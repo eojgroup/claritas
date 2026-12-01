@@ -309,3 +309,27 @@ test("database and API presentation invariants retain claim labeling and newest-
   assert.match(automation, /await pruneExpiredSocialSignals\(\)/);
   assert.match(implementation, /LIMIT 100 FOR UPDATE SKIP LOCKED/);
 });
+
+test("direct publisher feeds reject reposts by other identities and preserve photo attribution", async () => {
+  const { BLUESKY_PUBLISHERS } = await import("./social-publishers");
+  const original = globalThis.fetch;
+  const publisher = BLUESKY_PUBLISHERS[0];
+  const urls: string[] = [];
+  globalThis.fetch = (async (input) => {
+    urls.push(String(input));
+    return new Response(JSON.stringify({feed: [publisher.did,"did:plc:imposter"].map(did=>({post:{
+      uri:`at://${did}/app.bsky.feed.post/one`, indexedAt:new Date().toISOString(),
+      author:{did,handle:publisher.handle,displayName:"Reuters"}, record:{text:"Central bank announces decision",langs:["en"]},
+      embed:{media:{images:[{fullsize:"https://cdn.bsky.app/img/fullsize/one",thumb:"https://cdn.bsky.app/img/thumb/one",alt:"Central bank"}]}},
+    }}))}));
+  }) as typeof fetch;
+  try {
+    const { fetchBlueskySignals } = await import("./social-media");
+    const result = await fetchBlueskySignals(`from:${publisher.did}`,25);
+    assert.equal(new URL(urls[0]).searchParams.get("actor"),publisher.did);
+    assert.ok(urls[0].includes("getAuthorFeed"));
+    assert.equal(result.signals.length,1);
+    assert.equal(result.signals[0].author.accountId,publisher.did);
+    assert.equal(result.signals[0].media[0].alt_text,"Central bank");
+  } finally { globalThis.fetch=original; }
+});

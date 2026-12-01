@@ -430,3 +430,19 @@ the same Apple Developer team, and that `auth.claritas.info` (not only
 - Review Keycloak broker events and application sign-in failures after release.
 - Remove a provider from `AUTH_PROVIDERS` only when intentionally disabling it;
   otherwise the login page will continue to advertise it.
+
+### Production activation verification
+
+The **Verify production authentication** workflow validates the injected Apple
+PKCS#8 P-256 signing key without printing it, then reads persisted Apple/Google
+provider configuration through a temporary loopback-only Kubernetes tunnel.
+Keycloak administration remains private. The bootstrap places `syncMode` inside
+provider `config`, as required by the IdentityProviderRepresentation contract.
+
+On 2026-12-01 the Apple Developer portal showed both `claritas.info` and
+`briefings@claritas.info` registered for private relay with green SPF validation.
+This verifies registration, not delivery. Complete first and returning Apple
+sign-ins on web/iPhone/iPad and confirm receipt of a real message at the resulting
+Hide My Email address before signing off on end-to-end relay delivery. Do not
+silently link a new Apple identity to an existing Google account by matching email;
+existing accounts and billing entitlements remain bound to their existing identity.

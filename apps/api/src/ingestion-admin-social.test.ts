@@ -146,7 +146,7 @@ test("social is wired through automation, admin run metrics, API, and deployment
   const dbVerification = readFileSync(resolve(__dirname, "../../../infra/k8s/migrations/db-verify-job.yaml"), "utf8");
   const adminPanel = readFileSync(resolve(__dirname, "../../web/src/components/AdminIngestionPanel.tsx"), "utf8");
 
-  assert.match(automation, /social:\s*\{[\s\S]*schedule_enabled: false/);
+  assert.match(automation, /social:\s*\{[\s\S]*schedule_enabled: true/);
   assert.match(automation, /SELECT 'social', MAX\(posted_at\)/);
   assert.match(automation, /await pruneExpiredSocialSignals\(\)/);
   assert.match(automation, /triggerSocialRun/);

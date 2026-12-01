@@ -1,4 +1,7 @@
 import { isMajorServiceDisruption } from "../news-significance";
+import { socialPublisher } from "../connectors/social-publishers";
+import { assessNewsItem } from "../news-intelligence";
+import { isEditorialReporting } from "./editorial-quality";
 import { attachAirportTransportContext } from "./airport-transport-context";
 import { query, withTransaction } from "../db";
 import worldCountries from "world-countries";
@@ -710,39 +713,49 @@ async function handleSocialSignal(event: DomainEventEnvelope) {
   const post = rows[0];
   if (!post) return;
   const text = String(post.content_text ?? "");
+  const publisher = socialPublisher(post.platform, post.author_account_id);
   // A geotag locates the author, not necessarily the described event. Only
   // locations explicitly named in the post are used as event geography.
   const location = await resolveLocationFromText(text);
-  if (!socialSignalQualifiesForEventOrigin({ text, hasPlaceAnchor: Boolean(location) })) return;
+  if (!publisher && !socialSignalQualifiesForEventOrigin({ text, hasPlaceAnchor: Boolean(location) })) return;
+  if (publisher && !isEditorialReporting(post.title || text)) return;
   const occurred = new Date(post.posted_at);
   if (Number.isNaN(occurred.getTime())) return;
+  const reporting = publisher ? assessNewsItem({ itemId: id, title: post.title || text,
+    eventTime: occurred, sourceName: publisher.name, payload: { publisher: publisher.name, time_basis: "provider_first_seen" } }) : null;
+  // A timely reviewed publisher discussing a narrowly material topic deserves
+  // the notable reading tier. This changes attention, never corroboration.
+  const reportingPriority = reporting && Number(reporting.components.structured_topic_materiality) >= .7
+    && Date.now() - occurred.getTime() <= 24 * 3_600_000 ? Math.max(.35, reporting.score / 100) : (reporting?.score ?? 0) / 100;
   const priority = computeSignalPriority({
-    sourceReliability: 0.35, sourceDiversity: 1,
+    sourceReliability: publisher ? 0.72 : 0.35, sourceDiversity: 1,
     freshnessHours: Math.max(0, (Date.now() - occurred.getTime()) / 3_600_000),
     severity: "low", locationImportance: Number(location?.importance_score ?? 0.3), domainCount: 1,
   });
   await correlateAndUpsertIntelligenceSignal({
     dedupeKey: buildEventDedupeKey(["social-source", id]),
     eventType: classifyEventType(text),
-    title: `Social claim: ${post.title || text}`.replace(/\s+/g, " ").slice(0, 300),
-    summary: text.slice(0, 1_800), status: "monitoring", severity: "low", confidence: 0.35,
+    title: `${publisher ? `${publisher.name}: ` : "Social claim: "}${post.title || text}`.replace(/\s+/g, " ").slice(0, 300),
+    summary: text.slice(0, 1_800), status: publisher ? "emerging" : "monitoring", severity: publisher ? "medium" : "low", confidence: publisher ? 0.72 : 0.35,
     startTime: occurred, lastActivityTime: occurred,
     primaryLocationId: location?.id ?? null, primaryCountryIso2: location?.country_iso2 ?? null,
     latitude: location?.latitude ?? null, longitude: location?.longitude ?? null, coordinatesAreExact: false,
-    relevanceScore: Math.min(0.4, priority.score), urgencyScore: 0.15, materialityScore: 0.15,
-    scoreComponents: { ...priority.components, unverified_social_claim: true, independent_corroboration: false },
-    metadata: { origin_domain: "social", epistemic_class: "unverified_social_claim", author_geography_used: false },
+    relevanceScore: publisher ? Math.max(0.35, priority.score) : Math.min(0.4, priority.score), urgencyScore: publisher ? 0.45 : 0.15, materialityScore: publisher ? 0.45 : 0.15,
+    scoreComponents: { ...priority.components, unverified_social_claim: !publisher, independent_corroboration: false },
+    metadata: { origin_domain: publisher ? "news" : "social", epistemic_class: publisher ? "publisher_report" : "unverified_social_claim",
+      publisher: publisher?.name, publisher_reporting_score: publisher ? reportingPriority : null,
+      publisher_news_category: reporting?.primaryCategory, author_geography_used: false },
     entityKeys: explicitInstrumentKeys(text),
     evidence: {
-      domain: "social", evidenceType: "unverified_social_claim", sourceRecordType: "social_signal", sourceRecordId: String(id),
+      domain: "social", evidenceType: publisher ? "publisher_report" : "unverified_social_claim", sourceRecordType: "social_signal", sourceRecordId: String(id),
       sourceId: post.source_id, observedAt: occurred, publishedAt: occurred,
-      locationId: location?.id ?? null, confidence: 0.35, relationship: "context",
+      locationId: location?.id ?? null, confidence: publisher ? 0.72 : 0.35, relationship: publisher ? "reported" : "context",
       provenance: { provider: post.platform, publisher: post.responsible_party_name, url: post.url, author_account_id: post.author_account_id },
-      attribution: post.responsible_party_name,
+      attribution: publisher?.name ?? post.responsible_party_name,
       metadata: {
         title: post.title || text.slice(0, 300), summary: text.slice(0, 1_800),
-        verification_status: "unverified", expires_at: post.expires_at,
-        assessment_boundary: "An attributed social claim. It can open an investigation, but does not independently confirm the reported event.",
+        verification_status: publisher ? "identified_publisher" : "unverified", expires_at: post.expires_at,
+        assessment_boundary: publisher ? "Attributed publisher reporting via Bluesky; not independent corroboration." : "An attributed social claim. It can open an investigation, but does not independently confirm the reported event.",
       },
     },
   });

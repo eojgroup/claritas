@@ -1,4 +1,5 @@
 import { query } from "../db";
+import { BLUESKY_PUBLISHERS, socialPublisher } from "./social-publishers";
 
 export const SOCIAL_SIGNAL_WARNING =
   "Unverified social-media claim. Account attribution and platform verification do not establish factual accuracy.";
@@ -458,7 +459,8 @@ export function normalizeBlueskyPost(rawPost: unknown): NormalizedSocialSignal |
     platformVerified: verifiedStatus ? verifiedStatus === "valid" : null,
   };
   const media: SocialMediaAsset[] = [];
-  const embed = record(post.embed);
+  const rootEmbed = record(post.embed);
+  const embed = Object.keys(record(rootEmbed.media)).length ? record(rootEmbed.media) : rootEmbed;
   for (const image of records(embed.images).slice(0, 8)) {
     const imageUrl = safeHttpsUrl(image.fullsize) || safeHttpsUrl(image.thumb);
     if (imageUrl) media.push({
@@ -710,8 +712,8 @@ async function ensureSocialSource(platform: SocialPlatform): Promise<number> {
       provider: platform,
       source_kind: "social_signal",
       homepage: source.homepage,
-      content_classification: "unverified_social_claim",
-      trust_policy: "Account attribution proves only that the platform associated the message with the account; content requires independent corroboration.",
+      content_classification: "attributed_social_signal",
+      trust_policy: "Reviewed immutable publisher identities are attributed reporting; other accounts remain unverified claims. Neither establishes independent corroboration.",
     })],
   );
   return rows[0].id;
@@ -728,6 +730,7 @@ async function persistSocialSignal(
   retrievedAt: string,
 ): Promise<boolean> {
   const expiresAt = new Date(Date.parse(retrievedAt) + retentionDays() * 86_400_000).toISOString();
+  const publisher = socialPublisher(signal.platform, signal.author.accountId);
   const payload = {
     provider: signal.platform,
     acquisition_method: "official_api",
@@ -736,8 +739,8 @@ async function persistSocialSignal(
     provider_metadata: signal.providerMetadata,
     classification: {
       content_type: "social_post",
-      signal_nature: "claim",
-      verification_status: "unverified",
+      signal_nature: publisher ? "publisher_report" : "claim",
+      verification_status: publisher ? "identified_publisher" : "unverified",
       is_fact: false,
     },
   };
@@ -779,7 +782,7 @@ async function persistSocialSignal(
       signal.languageCode, signal.countryIso2, JSON.stringify(signal.countryAttribution),
       signal.postedAt, retrievedAt, signal.author.accountId, signal.author.handle,
       signal.author.displayName, signal.author.profileUrl, signal.author.avatarUrl,
-      signal.author.platformVerified, signal.responsibleParty.name,
+      signal.author.platformVerified, publisher?.name ?? signal.responsibleParty.name,
       signal.responsibleParty.accountId, JSON.stringify(signal.engagement),
       JSON.stringify(signal.media), JSON.stringify([discoveryQuery]), JSON.stringify(payload), expiresAt,
     ],
@@ -823,14 +826,24 @@ export async function fetchBlueskySignals(
     options.signal?.throwIfAborted();
     requests += 1;
     try {
-      const response = await fetchJson(buildBlueskySearchUrl(searchQuery, maxResults, origin, options.since), {
+      const publisher = BLUESKY_PUBLISHERS.find((candidate) => searchQuery === `from:${candidate.did}`);
+      const authorFeed = new URL("/xrpc/app.bsky.feed.getAuthorFeed", origin);
+      if (publisher) {
+        authorFeed.searchParams.set("actor", publisher.did);
+        authorFeed.searchParams.set("filter", "posts_no_replies");
+        authorFeed.searchParams.set("limit", String(boundedInt(maxResults, 1, 100, 25)));
+      }
+      const response = await fetchJson(publisher ? authorFeed.toString() : buildBlueskySearchUrl(searchQuery, maxResults, origin, options.since), {
         headers: { accept: "application/json", "user-agent": process.env.SOCIAL_USER_AGENT?.trim() || "Claritas/1.0 (+https://app.claritas.info)" },
       }, `Bluesky AppView (${new URL(origin).hostname})`, {
         ...options, maxAttempts: 1, requestTimeoutMs: 8_000,
       });
-      if (!Array.isArray(response.posts)) throw new Error("Bluesky AppView returned a response without posts.");
+      if (publisher && !Array.isArray(response.feed)) throw new Error("Bluesky author feed returned a response without posts.");
+      const posts = publisher ? records(response.feed).map((entry) => entry.post)
+        .filter((post) => record(record(post).author).did === publisher.did) : response.posts;
+      if (!Array.isArray(posts)) throw new Error("Bluesky AppView returned a response without posts.");
       return {
-        signals: (Array.isArray(response.posts) ? response.posts : [])
+        signals: posts
           .map(normalizeBlueskyPost)
           .filter((post): post is NormalizedSocialSignal => Boolean(post)),
         requests,
@@ -920,7 +933,10 @@ export async function ingestSocialProvider(
   if (!provider.configured) {
     throw new Error(`${PROVIDER_DETAILS[platform].label} social ingestion is not configured: ${provider.required_environment.join(", ") || "provider access unavailable"}.`);
   }
-  const queries = Array.from(new Set(options.queries.map((value) => cleanText(value, 512)).filter((value): value is string => Boolean(value)))).slice(0, 10);
+  const queries = Array.from(new Set([
+    ...(platform === "bluesky" ? BLUESKY_PUBLISHERS.map((publisher) => `from:${publisher.did}`) : []),
+    ...options.queries.map((value) => cleanText(value, 512)).filter((value): value is string => Boolean(value)),
+  ])).slice(0, 10);
   if (queries.length === 0) throw new Error("At least one social discovery query is required.");
   const maxResults = boundedInt(options.maxResultsPerQuery, 1, 100, 25);
   const lookbackHours = boundedInt(options.lookbackHours, 1, 168, 24);
@@ -1022,14 +1038,17 @@ function timestamp(value: string | Date): string {
 
 export function presentSocialSignal(row: PersistedSocialSignalRow) {
   const payload = record(row.payload);
+  const publisher = socialPublisher(row.platform, row.author_account_id);
   return {
     id: Number(row.id),
     linked_events: row.linked_events ?? [],
     platform: row.platform,
     content_type: row.content_type,
-    signal_nature: row.signal_nature,
-    verification_status: row.verification_status,
+    signal_nature: publisher ? "publisher_report" : row.signal_nature,
+    verification_status: publisher ? "identified_publisher" : row.verification_status,
     is_fact: false,
+    classification: publisher ? "publisher_report" : "unverified_social_claim",
+    publisher: publisher?.name ?? null,
     text: row.content_text,
     title: row.title,
     url: row.url,
@@ -1050,19 +1069,19 @@ export function presentSocialSignal(row: PersistedSocialSignalRow) {
       platform_verified: row.author_platform_verified === true,
     },
     responsible_party: {
-      name: row.responsible_party_name,
+      name: publisher?.name ?? row.responsible_party_name,
       account_id: row.responsible_party_account_id,
       type: row.responsible_party_type,
       attribution_basis: row.responsibility_basis,
-      caveat: "The platform account is responsible for publishing this message; Claritas has not established the real-world controller of the account.",
+      caveat: publisher ? "Reporting from a reviewed official publisher account on Bluesky." : "The platform account is responsible for publishing this message; Claritas has not established the real-world controller of the account.",
     },
     credibility: {
-      tier: "unverified_social",
+      tier: publisher ? "identified_publisher" : "unverified_social",
       score: null,
       platform_verified_account: row.author_platform_verified === true,
-      rationale: "Social posts are signals and claims. They require independent corroboration before factual use.",
+      rationale: publisher ? "Official publisher identity; reporting remains attributed and is not independent confirmation." : "Social posts are signals and claims. They require independent corroboration before factual use.",
     },
-    warning: SOCIAL_SIGNAL_WARNING,
+    warning: publisher ? "Publisher reporting via Bluesky; source attribution does not establish independent corroboration." : SOCIAL_SIGNAL_WARNING,
     payload_metadata: {
       acquisition_method: payload.acquisition_method ?? "official_api",
       discovery_query: payload.discovery_query ?? null,

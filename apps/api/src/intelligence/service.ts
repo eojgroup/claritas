@@ -1,3 +1,4 @@
+import { buildEventGallery } from "./event-gallery";
 import { readPreparedIntelligenceFeed } from "./feed-snapshot";
 import { newsCoordinateConflictsWithLocation, NAMED_POINT_LOCATION_TYPES } from "./event-geography";
 import { listNewsImages } from "../image-analysis/news-image-store";
@@ -485,7 +486,7 @@ export async function getIntelligenceEvent(eventId: string, options: { displayLa
       [eventId],
     ),
     query(
-      `SELECT evidence.*, source.name AS source_name,
+      `SELECT evidence.*, COALESCE(NULLIF(evidence.attribution,''),source.name) AS source_name,
               source_item.payload->>'image_url' AS image_url,
               location.canonical_name AS location_name,
               COALESCE(source_item.title, podcast_signal.title,
@@ -622,7 +623,7 @@ export async function getIntelligenceEvent(eventId: string, options: { displayLa
     row.domain === "news" && row.source_record_type === "item"
   )).map((row: any) => buildLinkedNewsPresentation(row));
   const [socialContext, regionalReporting, contextSignals, newsImages, contextImages] = await Promise.all([
-    options.includeContext ? getSocialEventContexts([eventId]) : Promise.resolve([]),
+    getSocialEventContexts([eventId]),
     options.includeContext ? getRegionalReporting(normalizedEvent) : Promise.resolve(null),
     options.includeContext ? getRegionalContext(normalizedEvent) : Promise.resolve([]), listNewsImages({ eventId, limit: 6 }),
     getEventContextImages(normalizedEvent).catch((error) => {
@@ -630,8 +631,31 @@ export async function getIntelligenceEvent(eventId: string, options: { displayLa
       return [];
     }),
   ]);
+  const earthObservations = observationsResult.rows.filter((row: any) => isTimelyEventMedia(normalizedEvent, row.capture_start)).map((row: any) => normalizeEarthObservationRow({
+      ...row,
+      event_title: normalizedEvent.title,
+      event_summary: normalizedEvent.summary,
+      event_type: normalizedEvent.event_type,
+      event_status: normalizedEvent.status,
+      event_severity: normalizedEvent.severity,
+      event_start_time: normalizedEvent.start_time,
+      event_last_activity_time: normalizedEvent.last_activity_time,
+      event_country_iso2: normalizedEvent.primary_country_iso2,
+      event_relevance_score: normalizedEvent.relevance_score,
+      event_urgency_score: normalizedEvent.urgency_score,
+      event_materiality_score: normalizedEvent.materiality_score,
+      event_score_components: normalizedEvent.score_components,
+      event_latitude: normalizedEvent.latitude,
+      event_longitude: normalizedEvent.longitude,
+      location_name: normalizedEvent.location_name,
+      location_country_iso2: normalizedEvent.primary_country_iso2,
+      linked_news_count: linkedNews.length,
+      linked_news: linkedNews,
+    }));
+  const eventImages = buildEventGallery({ event: normalizedEvent, news: newsImages, observations: earthObservations, social: socialContext, context: contextImages });
   return {
     event: normalizedEvent,
+    event_images: eventImages,
     context_included: options.includeContext === true,
     social_context: socialContext,
     regional_reporting: regionalReporting satisfies Awaited<ReturnType<typeof getRegionalReporting>>,
@@ -652,27 +676,7 @@ export async function getIntelligenceEvent(eventId: string, options: { displayLa
       importance_score: Number(row.importance_score),
       monitoring_tier: Number(row.monitoring_tier),
     })),
-    earth_observations: observationsResult.rows.filter((row: any) => isTimelyEventMedia(normalizedEvent, row.capture_start)).map((row: any) => normalizeEarthObservationRow({
-      ...row,
-      event_title: normalizedEvent.title,
-      event_summary: normalizedEvent.summary,
-      event_type: normalizedEvent.event_type,
-      event_status: normalizedEvent.status,
-      event_severity: normalizedEvent.severity,
-      event_start_time: normalizedEvent.start_time,
-      event_last_activity_time: normalizedEvent.last_activity_time,
-      event_country_iso2: normalizedEvent.primary_country_iso2,
-      event_relevance_score: normalizedEvent.relevance_score,
-      event_urgency_score: normalizedEvent.urgency_score,
-      event_materiality_score: normalizedEvent.materiality_score,
-      event_score_components: normalizedEvent.score_components,
-      event_latitude: normalizedEvent.latitude,
-      event_longitude: normalizedEvent.longitude,
-      location_name: normalizedEvent.location_name,
-      location_country_iso2: normalizedEvent.primary_country_iso2,
-      linked_news_count: linkedNews.length,
-      linked_news: linkedNews,
-    })),
+    earth_observations: earthObservations,
     related_events: relatedResult.rows.map((row: any) => translateEventPresentation({
       ...row,
       confidence: Number(row.confidence),

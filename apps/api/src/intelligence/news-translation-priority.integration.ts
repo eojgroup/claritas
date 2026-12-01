@@ -19,6 +19,7 @@ test("current canonical headlines lead high-volume reporting while analyst and a
       INSERT INTO item(source_id,kind,title,language_code,event_time,payload)
       VALUES($1,'news_article',$2,$3,now()-make_interval(mins=>$4),'{}') RETURNING id`,
     [sourceId, title, language, minutesAgo])).rows[0].id as string;
+    for (const language of ["en", "EN_us", " eng ", "English", "en-GB"]) await insert("English reporting must not consume translation quota", language, 0);
     const visible = await insert("דיווח מקומי חדש", "he", 60);
     const spanish = await insert("Informe visible nuevo", "es", 120);
     const custom = await insert("דיווח אחר", "he", 30);
@@ -44,6 +45,7 @@ test("current canonical headlines lead high-volume reporting while analyst and a
     const rows = (await client.query(statement.sql, statement.params)).rows;
     assert.deepEqual(rows.slice(0, 2).map((row) => row.id), [visible, spanish]);
     assert.equal(rows.length, 25);
+    assert.ok(rows.every((row) => row.title !== "English reporting must not consume translation quota"));
     assert.ok(rows.slice(2).some((row) => row.id === custom));
     assert.ok(rows.slice(2).some((row) => row.id === archived));
     const plan = (await client.query(`EXPLAIN (ANALYZE,FORMAT JSON) ${statement.sql}`, statement.params)).rows[0]["QUERY PLAN"][0];

@@ -1,10 +1,13 @@
 import { query, withTransaction } from "../db";
 import { matchSocialEvent, socialTopicWords } from "./social-matching";
+import { socialPublisher, socialImageMedia } from "../connectors/social-publishers";
+import { sourceRecordBigintSql } from "./source-record";
 
 export type SocialEventContext = {
   event_id: string; signal_id: number; platform: string; text: string; url: string;
   author: string; posted_at: string; matched_terms: string[];
-  classification: "unverified_social_claim"; assessment_boundary: string;
+  classification: "unverified_social_claim" | "publisher_report"; assessment_boundary: string;
+  media: ReturnType<typeof socialImageMedia>;
 };
 
 const NOTICE = "Attributed social claim, not independent corroboration. Topic and time alignment does not establish truth, causation, or the author's location. Do not raise event confidence from this post.";
@@ -54,16 +57,30 @@ export async function refreshSocialEventContext(): Promise<number> {
 
 export async function getSocialEventContexts(eventIds: string[]): Promise<SocialEventContext[]> {
   if (!eventIds.length) return [];
-  const { rows } = await query<Omit<SocialEventContext, "classification" | "assessment_boundary">>(
-    `SELECT event_id,signal_id,platform,content_text AS text,url,
-            responsible_party_name AS author,posted_at,matched_terms
-     FROM (SELECT link.*,ss.platform,ss.content_text,ss.url,ss.responsible_party_name,ss.posted_at,
+  const { rows } = await query<Omit<SocialEventContext, "classification" | "assessment_boundary"> & { author_account_id: string }>(
+    `WITH links AS (
+       SELECT event_id,signal_id,matched_terms FROM social_event_context WHERE event_id=ANY($1::uuid[])
+       UNION
+       SELECT evidence.event_id,${sourceRecordBigintSql("evidence", "social_signal")},'[]'::jsonb
+       FROM intelligence_event_evidence evidence WHERE evidence.event_id=ANY($1::uuid[])
+         AND evidence.domain='social' AND evidence.source_record_type='social_signal'
+     ), unique_links AS (
+       SELECT DISTINCT ON(event_id,signal_id) * FROM links
+       ORDER BY event_id,signal_id,jsonb_array_length(matched_terms) DESC
+     ) SELECT event_id,signal_id,platform,content_text AS text,url,
+            responsible_party_name AS author,posted_at,matched_terms,author_account_id,media
+     FROM (SELECT link.*,ss.platform,ss.content_text,ss.url,ss.responsible_party_name,ss.posted_at,ss.author_account_id,ss.media,
              row_number() OVER (PARTITION BY link.event_id ORDER BY ss.posted_at DESC,ss.id DESC) AS rank
-           FROM social_event_context link JOIN social_signal ss ON ss.id=link.signal_id
-           WHERE link.event_id=ANY($1::uuid[]) AND ss.expires_at > now()) ranked
+           FROM unique_links link JOIN social_signal ss ON ss.id=link.signal_id
+           WHERE ss.expires_at > now()) ranked
      WHERE rank <= 5 ORDER BY event_id,posted_at DESC`, [eventIds],
   );
-  return rows.map((row) => ({ ...row, text: row.text.slice(0, 1200), classification: "unverified_social_claim", assessment_boundary: NOTICE }));
+  return rows.map(({author_account_id, ...row}) => {
+    const publisher = socialPublisher(row.platform, author_account_id);
+    return { ...row, author: publisher?.name ?? row.author, text: row.text.slice(0, 1200), media: socialImageMedia(row.media),
+      classification: publisher ? "publisher_report" : "unverified_social_claim",
+      assessment_boundary: publisher ? "Reporting from the reviewed official publisher account via Bluesky. Shared topic and timing do not establish independent corroboration or the image's capture location." : NOTICE };
+  });
 }
 
 /** Feed rows need a count, not the full post bodies/author metadata. */

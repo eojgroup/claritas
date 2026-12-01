@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { pool, query } from "../db";
+import { BLUESKY_PUBLISHERS } from "../connectors/social-publishers";
+import { getIntelligenceEvent } from "./service";
 import { listSocialSignals } from "../connectors/social-media";
 import { getSocialEventContexts, refreshSocialEventContext } from "./social-context";
 
@@ -29,6 +31,20 @@ test("retained social claims share event/country context without changing canoni
     assert.equal(scoped.items[0].country_iso2, null, "event geography must not rewrite post location");
     assert.equal((await listSocialSignals({ country: "NO", eventId: id })).items.length, 0);
     assert.equal(Number((await query(`SELECT confidence FROM intelligence_event WHERE id=$1`, [id])).rows[0].confidence), 0.7);
+    await query(`UPDATE social_signal SET author_account_id=$2,media=$3::jsonb WHERE id=$1`,
+      [signalId, BLUESKY_PUBLISHERS[0].did, JSON.stringify([{type:"image",url:"https://cdn.bsky.app/img/fullsize/port",alt_text:"Refinery port"}])]);
+    const publisherContext=await getSocialEventContexts([id]);
+    assert.equal(publisherContext[0].classification,"publisher_report");
+    assert.equal(publisherContext[0].author,"Reuters");
+    assert.equal(publisherContext[0].media.length,1);
+    const publisherList=await listSocialSignals({eventId:id});
+    assert.equal(publisherList.items[0].signal_nature,"publisher_report");
+    assert.equal(publisherList.items[0].responsible_party.name,"Reuters");
+    await query(`INSERT INTO intelligence_event_evidence(event_id,domain,evidence_type,source_record_type,source_record_id,source_id,observed_at,confidence,relationship,provenance)
+      VALUES($1,'social','publisher_report','social_signal',$2,$3,now(),.72,'reported','{}'::jsonb)`,[id,String(signalId),sourceId]);
+    const detail=await getIntelligenceEvent(id);
+    assert.equal(detail?.event_images[0].time_label,"Posted");
+    assert.equal(detail?.event_images[0].source_name,"Reuters · bluesky");
     await query(`UPDATE social_signal SET expires_at=now()-interval '1 second' WHERE id=$1`, [signalId]);
     assert.deepEqual(await getSocialEventContexts([id]), []);
     assert.equal((await listSocialSignals({ eventId: id })).items.length, 0);
@@ -41,3 +57,37 @@ test("retained social claims share event/country context without changing canoni
 });
 
 test.after(async () => { await pool.end(); });
+
+test("official publisher acquisition opens attributed reporting rather than an unverified claim", async () => {
+  const { consumeDomainEvent } = await import("./consumer");
+  const { buildOverviewProjectionQuery } = await import("./overview");
+  const id=randomUUID();
+  const sourceId=(await query(`INSERT INTO source(name,api_base_url,auth_type) VALUES($1,'https://bsky.app','none') RETURNING id`,[`publisher-${id}`])).rows[0].id;
+  let signalId: string|undefined;
+  const envelopeId=randomUUID();
+  try {
+    signalId=(await query(`INSERT INTO social_signal(source_id,external_id,platform,content_text,url,posted_at,author_account_id,responsible_party_name,responsible_party_account_id,expires_at)
+      VALUES($1,$2,'bluesky','European Central Bank raises interest rates amid inflation','https://bsky.app/profile/reuters.com/post/fixture',now(),$3,'Reuters',$3,now()+interval '1 day') RETURNING id`,[sourceId,id,BLUESKY_PUBLISHERS[0].did])).rows[0].id;
+    await consumeDomainEvent({id:envelopeId,type:'social.signal.ingested',aggregate_type:'social_signal',aggregate_id:String(signalId),payload:{social_signal_id:Number(signalId)},occurred_at:new Date().toISOString()},`publisher-${id}`);
+    const records=await query(`SELECT evidence.event_id,evidence.evidence_type,evidence.attribution,event.title,event.metadata
+      FROM intelligence_event_evidence evidence JOIN intelligence_event event ON event.id=evidence.event_id
+      WHERE evidence.source_record_type='social_signal' AND evidence.source_record_id=$1`,[String(signalId)]);
+    assert.equal(records.rows.length,1);
+    const report=records.rows[0];
+    assert.equal(report.evidence_type,'publisher_report');
+    assert.equal(report.attribution,'Reuters');
+    assert.ok(!report.title.startsWith('Social claim:'));
+    assert.equal(report.metadata.origin_domain,'news');
+    const projection=buildOverviewProjectionQuery(new Date(Date.now()+1000));
+    const row=(await query(projection.sql,projection.params)).rows.find(row=>row.id===report.event_id);
+    assert.ok(row?.displayable);
+    assert.ok(Number(row.news_priority)>=.35,'important publisher posts can enter High priority');
+  } finally {
+    if(signalId) {
+      await query(`DELETE FROM intelligence_event WHERE id IN (SELECT event_id FROM intelligence_event_evidence WHERE source_record_type='social_signal' AND source_record_id=$1)`,[String(signalId)]);
+      await query(`DELETE FROM social_signal WHERE id=$1`,[signalId]);
+    }
+    await query(`DELETE FROM consumed_domain_event WHERE event_id=$1`,[envelopeId]);
+    await query(`DELETE FROM source WHERE id=$1`,[sourceId]);
+  }
+});

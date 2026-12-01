@@ -31,7 +31,7 @@ export type SocialResponsibleParty = {
 };
 
 export type SocialCredibility = {
-  tier: "unverified_social";
+  tier: "unverified_social" | "identified_publisher";
   score: null;
   platform_verified_account: boolean;
   rationale: string;
@@ -42,8 +42,8 @@ export type SocialSignal = {
   id: number;
   platform: SocialPlatform;
   content_type: "social_post";
-  signal_nature: "claim";
-  verification_status: "unverified";
+  signal_nature: "claim" | "publisher_report";
+  verification_status: "unverified" | "identified_publisher";
   is_fact: false;
   text: string;
   title: string | null;

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { sourceLanguageBaseSql } from "./source-language";
 import { query, withWorkerLease } from "./db";
 import { intelligenceEventExpiresAtSql } from "./intelligence/freshness";
 import {
@@ -495,7 +496,7 @@ export function buildNewsTranslationCandidateQuery(
      WHERE i.kind = 'news_article'
        AND i.title IS NOT NULL
        AND length(btrim(i.title)) > 0
-       AND split_part(COALESCE(lower(i.language_code), 'und'), '-', 1) <> split_part($1, '-', 1)
+       AND ${sourceLanguageBaseSql("i.language_code")} <> ${sourceLanguageBaseSql("$1::text")}
        AND translation.item_id IS NULL
        AND (retry.item_id IS NULL OR retry.next_attempt_at <= now())
        ${aliasFilter}
@@ -576,7 +577,7 @@ async function loadSummaryCandidate(
      WHERE i.id = $1
        AND i.kind = 'news_article'
        AND i.title IS NOT NULL
-       AND split_part(COALESCE(lower(i.language_code), 'und'), '-', 1) <> split_part($2, '-', 1)
+       AND ${sourceLanguageBaseSql("i.language_code")} <> ${sourceLanguageBaseSql("$2::text")}
      LIMIT 1`,
     [itemId, targetLanguage],
   );

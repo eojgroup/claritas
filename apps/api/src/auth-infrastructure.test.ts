@@ -258,3 +258,16 @@ test("operations guide covers private relay and forward-only maintenance", () =>
   assert.match(authGuide, /scheduled authentication\s+maintenance\s+window/);
   assert.match(authGuide, /HTTP 308 redirect/);
 });
+
+test("broker synchronization belongs inside the Keycloak config map, never the representation root", () => {
+  const script=embeddedBootstrapScript();
+  for(const name of ["apple","microsoft"]) {
+    const fn=script.slice(script.indexOf(`configure_${name}_idp() {`));
+    const payload=fn.slice(fn.indexOf('cat > "$payload" <<EOF')+'cat > "$payload" <<EOF'.length,fn.indexOf('\nEOF'));
+    // Replace shell substitutions with inert strings and parse the actual emitted JSON.
+    const json=JSON.parse(payload.replace(/\$\(json_escape [^\n]+?\)/g,'fixture'));
+    assert.equal(Object.hasOwn(json,"syncMode"),false);
+    assert.equal(json.config.syncMode,"FORCE");
+    assert.equal(json.providerId,name);
+  }
+});

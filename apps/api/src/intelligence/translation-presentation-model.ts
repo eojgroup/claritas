@@ -1,11 +1,8 @@
 import type { TranslationAvailability } from "../news-translation-presentation";
-import { normalizeIntelligenceDisplayLanguage } from "./display-language";
-const normalizeLanguage = (value: unknown) => {
-  try { return normalizeIntelligenceDisplayLanguage(value); } catch { return null; }
-};
+import { sourceLanguageBase } from "../source-language";
 const matchingLanguage = (source: unknown, target: string) => {
-  const language = normalizeLanguage(source);
-  return Boolean(language && language.split("-")[0] === target.split("-")[0]);
+  const language = sourceLanguageBase(source);
+  return Boolean(language && language === sourceLanguageBase(target));
 };
 
 export type HeadlineTranslationStatus = "translated" | "pending" | "not_required" | "unavailable";
@@ -37,8 +34,7 @@ export type TranslationContext = { events: Map<string, TranslationSourceRow>; it
 const iso = (value: Date | string | null) => value == null ? null : new Date(value).toISOString();
 
 export function presentTranslatedSource(source: TranslationSourceRow, targetLanguage: string, availability: TranslationAvailability | null = null) {
-  const language = normalizeLanguage(source.language_code) ?? "und";
-  const required = !matchingLanguage(language, targetLanguage);
+  const required = !matchingLanguage(source.language_code, targetLanguage);
   const translated = required && source.target_language_code === targetLanguage && Boolean(source.translated_title?.trim());
   const translatedSummary = translated && source.summary_status === "generated" && Boolean(source.generated_summary?.trim());
   const sourceTime = source.event_time == null ? Number.NaN : new Date(source.event_time).getTime();

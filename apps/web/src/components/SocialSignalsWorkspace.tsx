@@ -133,7 +133,7 @@ export default function SocialSignalsWorkspace({ initialCountry, eventId, onOpen
         <div className="flex items-start gap-3">
           <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" aria-hidden="true" />
           <div>
-            <div className="text-sm font-semibold text-[color:var(--shell-ink)]">Social posts are attributed claims, not verified facts</div>
+            <div className="text-sm font-semibold text-[color:var(--shell-ink)]">Publisher reporting and attributed social signals</div>
             <p className="mt-1 max-w-4xl text-xs leading-5 text-[color:var(--shell-muted)] sm:text-sm">
               Claritas preserves the posting account and responsible party for every message. Platform verification and engagement describe the account and reach only; corroborate important claims with independent reporting or primary evidence.
             </p>
@@ -218,7 +218,7 @@ export default function SocialSignalsWorkspace({ initialCountry, eventId, onOpen
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
-                  <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-amber-600">Unverified social claim</span>
+                  <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-amber-600">{signal.credibility.tier === "identified_publisher" ? "Publisher reporting" : "Unverified social claim"}</span>
                   {signal.country_iso2 && <span className="rounded-full border border-[color:var(--shell-border)] px-2 py-1 text-[color:var(--shell-muted)]">{signal.country_iso2}</span>}
                 </div>
                 {signal.title && <h3 className="mt-3 text-base font-semibold">{signal.title}</h3>}

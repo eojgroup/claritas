@@ -1459,10 +1459,17 @@ export type GibsEventContext = {
   notice: string;
 };
 
+export type EventGalleryImage = {
+  id: string; kind: "publisher" | "satellite" | "social" | "retained"; preview_url: string;
+  title: string; source_name: string; source_url: string | null; time: string | null;
+  time_label: string; location_label: string; notice: string; related_event_id: string | null;
+};
+
 export type SocialEventContext = {
   event_id: string; signal_id: number; platform: string; text: string; url: string;
   author: string; posted_at: string; matched_terms: string[];
-  classification: "unverified_social_claim"; assessment_boundary: string;
+  classification: "unverified_social_claim" | "publisher_report"; assessment_boundary: string;
+  media?: Array<{ url: string; preview_url: string; alt_text: string | null }>;
 };
 
 export type RegionalReporting = {
@@ -1473,6 +1480,7 @@ export type RegionalReporting = {
 };
 
 export type IntelligenceEventDetail = {
+  event_images?: EventGalleryImage[];
   context_images?: ContextImage[];
   news_images?: NewsImage[];
   signal_coverage?: Array<{ domain: string; label: string; count: number; state: "linked" | "context" | "none" }>;

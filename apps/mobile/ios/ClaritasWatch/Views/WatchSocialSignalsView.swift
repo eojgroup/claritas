@@ -8,7 +8,7 @@ struct WatchSocialSignalsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        WatchSectionLabel(title: "Social claims", icon: "dot.radiowaves.left.and.right")
+                        WatchSectionLabel(title: "Social signals", icon: "dot.radiowaves.left.and.right")
                         Spacer()
                         WatchRefreshStatus()
                     }
@@ -18,7 +18,7 @@ struct WatchSocialSignalsView: View {
                             Image(systemName: "exclamationmark.bubble.fill")
                                 .foregroundStyle(WatchPalette.orange)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Unverified signals")
+                                Text("Attributed signals")
                                     .font(.caption.weight(.semibold))
                                 Text("Account attribution does not establish truth.")
                                     .font(.system(size: 9))
@@ -43,7 +43,7 @@ struct WatchSocialSignalsView: View {
                         }
                     } else if model.social.isEmpty {
                         WatchCard {
-                            Text("No social claims in this scope.")
+                            Text("No social signals in this scope.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
