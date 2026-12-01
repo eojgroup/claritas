@@ -55,6 +55,12 @@ async function read(name, sql) {
     FROM intelligence_overview_snapshot snapshot,
       jsonb_array_elements(snapshot.payload->'events') WITH ORDINALITY entry(value,ordinality)
     WHERE snapshot.hours=24 AND entry.ordinality<=12 GROUP BY snapshot.priority`);
+  await read('reviewed_publisher_posts', `SELECT author_handle,count(*)::int AS posts,
+    max(posted_at) AS latest,count(*) FILTER(WHERE jsonb_array_length(media)>0)::int AS with_media
+    FROM social_signal WHERE expires_at>now() AND author_account_id IN
+      ('did:plc:jbvnehrrdqoulco4rf5gxg5r','did:plc:uewxgchsjy4kmtu7dcxa77us','did:plc:5u54z2qgkq43dh2nzwzdbbhb')
+    GROUP BY author_handle`);
+  await read('social_automation', `SELECT enabled,schedule_enabled,schedule_interval_minutes,next_scheduled_at FROM ingestion_automation_rule WHERE pipeline='social'`);
   await read('pending_outbox', `SELECT event_type,status,count(*)::int AS queued,
     min(occurred_at) AS oldest,max(occurred_at) AS newest,min(available_at) AS next_available
     FROM event_outbox WHERE status IN ('pending','failed','publishing')
