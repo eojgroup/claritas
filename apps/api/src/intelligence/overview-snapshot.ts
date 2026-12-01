@@ -342,6 +342,20 @@ export async function refreshRetainedOverviewImages(generation: string, read: Ov
     JOIN intelligence_overview_projection target ON target.id=evidence.event_id AND target.generation_id=$1
     WHERE asset.expires_at>now() AND (lower(source.name)<>'gdelt' OR article.payload->>'quality_status'='accepted')
       AND article.event_time BETWEEN target.last_activity_time-interval '72 hours' AND target.last_activity_time+interval '24 hours'
+    UNION ALL
+    SELECT evidence.event_id,2,post.posted_at,
+      jsonb_build_object('preview_url','/api/proxy-image?url='||replace(replace(media.url,':','%3A'),'/','%2F'),
+        'captured_at',NULL,'attribution',post.responsible_party_name||' · Bluesky','source_kind','social')
+    FROM social_signal post JOIN intelligence_event_evidence evidence
+      ON evidence.domain='social' AND evidence.source_record_type='social_signal' AND evidence.source_record_id=post.id::text
+    JOIN intelligence_overview_projection target ON target.id=evidence.event_id AND target.generation_id=$1
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN image->>'type'='external' THEN image->>'preview_url' ELSE image->>'url' END AS url
+      FROM jsonb_array_elements(post.media) image WHERE image->>'type' IN ('image','external')
+    ) media
+    WHERE post.platform='bluesky' AND post.expires_at>now()
+      AND post.posted_at BETWEEN target.last_activity_time-interval '72 hours' AND target.last_activity_time+interval '24 hours'
+      AND media.url ~ '^https://cdn[.]bsky[.]app/[A-Za-z0-9_/:@.~-]+$'
   ), chosen AS MATERIALIZED (
     SELECT DISTINCT ON(event_id) event_id,imagery,preference FROM retained ORDER BY event_id,preference,sort_time DESC
   ) UPDATE intelligence_overview_projection projection

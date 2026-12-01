@@ -52,5 +52,9 @@ const client=new Client({host:e.DB_HOST,port:Number(e.DB_PORT||5432),database:e.
       ON CONFLICT(id) DO UPDATE SET queued_at=clock_timestamp()`);
     editorialQueued=result.rowCount;
   } catch(error) { if(error.code!=='MODULE_NOT_FOUND')throw error; }
-  console.log(JSON.stringify({warning_records_repaired:repairs.length,projection_repairs_queued:queued.rowCount,editorial_repairs_queued:editorialQueued}));
+  const publishers=await client.query(`INSERT INTO intelligence_overview_dirty(id)
+    SELECT id FROM intelligence_event_feed WHERE last_activity_time>=now()-interval '7 days'
+      AND metadata->>'epistemic_class'='publisher_report'
+    ON CONFLICT(id) DO UPDATE SET queued_at=clock_timestamp()`);
+  console.log(JSON.stringify({warning_records_repaired:repairs.length,projection_repairs_queued:queued.rowCount,editorial_repairs_queued:editorialQueued,publisher_repairs_queued:publishers.rowCount}));
 })().catch(error=>{console.error(error.message);process.exitCode=1}).finally(()=>client.end());

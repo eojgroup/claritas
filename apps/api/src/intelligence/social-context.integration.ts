@@ -65,6 +65,7 @@ test("official publisher acquisition opens attributed reporting rather than an u
   const sourceId=(await query(`INSERT INTO source(name,api_base_url,auth_type) VALUES($1,'https://bsky.app','none') RETURNING id`,[`publisher-${id}`])).rows[0].id;
   let signalId: string|undefined;
   const envelopeId=randomUUID();
+  const generation=randomUUID();
   try {
     signalId=(await query(`INSERT INTO social_signal(source_id,external_id,platform,content_text,url,posted_at,author_account_id,responsible_party_name,responsible_party_account_id,expires_at)
       VALUES($1,$2,'bluesky','European Central Bank raises interest rates amid inflation','https://bsky.app/profile/reuters.com/post/fixture',now(),$3,'Reuters',$3,now()+interval '1 day') RETURNING id`,[sourceId,id,BLUESKY_PUBLISHERS[0].did])).rows[0].id;
@@ -83,7 +84,20 @@ test("official publisher acquisition opens attributed reporting rather than an u
     assert.ok(row?.displayable);
     assert.equal(row.news_category,'economy');
     assert.ok(Number(row.news_priority)>=.35,'important publisher posts can enter High priority');
+    const {saveOverviewProjectionBatch,refreshRetainedOverviewImages}=await import("./overview-snapshot");
+    await query(`UPDATE social_signal SET media=$2::jsonb WHERE id=$1`,[signalId,JSON.stringify([{type:"image",url:"https://cdn.bsky.app/img/fullsize/central-bank"}])]);
+    await saveOverviewProjectionBatch([row],generation);
+    await refreshRetainedOverviewImages(generation);
+    const saved=(await query(`SELECT event->'imagery' AS imagery,topic FROM intelligence_overview_projection WHERE generation_id=$1 AND id=$2`,[generation,report.event_id])).rows[0];
+    assert.equal(saved.imagery.source_kind,'social','map images survive the retained-media refresh');
+    assert.match(saved.imagery.preview_url,/^\/api\/proxy-image/);
+    assert.equal(saved.topic,'markets');
+    await query(`UPDATE social_signal SET expires_at=now()-interval '1 second' WHERE id=$1`,[signalId]);
+    await refreshRetainedOverviewImages(generation);
+    assert.equal((await query(`SELECT event->'imagery' AS imagery FROM intelligence_overview_projection WHERE generation_id=$1 AND id=$2`,[generation,report.event_id])).rows[0].imagery,null);
+
   } finally {
+    await query(`DELETE FROM intelligence_overview_projection WHERE generation_id=$1`,[generation]);
     if(signalId) {
       await query(`DELETE FROM intelligence_event WHERE id IN (SELECT event_id FROM intelligence_event_evidence WHERE source_record_type='social_signal' AND source_record_id=$1)`,[String(signalId)]);
       await query(`DELETE FROM social_signal WHERE id=$1`,[signalId]);
