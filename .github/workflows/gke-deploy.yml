@@ -1599,38 +1599,7 @@ jobs:
         run: |
           set -euo pipefail
           expected="$(terraform -chdir=infra/gcp/terraform output -raw api_egress_ip)"
-          mapfile -t pods < <(
-            kubectl -n "${NAMESPACE}" get pods \
-              -l 'app in (claritas-api,claritas-worker)' \
-              --field-selector=status.phase=Running \
-              -o name
-          )
-          if [ "${#pods[@]}" -eq 0 ]; then
-            echo "::error::No running Claritas API pods were found for egress verification." >&2
-            exit 1
-          fi
-          for pod in "${pods[@]}"; do
-            container="$(kubectl -n "${NAMESPACE}" get "$pod" -o jsonpath='{.metadata.labels.app}')"
-            actual=""
-            for attempt in 1 2 3; do
-              actual="$(
-                timeout --signal=TERM --kill-after=5s 20s \
-                  kubectl -n "${NAMESPACE}" exec "$pod" -c "$container" -- \
-                  node -e 'fetch("https://api.ipify.org", { signal: AbortSignal.timeout(10_000) }).then((response)=>response.text()).then((ip)=>process.stdout.write(ip.trim()))' \
-                  2>/dev/null || true
-              )"
-              if [ -n "$actual" ]; then
-                break
-              fi
-              sleep $((attempt * 5))
-            done
-            if [ "$actual" != "$expected" ]; then
-              echo "::error::${pod} used ${actual:-an unknown address}; expected reserved egress ${expected}." >&2
-              exit 1
-            fi
-            echo "${pod} -> ${actual}"
-          done
-          echo "::notice title=Verified Claritas egress::All API pods use ${expected}."
+          node infra/scripts/verify-api-egress.cjs "$expected" "${NAMESPACE}"
 
       - name: 🧪 Verify OpenCode tool-free briefing runtime
         run: |
