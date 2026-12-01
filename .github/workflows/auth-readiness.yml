@@ -28,3 +28,5 @@ jobs:
           use_auth_provider: false
       - name: Verify configured brokers and Apple signing key without exposing secrets
         run: node infra/scripts/verify-auth-readiness.cjs
+      - name: Verify discovery from the actual API network
+        run: kubectl --request-timeout=60s -n claritas exec -i deployment/claritas-api -c claritas-api -- node - < infra/scripts/verify-auth-connectivity.cjs
