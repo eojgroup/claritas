@@ -100,11 +100,22 @@ certificate_resource = certificates.find do |item|
 end
 abort "The imported Apple Distribution certificate is not active in App Store Connect for this API key's team" unless certificate_resource
 certificate_id = certificate_resource.fetch("id")
-active_store_profiles = request_json(
-  :get,
-  "/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&filter%5BprofileState%5D=ACTIVE&include=bundleId,certificates&limit=200&limit%5Bcertificates%5D=50",
-  token
-).fetch("data", [])
+active_store_profiles = []
+profiles_page = "/v1/profiles?filter%5BprofileType%5D=IOS_APP_STORE&filter%5BprofileState%5D=ACTIVE&include=bundleId,certificates&limit=200&limit%5Bcertificates%5D=50"
+20.times do
+  break unless profiles_page
+  page = request_json(:get, profiles_page, token)
+  active_store_profiles.concat(page.fetch("data", []))
+  next_page = page.dig("links", "next")
+  if next_page
+    next_uri = URI(next_page)
+    abort "Unexpected profile pagination host" unless next_uri.host == "api.appstoreconnect.apple.com"
+    profiles_page = next_uri.request_uri
+  else
+    profiles_page = nil
+  end
+end
+abort "Provisioning profile pagination exceeded its bound" if profiles_page
 
 identifiers = [
   bundle_id,
@@ -137,7 +148,10 @@ identifiers.each do |identifier|
   end
 
   unless profile
-    profile_name = "Claritas CI #{identifier} #{certificate_serial[-8, 8]}"
+    # Enabling capabilities can invalidate old profiles without freeing their
+    # names. Retain them and give each required replacement a unique CI name.
+    generation = "#{ENV.fetch('GITHUB_RUN_ID', Time.now.utc.strftime('%Y%m%d%H%M%S'))}-#{ENV.fetch('GITHUB_RUN_ATTEMPT', '1')}"
+    profile_name = "Claritas CI #{identifier} #{certificate_serial[-8, 8]} #{generation}"
     profile = request_json(
       :post,
       "/v1/profiles",
