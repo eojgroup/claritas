@@ -14,6 +14,8 @@ export const editorialCases: Array<[string,string,boolean]> = [
   ["Port of Shanghai reports record cargo volumes", "", true],
   ["Central bank holds rates", "", true],
   ["Government announces Planning Commission (PC) appointments", "", true],
+  ["SiriusXM Holdings Inc. - Common Stock (Nasdaq:SIRI) Stock Quote", "", false],
+  ["Tesla stock price today surges after earnings results", "", true],
 ];
 test("curated reporting separates sports listings and reviews from actual material events", () => {
   for (const [title,summary,eligible] of editorialCases) assert.equal(isEditorialReporting(title,summary),eligible,title);

@@ -17,6 +17,8 @@ test("PostgreSQL curation agrees with local classification and retains original 
       ["U.S. crude oil posts biggest monthly loss since March 2020", ""],
       ["Football match Team A vs Team B", "Police report an explosion and injuries at the venue."],
       ["Government announces Planning Commission (PC) appointments", ""],
+      ["SiriusXM Holdings Inc. - Common Stock (Nasdaq:SIRI) Stock Quote", ""],
+      ["Tesla stock price today surges after earnings results", ""],
     ];
     const ids:string[]=[];const now=new Date();
     for (const [title,summary] of cases) {
@@ -29,7 +31,7 @@ test("PostgreSQL curation agrees with local classification and retains original 
     }
     const query=buildOverviewProjectionQuery(new Date(now.getTime()+1000));
     const rows=(await client.query(query.sql,query.params)).rows.filter(row=>ids.includes(row.id));
-    assert.equal(rows.filter(row=>row.displayable).length,3,"only genuine reporting belongs in the curated overview");
-    assert.equal((await client.query("SELECT count(*)::int AS count FROM intelligence_event WHERE id=ANY($1::uuid[])",[ids])).rows[0].count,6,"original sources remain available");
+    assert.equal(rows.filter(row=>row.displayable).length,4,"only genuine reporting belongs in the curated overview");
+    assert.equal((await client.query("SELECT count(*)::int AS count FROM intelligence_event WHERE id=ANY($1::uuid[])",[ids])).rows[0].count,8,"original sources remain available");
   }finally{await client.query("ROLLBACK");client.release();}
 });
