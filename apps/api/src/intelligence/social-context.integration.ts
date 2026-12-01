@@ -81,6 +81,7 @@ test("official publisher acquisition opens attributed reporting rather than an u
     const projection=buildOverviewProjectionQuery(new Date(Date.now()+1000));
     const row=(await query(projection.sql,projection.params)).rows.find(row=>row.id===report.event_id);
     assert.ok(row?.displayable);
+    assert.equal(row.news_category,'economy');
     assert.ok(Number(row.news_priority)>=.35,'important publisher posts can enter High priority');
   } finally {
     if(signalId) {

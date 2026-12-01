@@ -92,7 +92,7 @@ export function buildOverviewEventQuery(ids: string[]) {
       location.canonical_name AS location_name,location.location_type,location.monitoring_tier,
       COALESCE(CASE WHEN event.geography IS NULL THEN NULL ELSE ST_Y(ST_PointOnSurface(event.geography)) END,location.latitude) AS latitude,
       COALESCE(CASE WHEN event.geography IS NULL THEN NULL ELSE ST_X(ST_PointOnSurface(event.geography)) END,location.longitude) AS longitude,
-      coverage.evidence_count,coverage.signal_domains,coverage.news_category,
+      coverage.evidence_count,coverage.signal_domains,COALESCE(coverage.news_category,event.metadata->>'publisher_news_category') AS news_category,
       EXISTS(SELECT 1 FROM earth_observation available_observation
         JOIN earth_observation_asset available_asset ON available_asset.observation_id=available_observation.id
         WHERE available_observation.event_id=event.id AND available_observation.status='available'
@@ -186,7 +186,7 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
         AND (COALESCE(projection.metadata->>'canonical_evidence_key','') NOT LIKE 'social:social_signal:%'
           OR EXISTS(SELECT 1 FROM social_signal retained WHERE retained.id=${canonicalSocialSignalBigintSql("projection")} AND retained.expires_at>now()))
         AND coverage.evidence_count>0) AS displayable,
-      coverage.evidence_count,coverage.signal_domains,coverage.source_refs,coverage.news_category,
+      coverage.evidence_count,coverage.signal_domains,coverage.source_refs,COALESCE(coverage.news_category,event.metadata->>'publisher_news_category') AS news_category,
       ${signalVisualSql("projection")} AS signal_visual,
       GREATEST(${publisherReportingPrioritySql("event")},COALESCE((SELECT max(assessment.score)/100.0 FROM intelligence_event_evidence report
         JOIN news_item_assessment assessment ON assessment.item_id=${sourceRecordBigintSql("report", "item")}
