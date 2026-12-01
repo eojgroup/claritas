@@ -1,5 +1,6 @@
 // Read-only deployment verification. Never print tokens, key material or user records.
-const {execFileSync}=require('node:child_process');
+const {execFileSync,spawn}=require('node:child_process');
+let forward;
 const {createPrivateKey,createPublicKey,sign,verify}=require('node:crypto');
 const read=(kind,name)=>JSON.parse(execFileSync('kubectl',['--request-timeout=20s','-n','claritas','get',kind,name,'-o','json'],{encoding:'utf8'}));
 async function request(url,options={}) {
@@ -17,7 +18,16 @@ async function request(url,options={}) {
   const validKey=key.asymmetricKeyType==='ec' && key.asymmetricKeyDetails?.namedCurve==='prime256v1'
     && verify('sha256',sample,createPublicKey(key),signature);
   if(!validKey)throw Object.assign(new Error('Apple key is not a valid P-256 signing key'),{code:'INVALID_APPLE_KEY'});
-  const base='https://auth.claritas.info';
+  // Keycloak administration intentionally has no public ingress route.
+  forward=spawn('kubectl',['-n','claritas','port-forward','--address=127.0.0.1','service/keycloak','18080:8080'],{stdio:['ignore','pipe','pipe']});
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Object.assign(new Error('Tunnel not ready'),{code:'TUNNEL_TIMEOUT'})),20000);
+    const ready=chunk=>{if(String(chunk).includes('Forwarding from')){clearTimeout(timer);resolve();}};
+    forward.stdout.on('data',ready);forward.stderr.on('data',ready);
+    forward.once('error',()=>{clearTimeout(timer);reject(Object.assign(new Error('Tunnel failed'),{code:'TUNNEL_FAILED'}));});
+    forward.once('exit',()=>{clearTimeout(timer);reject(Object.assign(new Error('Tunnel closed'),{code:'TUNNEL_CLOSED'}));});
+  });
+  const base='http://127.0.0.1:18080';
   const token=await request(`${base}/realms/master/protocol/openid-connect/token`,{method:'POST',
     body:new URLSearchParams({grant_type:'password',client_id:'admin-cli',username:get('KEYCLOAK_ADMIN'),password:get('KEYCLOAK_ADMIN_PASSWORD')})});
   const headers={authorization:`Bearer ${token.access_token}`};
@@ -34,4 +44,4 @@ async function request(url,options={}) {
   }
   console.log(JSON.stringify({providers,advertised_providers:config.AUTH_PROVIDERS}));
   if(providers.some(provider=>Object.values(provider).some(value=>value===false)))process.exitCode=1;
-})().catch(error=>{console.error(JSON.stringify({auth_readiness_error:error.code||'VERIFICATION_FAILED'}));process.exitCode=1;});
+})().catch(error=>{console.error(JSON.stringify({auth_readiness_error:error.code||'VERIFICATION_FAILED'}));process.exitCode=1;}).finally(()=>forward?.kill());
