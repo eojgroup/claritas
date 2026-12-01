@@ -41,5 +41,16 @@ const client=new Client({host:e.DB_HOST,port:Number(e.DB_PORT||5432),database:e.
         OR (feed.metadata->>'canonical_evidence_key' LIKE 'weather:weather_alert:%'
           AND projection.sample->'metadata'->'weather_alert_group' IS NULL))
     ON CONFLICT(id) DO UPDATE SET queued_at=clock_timestamp()`);
-  console.log(JSON.stringify({warning_records_repaired:repairs.length,projection_repairs_queued:queued.rowCount}));
+  let editorialQueued=0;
+  try {
+    const {editorialReportingSql}=require('./dist/intelligence/editorial-quality');
+    const result=await client.query(`INSERT INTO intelligence_overview_dirty(id)
+      SELECT feed.id FROM intelligence_event_feed feed JOIN intelligence_event event ON event.id=feed.id
+      WHERE feed.last_activity_time>=now()-interval '7 days'
+        AND (feed.metadata->>'origin_domain'='news' OR feed.metadata->>'canonical_evidence_key' LIKE 'news:%')
+        AND NOT ${editorialReportingSql('event')}
+      ON CONFLICT(id) DO UPDATE SET queued_at=clock_timestamp()`);
+    editorialQueued=result.rowCount;
+  } catch(error) { if(error.code!=='MODULE_NOT_FOUND')throw error; }
+  console.log(JSON.stringify({warning_records_repaired:repairs.length,projection_repairs_queued:queued.rowCount,editorial_repairs_queued:editorialQueued}));
 })().catch(error=>{console.error(error.message);process.exitCode=1}).finally(()=>client.end());

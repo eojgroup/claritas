@@ -1,6 +1,7 @@
 import { headlineTranslationFields, type HeadlineTranslationPresentation } from "./translation-presentation";
 import { sourceRecordBigintSql, canonicalSocialSignalBigintSql } from "./source-record";
 import { activeSocialEvidenceSql, eventOriginDomainSql } from "./event-priority";
+import { editorialReportingSql } from "./editorial-quality";
 import { intelligenceEventExpiresAtSql, intelligenceEventFreshness } from "./freshness";
 import { OVERVIEW_TOPICS, OVERVIEW_EVENT_LIMIT, OVERVIEW_TIMELINE_LIMIT,
   normalizeOverviewOptions, overviewWindow, buildOverviewAnalytics, overviewTopic, overviewPriority,
@@ -164,6 +165,8 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
       projection.metadata||jsonb_build_object('weather_alert_group',event.metadata->'weather_alert_group') AS metadata,
       ${eventOriginDomainSql("event")} AS origin_domain,location.canonical_name AS location_name,country.name AS country_name,
       (projection.status<>'dismissed'
+        AND (NOT (COALESCE(event.metadata->>'origin_domain','')='news' OR COALESCE(event.metadata->>'canonical_evidence_key','') LIKE 'news:%')
+          OR ${editorialReportingSql("event")})
         AND NOT (COALESCE(projection.metadata->>'canonical_evidence_key','') LIKE 'news:global_event:%'
           AND projection.domain_count<=1 AND projection.source_diversity<=1 AND projection.relevance_score<0.65)
         AND (COALESCE(projection.metadata->>'canonical_evidence_key','') NOT LIKE 'social:social_signal:%'
