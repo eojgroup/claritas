@@ -120,6 +120,8 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
       SELECT id,last_activity_time,topic,severity,attention FROM ranked WHERE topic_rank<=400
     ), candidates AS (
       SELECT pool.*,COALESCE(projection.event->>'origin_domain',projection.sample->'metadata'->>'origin_domain','news') AS origin_domain,
+        (COALESCE(projection.event->>'origin_domain',projection.sample->'metadata'->>'origin_domain','news')='news'
+          AND COALESCE((projection.sample->>'news_priority')::numeric,0)>=${IMPORTANT_REPORTING_THRESHOLD}) AS material_reporting,
         row_number() OVER (PARTITION BY CASE WHEN jsonb_typeof(projection.sample->'metadata'->'weather_alert_group')='array'
           THEN concat('weather:',projection.sample->'metadata'->'weather_alert_group')
           WHEN pool.topic='transport' THEN concat('transport:',event->>'title',':',COALESCE(location_key,''))
@@ -130,15 +132,16 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
         WHERE generation_id=$1::uuid AND id=pool.id LIMIT 1
       ) projection
     ), diverse AS (
-      SELECT id,last_activity_time,severity,attention,row_number() OVER (PARTITION BY origin_domain,topic
+      SELECT id,last_activity_time,severity,attention,material_reporting,row_number() OVER (PARTITION BY origin_domain,
+        CASE WHEN origin_domain IN ('news','social','podcast') THEN topic ELSE origin_domain END
         ORDER BY (severity='critical') DESC,attention DESC,last_activity_time DESC,id) AS family_rank
       FROM candidates WHERE duplicate_rank=1
     ), selected AS MATERIALIZED (
-      SELECT id,last_activity_time,attention,(severity='critical') AS critical,LEAST(family_rank,3) AS display_round
-      FROM diverse ORDER BY (severity='critical') DESC,LEAST(family_rank,3),attention DESC,last_activity_time DESC,id LIMIT ${OVERVIEW_EVENT_LIMIT}
+      SELECT id,last_activity_time,attention,material_reporting,(severity='critical') AS critical,LEAST(family_rank,3) AS display_round
+      FROM diverse ORDER BY (severity='critical') DESC,LEAST(family_rank,3),material_reporting DESC,attention DESC,last_activity_time DESC,id LIMIT ${OVERVIEW_EVENT_LIMIT}
     ) SELECT projection.sample,projection.event FROM selected
       JOIN intelligence_overview_projection projection ON projection.generation_id=$1::uuid AND projection.id=selected.id
-      ORDER BY selected.critical DESC,selected.display_round,selected.attention DESC,selected.last_activity_time DESC,selected.id`, detailParams);
+      ORDER BY selected.critical DESC,selected.display_round,selected.material_reporting DESC,selected.attention DESC,selected.last_activity_time DESC,selected.id`, detailParams);
   // Geography must come from the full selected window, not the latest cards:
   // a burst of unlocated reporting must not erase every known map position.
   const { rows: mapped } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection

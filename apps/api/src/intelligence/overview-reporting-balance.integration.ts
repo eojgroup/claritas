@@ -16,7 +16,7 @@ test("sensor bursts cannot displace material reporting from the first reading co
     const rows = [
       { title: "Critical earthquake", origin: "earth_observation", type: "earthquake", topic: "disasters", severity: "critical" },
       ...Array.from({ length: 8 }, (_, i) => ({ title: `Observed quake ${i}`, origin: "earth_observation", type: "earthquake", topic: "disasters", severity: "high" })),
-      ...Array.from({ length: 8 }, (_, i) => ({ title: `Weather warning ${i}`, origin: "weather", type: "severe_storm", topic: "weather", severity: "high" })),
+      ...Array.from({ length: 8 }, (_, i) => ({ title: `Weather warning ${i}`, origin: "weather", type: i % 2 ? "flood" : "severe_storm", topic: i % 2 ? "disasters" : "weather", severity: "high" })),
       ...Array.from({ length: 8 }, (_, i) => ({ title: `Transport anomaly ${i}`, origin: "transport", type: "transport_activity_change", topic: "transport", severity: "high" })),
       { title: "Central bank policy announcement", origin: "news", type: "reported_development", topic: "markets", severity: "medium" },
       { title: "Government announces fiscal measures", origin: "news", type: "reported_development", topic: "security", severity: "medium" },
@@ -37,6 +37,7 @@ test("sensor bursts cannot displace material reporting from the first reading co
     const read: OverviewQuery = async (sql, params) => ({ rows: (await client.query(sql, params)).rows });
     const overview = await buildSavedIntelligenceOverview({ generation_id: generation, generated_at: now }, normalizeOverviewOptions({ priority: "high" }), read);
     assert.equal(overview.events[0].title, "Critical earthquake");
+    assert.ok(overview.events.slice(1,3).every(event => event.origin_domain === "news"), "important reporting follows critical alerts before repeated sensor families");
     assert.equal(overview.events.slice(0,5).filter(event => event.origin_domain === "news").length, 2,
       "independent material reporting must be visible before repeated sensor updates");
     assert.equal(overview.summary.event_count, rows.length);
