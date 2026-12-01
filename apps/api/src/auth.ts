@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cachedAuthDiscovery } from "./auth-discovery";
 import express from "express";
 import cookie from "cookie";
 import { Issuer, generators, type Client } from "openid-client";
@@ -166,10 +167,7 @@ function getTokenEndpointAuthMethod(): "none" | "client_secret_post" {
 
 async function getIssuer(): Promise<Issuer> {
   const issuerUrl = requiredEnv("AUTH_ISSUER_URL");
-  if (!issuerCache.has(issuerUrl)) {
-    issuerCache.set(issuerUrl, Issuer.discover(issuerUrl));
-  }
-  return issuerCache.get(issuerUrl)!;
+  return cachedAuthDiscovery(issuerCache, issuerUrl, () => Issuer.discover(issuerUrl));
 }
 
 async function getClient(redirectUri: string): Promise<Client> {
