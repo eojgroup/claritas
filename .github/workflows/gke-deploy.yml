@@ -1326,10 +1326,7 @@ jobs:
                 }
                 const visual = views.flatMap((view) => view.visual_events).find((event) => event.imagery)?.imagery;
                 if (visual) {
-                  const path = new URL(visual.preview_url, "http://127.0.0.1").pathname.split("/");
-                  const asset = path[2] === "news-images" ? await require("./dist/image-analysis/news-image-store.js").getNewsImagePreview(path[3])
-                    : path[2] === "earth-observation" ? await require("./dist/earth-observation/service.js").getEarthAssetBuffer(path[4]) : null;
-                  if (!(asset?.preview?.length || asset?.bytes?.length)) throw new Error("Retained overview image bytes are unavailable");
+                  await require("./dist/intelligence/overview-media.js").readOverviewImageBytes(visual);
                   console.log(JSON.stringify({ event: "release_overview_image_verified", source_kind: visual.source_kind }));
                 }
                 console.log(JSON.stringify({ event: "release_intelligence_read_verified", count: events.length, overview_count: overview.events.length,
