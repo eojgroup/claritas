@@ -59,10 +59,9 @@ export const pool = new Pool({
   user,
   password,
   ssl: false,
-  // Reader queries need a fast first response. LLVM compilation of large
-  // evidence expressions can exceed their execution time and request deadline.
-  // Keep long-running worker sessions on the database's existing policy.
-  options: runtimeRole === "api" ? "-c jit=off" : undefined,
+  // Frequent reader and ingestion queries need predictable startup latency.
+  // LLVM compilation can occupy worker slots longer than the query itself.
+  options: "-c jit=off",
   application_name:
     process.env.CLARITAS_DB_APPLICATION_NAME?.trim() || "claritas-api",
   max: poolMax,

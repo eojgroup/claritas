@@ -57,8 +57,10 @@ spec:
               value: "127.0.0.1"
             - name: DB_PORT
               value: "5432"
+            # Leave room for short scheduler/lease queries while ingestion and
+            # full-window preparation run. Reader/API capacity remains separate.
             - name: DB_POOL_MAX
-              value: "5"
+              value: "8"
             # Drain the durable backlog without starving current news/hazards.
             # Subscriber concurrency stays bounded independently.
             - name: EVENT_OUTBOX_BATCH_SIZE
