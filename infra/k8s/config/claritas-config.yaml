@@ -20,6 +20,7 @@ data:
   # broker credentials have been deployed; this value controls what the login
   # screen advertises, not just the routes accepted by the API.
   AUTH_PROVIDERS: "google,apple"
+  KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS: "https://app.claritas.info/##https://app.claritas.info/api/auth/*/resume*##claritas://auth/callback"
   # A concrete Entra tenant UUID is required by default. Set this to true only
   # alongside an intentional common/organizations/consumers tenant selection;
   # Claritas then disables automatic account linking by email for Microsoft.

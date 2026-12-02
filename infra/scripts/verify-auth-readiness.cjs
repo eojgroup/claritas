@@ -42,6 +42,12 @@ async function request(url,options={}) {
       signing_key_valid:validKey});
     providers.push(checks);
   }
-  console.log(JSON.stringify({providers,advertised_providers:config.AUTH_PROVIDERS}));
+  const clients=await request(`${base}/admin/realms/${realm}/clients?clientId=${encodeURIComponent(config.KEYCLOAK_API_CLIENT_ID||'claritas-api')}`,{headers});
+  const client=clients.find(client=>client.clientId===(config.KEYCLOAK_API_CLIENT_ID||'claritas-api'));
+  const expected=(config.KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS||'').split('##').filter(Boolean);
+  const actual=(client?.attributes?.['post.logout.redirect.uris']||'').split('##');
+  const logout_returns_registered=expected.length===3&&expected.every(uri=>actual.includes(uri));
+  console.log(JSON.stringify({providers,advertised_providers:config.AUTH_PROVIDERS,logout_returns_registered}));
+  if(!logout_returns_registered)process.exitCode=1;
   if(providers.some(provider=>Object.values(provider).some(value=>value===false)))process.exitCode=1;
 })().catch(error=>{console.error(JSON.stringify({auth_readiness_error:error.code||'VERIFICATION_FAILED'}));process.exitCode=1;}).finally(()=>forward?.kill());

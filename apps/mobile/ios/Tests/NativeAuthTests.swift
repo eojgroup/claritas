@@ -3,6 +3,16 @@ import XCTest
 @testable import ClaritasAppleModels
 
 final class NativeAuthTests: XCTestCase {
+    func testConnectedSignInsAndReviewDoNotChangeEntitlements() throws {
+        let payload = #"{"identities":[{"id":7,"provider":"google","email":"reader@example.test","name":null,"created_at":"2026-12-01T10:00:00Z"}],"reviews":[{"id":"proof","provider":"apple","email":"private@privaterelay.appleid.com","can_connect":false,"retires_empty_account":false,"message":"Switch to the established account first."}]}"#
+        let connections = try JSONDecoder().decode(AccountConnections.self, from: Data(payload.utf8))
+        XCTAssertEqual(connections.identities.map(\.provider), [.google])
+        XCTAssertEqual(connections.reviews.first?.can_connect, false)
+        XCTAssertEqual(connections.reviews.first?.provider, .apple)
+        let logout = try JSONDecoder().decode(AuthLogoutResponse.self, from: Data(#"{"ok":true,"logout_url":"https://auth.claritas.info/logout"}"#.utf8))
+        XCTAssertEqual(logout.logout_url, "https://auth.claritas.info/logout")
+    }
+
     func testNewAccountAndMissingBillingNeverUnlockPaidData() throws {
         let missing = try JSONDecoder().decode(AuthUser.self, from: Data(#"{"id":1}"#.utf8))
         XCTAssertFalse(missing.hasPaidAccess)

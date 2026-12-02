@@ -2,6 +2,7 @@ import type { AuthUser, BillingAccessState } from "../lib/api";
 
 type PaywallPageProps = {
   user: AuthUser;
+  onManageAccount: () => void;
   billing?: BillingAccessState | null;
   onRefresh: () => void;
   onSignOut: () => void;
@@ -22,6 +23,7 @@ function reasonLabel(reason: BillingAccessState["reason"]): string {
 
 export default function PaywallPage({
   user,
+  onManageAccount,
   billing,
   onRefresh,
   onSignOut,
@@ -70,6 +72,7 @@ export default function PaywallPage({
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" onClick={onManageAccount} className="rounded-full border border-[var(--shell-border)] px-4 py-2 text-sm">Manage account & sign-ins</button>
             {checkoutURL ? (
               <a
                 href={checkoutURL}

@@ -40,6 +40,8 @@ spec:
               valueFrom: { configMapKeyRef: { name: claritas-config, key: KEYCLOAK_WEB_ORIGINS } }
             - name: KEYCLOAK_MOBILE_REDIRECT_URIS
               valueFrom: { configMapKeyRef: { name: claritas-config, key: KEYCLOAK_MOBILE_REDIRECT_URIS } }
+            - name: KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS, optional: true } }
             - name: KEYCLOAK_API_REDIRECT_URIS
               valueFrom: { configMapKeyRef: { name: claritas-config, key: KEYCLOAK_API_REDIRECT_URIS } }
             - name: AUTH_KEYCLOAK_CLIENT_SECRET

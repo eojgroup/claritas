@@ -3,21 +3,13 @@ import UIKit
 
 struct ProfileView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case overview
-        case identity
-        case preferences
-        case security
-        case policies
-
+        case account, preferences, privacy
         var id: String { rawValue }
-
         var title: String {
             switch self {
-            case .overview: return "Overview"
-            case .identity: return "Identity"
-            case .preferences: return "Preferences"
-            case .security: return "Security"
-            case .policies: return "Policies"
+            case .account: return "Account & sign-in"
+            case .preferences: return "Briefing & display"
+            case .privacy: return "Privacy & security"
             }
         }
     }
@@ -28,7 +20,8 @@ struct ProfileView: View {
     @AppStorage("DEFAULT_MAP_MODE") private var defaultMapMode: String = "signals"
     @AppStorage("DEFAULT_LIST_MODE") private var defaultListMode: String = "news"
     @State private var isSigningOut: Bool = false
-    @State private var section: Section = .overview
+    @State private var section: Section = .account
+    @State private var removing: AccountConnections.Identity?
     @State private var briefingScheduleEnabled: Bool = true
     @State private var briefingScheduleTime: Date = ProfileView.dateFromScheduleTime("07:00")
     @State private var briefingScheduleTimezone: String = TimeZone.current.identifier
@@ -66,6 +59,7 @@ struct ProfileView: View {
             }
         }
         .task {
+            await model.loadAccountConnections()
             if model.dailyBriefingSchedule == nil {
                 await model.loadDailyBriefingSchedule()
             }
@@ -77,35 +71,54 @@ struct ProfileView: View {
     }
 
     private var sectionPicker: some View {
-        BrandCard {
-            Picker("Section", selection: $section) {
-                ForEach(Section.allCases) { section in
-                    Text(section.title).tag(section)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Section.allCases) { item in
+                    Button { section = item } label: {
+                        Text(item.title).font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16).padding(.vertical, 11)
+                            .foregroundStyle(section == item ? Color.white : Color.primary)
+                            .background(section == item ? ClaritasPalette.darkBlue : Color.secondary.opacity(0.10), in: Capsule())
+                    }
+                    .accessibilityAddTraits(section == item ? .isSelected : [])
                 }
             }
-            .pickerStyle(.segmented)
         }
     }
 
     @ViewBuilder
     private var sectionContent: some View {
         switch section {
-        case .overview:
-            accountDetailsCard
-            sessionHealthCard
-            preferencesCard
-        case .identity:
-            accountDetailsCard
+        case .account:
             providerCard
+            if let removing {
+                BrandCard(title: "Disconnect sign-in?", icon: "link") {
+                    Text("You will use your remaining method to sign in. Other device sessions will be signed out.").font(.subheadline).foregroundStyle(.secondary)
+                    HStack {
+                        Button("Confirm disconnect", role: .destructive) {
+                            Task { await model.updateAccountConnection(id: String(removing.id), disconnect: true); self.removing = nil }
+                        }.disabled(model.isConnectingAccount)
+                        Button("Cancel") { self.removing = nil }
+                    }.buttonStyle(.bordered)
+                }
+            }
+            accessCard
+            sessionCard
         case .preferences:
             preferencesCard
             workspaceDefaultsCard
-        case .security:
+        case .privacy:
             securityCard
-            sessionHealthCard
-            sessionCard
-        case .policies:
             policiesCard
+        }
+    }
+
+    private var accessCard: some View {
+        BrandCard(title: "Access & subscription", icon: "checkmark.shield") {
+            Text(model.hasPaidAccess ? "Access active" : "Account ready · access pending").font(.headline)
+            Text(model.hasPaidAccess ? "Your access is available whichever connected method you use." : "Subscription purchases are not available yet. You can still manage your account and connected sign-ins.").font(.subheadline).foregroundStyle(.secondary)
+            Button(model.isRefreshingAccess ? "Checking…" : "Refresh access") { Task { await model.refreshAccess() } }
+                .buttonStyle(.bordered).disabled(model.isRefreshingAccess)
         }
     }
 
@@ -179,33 +192,63 @@ struct ProfileView: View {
     }
 
     private var providerCard: some View {
-        BrandCard(title: "Identity providers", icon: "lock.shield") {
-            if model.authProviders.isEmpty {
-                Text("No providers reported yet.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                ForEach(model.authProviders) { provider in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(providerLabel(provider))
-                                .font(.subheadline.weight(.semibold))
-                            Text(provider.enabled ? "Enabled and ready" : "Disabled")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text(provider.enabled ? "Active" : "Inactive")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(provider.enabled ? ClaritasPalette.darkGreen.opacity(0.2) : ClaritasPalette.grey.opacity(0.2), in: Capsule())
-                            .foregroundStyle(provider.enabled ? ClaritasPalette.darkGreen : ClaritasPalette.grey)
-                    }
-                    .padding(.vertical, 4)
-                }
+        BrandCard(title: "Connected sign-ins", icon: "link") {
+            Text("Use Google or Apple to open this same account. Connecting requires fresh verification and your confirmation.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            if let error = model.accountConnectionError {
+                Text(error).font(.footnote).foregroundStyle(.red)
+                Button("Retry") { Task { await model.loadAccountConnections() } }
             }
+            if let notice = model.accountConnectionNotice { Text(notice).font(.footnote).foregroundStyle(.secondary) }
+            if let connections = model.accountConnections {
+                ForEach(model.authProviders.filter { provider in provider.enabled || connections.identities.contains(where: { $0.provider == provider.id }) }) { provider in
+                    let identities = connections.identities.filter { $0.provider == provider.id }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            Image(systemName: provider.id == .apple ? "apple.logo" : "person.badge.key")
+                                .frame(width: 36, height: 36).background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(providerLabel(provider)).font(.headline)
+                                Text(identities.isEmpty ? "Not connected to this account" : "Connected")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if identities.isEmpty {
+                                Button("Connect") { Task { await model.connectAccount(provider: provider.id) } }
+                                    .buttonStyle(.bordered).disabled(model.isConnectingAccount)
+                            } else { Image(systemName: "checkmark.shield").foregroundStyle(ClaritasPalette.orange) }
+                        }
+                        ForEach(identities) { identity in
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(identity.email ?? identity.name ?? "Connected account").font(.footnote).textSelection(.enabled)
+                                    if identity.email?.hasSuffix("@privaterelay.appleid.com") == true {
+                                        Text("Hide My Email").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                if connections.identities.count > 1 {
+                                    Button("Disconnect") { removing = identity }.font(.caption).disabled(model.isConnectingAccount)
+                                }
+                            }
+                        }
+                    }.padding(.vertical, 8)
+                    Divider()
+                }
+                ForEach(connections.reviews) { review in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Connect \(review.provider.rawValue.capitalized)?").font(.headline)
+                        if let email = review.email { Text(email).font(.subheadline).textSelection(.enabled) }
+                        Text(review.message).font(.subheadline).foregroundStyle(.secondary)
+                        if review.can_connect {
+                            Button("Confirm connection") { Task { await model.updateAccountConnection(id: review.id) } }
+                                .buttonStyle(.borderedProminent).disabled(model.isConnectingAccount)
+                        }
+                    }.padding(.vertical, 8)
+                }
+            } else if model.accountConnectionError == nil { ProgressView("Loading your sign-ins…") }
+            if model.isConnectingAccount { ProgressView("Verifying sign-in…") }
+            Text("Keep at least one sign-in connected. Your subscription stays with your Claritas account.").font(.caption).foregroundStyle(.secondary)
         }
     }
 

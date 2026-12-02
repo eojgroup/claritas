@@ -7,7 +7,7 @@ import PaywallPage from "./PaywallPage";
 afterEach(cleanup);
 const billing: BillingAccessState = { paywall_enabled: true, has_access: false, reason: "no_subscription", checkout_url: null, portal_url: null, subscription: null };
 const user = { id: 1, email: "reader@example.test", billing } as AuthUser;
-const actions = { onRefresh: vi.fn(), onSignOut: vi.fn(), refreshing: false, signingOut: false };
+const actions = { onManageAccount: vi.fn(), onRefresh: vi.fn(), onSignOut: vi.fn(), refreshing: false, signingOut: false };
 
 it("gives a new account an access screen without a broken purchase action", () => {
   render(<PaywallPage user={user} billing={billing} {...actions} />);
@@ -17,6 +17,8 @@ it("gives a new account an access screen without a broken purchase action", () =
   expect(screen.queryByText("Checkout URL not configured")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Refresh access" }));
   expect(actions.onRefresh).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Manage account & sign-ins" }));
+  expect(actions.onManageAccount).toHaveBeenCalledOnce();
 });
 
 it("can recover from a missing billing response and never invents entitlement", () => {

@@ -1867,12 +1867,13 @@ export async function fetchAdminDailySignalBriefingGenerationJob(
   return data.job as AdminDailyBriefingGenerationJob;
 }
 
-export async function logoutAuth(): Promise<void> {
+export async function logoutAuth(): Promise<{ logout_url?: string }> {
   const resp = await fetch(`${API_BASE}/api/auth/logout`, {
     method: "POST",
     credentials: "include",
   });
   if (!resp.ok) throw new Error(`Failed to logout: ${resp.status}`);
+  return await resp.json() as { logout_url?: string };
 }
 
 export function getAuthStartUrl(provider: AuthProviderId, redirectUrl?: string): string {
@@ -2835,4 +2836,23 @@ export type TransportOutlook = {country:string;days:number;start:string;end:stri
 export async function fetchTransportOutlook(country:string,days:number,signal?:AbortSignal):Promise<TransportOutlook>{
  const response=await fetch(`${API_BASE}/api/transport/outlook?country=${encodeURIComponent(country)}&days=${days}`,{credentials:"include",signal});
  if(!response.ok)throw new Error("Saved outlook unavailable");return response.json();
+}
+
+export type AccountConnections = {
+  identities: Array<{id:number;provider:AuthProviderId;email:string|null;name:string|null;created_at:string}>;
+  reviews: Array<{id:string;provider:AuthProviderId;email:string|null;can_connect:boolean;retires_empty_account:boolean;message:string}>;
+};
+export async function fetchAccountConnections(): Promise<AccountConnections> {
+  const response=await fetch(`${API_BASE}/api/auth/me/connections`,{credentials:"include"});
+  if(!response.ok)throw new Error(await readError(response,"Account connections could not be loaded"));
+  return response.json() as Promise<AccountConnections>;
+}
+export async function beginAccountConnection(provider:AuthProviderId):Promise<{start_url:string}> {
+  const response=await fetch(`${API_BASE}/api/auth/me/connections/${provider}/start`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({redirect:`${window.location.origin}/?view=profile`})});
+  if(!response.ok)throw new Error(await readError(response,"Account verification could not start"));
+  return response.json() as Promise<{start_url:string}>;
+}
+export async function updateAccountConnection(id:string|number,action:"confirm"|"disconnect"):Promise<void> {
+  const response=await fetch(`${API_BASE}/api/auth/me/connections/${encodeURIComponent(id)}${action==="confirm"?"/confirm":""}`,{method:action==="confirm"?"POST":"DELETE",credentials:"include",headers:{"Content-Type":"application/json"},...(action==="confirm"?{body:JSON.stringify({confirm:true})}:{})});
+  if(!response.ok)throw new Error(await readError(response,"Account connection could not be updated"));
 }

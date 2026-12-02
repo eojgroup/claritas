@@ -159,6 +159,10 @@ data:
       local redirect_csv="$3"
       local origins_csv="$4"
       local client_secret="${5:-}"
+      local post_logout="+"
+      if [ "$client_id" = "$KEYCLOAK_API_CLIENT_ID" ]; then
+        post_logout="${KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS:-https://app.claritas.info/##https://app.claritas.info/api/auth/*/resume*##claritas://auth/callback}"
+      fi
       local redirect_uris
       local web_origins
       local payload
@@ -185,7 +189,7 @@ data:
         echo "  \"webOrigins\": ${web_origins},"
         echo "  \"attributes\": {"
         echo "    \"pkce.code.challenge.method\": \"S256\","
-        echo "    \"post.logout.redirect.uris\": \"+\""
+        echo "    \"post.logout.redirect.uris\": \"$(json_escape "$post_logout")\""
         echo "  }"
         echo "}"
       } > "$payload"

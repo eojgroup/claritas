@@ -146,10 +146,44 @@ final class APIClient {
         return try await request(req, as: BillingAccessState.self, rootKey: "billing")
     }
 
-    func logout() async throws {
+    func logout() async throws -> AuthLogoutResponse {
         var req = URLRequest(url: baseURL.appendingPathComponent("/api/auth/logout"))
         req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = Data("{\"native\":true}".utf8)
+        return try await request(req, as: AuthLogoutResponse.self)
+    }
+
+    func fetchAccountConnections() async throws -> AccountConnections {
+        try await request(URLRequest(url: baseURL.appendingPathComponent("/api/auth/me/connections")), as: AccountConnections.self)
+    }
+
+    func beginAccountConnection(provider: AuthProviderId, challenge: String) async throws -> AccountConnectionStart {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/auth/me/connections/\(provider.rawValue)/start"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["redirect": NativeAuthCallback.expectedURL.absoluteString, "native_code_challenge": challenge])
+        return try await request(req, as: AccountConnectionStart.self)
+    }
+
+    func exchangeConnectionHandoff(code: String, verifier: String) async throws {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/auth/me/connections/handoff"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["code": code, "code_verifier": verifier])
+        _ = try await request(req, as: AccountConnectionHandoff.self)
+    }
+
+    func updateAccountConnection(id: String, disconnect: Bool = false) async throws {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/auth/me/connections/\(id)\(disconnect ? "" : "/confirm")"))
+        req.httpMethod = disconnect ? "DELETE" : "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !disconnect { req.httpBody = Data("{\"confirm\":true}".utf8) }
         _ = try await request(req, as: EmptyResponse.self)
+    }
+
+    func isTrustedAuthenticationURL(_ url: URL) -> Bool {
+        url.scheme == baseURL.scheme && url.host == baseURL.host && url.port == baseURL.port && url.path.hasPrefix("/api/auth/")
     }
 
     func authStartURL(

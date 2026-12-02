@@ -446,3 +446,14 @@ sign-ins on web/iPhone/iPad and confirm receipt of a real message at the resulti
 Hide My Email address before signing off on end-to-end relay delivery. Do not
 silently link a new Apple identity to an existing Google account by matching email;
 existing accounts and billing entitlements remain bound to their existing identity.
+
+
+### Account connections and switching
+
+Profile shows the identity methods connected to the signed-in Claritas account, separately from globally enabled providers. A user starts **Connect** from Profile, verifies with the new provider in a fresh broker session, returns to Profile and explicitly confirms the connection. Native verification uses a separate, one-use PKCE handoff bound to the original authenticated app session; it cannot be exchanged for a normal sign-in token.
+
+Email equality does not consolidate accounts. A verified identity already attached to an established account (subscription, elevated role or saved activity) remains protected. A newly created, unused account with one identity may be retired only after the user reviews and confirms connecting that identity to their current account; current subscriptions and settings are preserved. At least one method must remain connected. Account management is available from the access screen before a subscription is activated.
+
+Sign out clears the app session and opens the existing Keycloak RP logout endpoint. The API client registers narrowly scoped post-logout returns for the app root, secure login resume endpoint and native callback through the bootstrap configuration. New sessions retain their ID token server-side for the standard logout hint. Older sessions without that hint may show Keycloak's logout confirmation once. Native sign-in and connection verification use ephemeral authentication browser sessions to prevent a previous browser account from being reused.
+
+Expired authentication pages return users to Claritas for a fresh sign-in. On iPhone/iPad, close an expired authentication window and start the provider again. The expired request is never reused as proof of account ownership.

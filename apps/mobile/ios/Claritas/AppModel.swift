@@ -159,6 +159,10 @@ final class AppModel: ObservableObject {
     @Published var authUser: AuthUser? = nil
     @Published var authProviders: [AuthProvider] = []
     @Published var authError: String? = nil
+    @Published var accountConnections: AccountConnections?
+    @Published var accountConnectionError: String?
+    @Published var accountConnectionNotice: String?
+    @Published var isConnectingAccount = false
     @Published var isRefreshingAccess: Bool = false
     @Published var isLoadingDailyBriefingSchedule: Bool = false
     @Published var isSavingDailyBriefingSchedule: Bool = false
@@ -170,6 +174,7 @@ final class AppModel: ObservableObject {
     private var authToken: String? = nil
     private var authSession: ASWebAuthenticationSession?
     private var authSessionAttemptID = UUID()
+    private var connectionCodeVerifier: String?
     private var authCodeVerifier: String?
     private var authHandoffRequestID = UUID()
     private let authPresenter = AuthSessionPresenter()
@@ -308,6 +313,8 @@ final class AppModel: ObservableObject {
     }
 
     func startSignIn(provider: AuthProviderId) {
+        connectionCodeVerifier = nil
+        isConnectingAccount = false
         authError = nil
         guard AuthProviderAvailability.isEnabled(provider, in: authProviders) else {
             authError = "This identity provider is not currently available."
@@ -357,7 +364,7 @@ final class AppModel: ObservableObject {
             }
         }
         session.presentationContextProvider = authPresenter
-        session.prefersEphemeralWebBrowserSession = false
+        session.prefersEphemeralWebBrowserSession = true
         authSession = session
         if !session.start() {
             authSessionAttemptID = UUID()
@@ -367,7 +374,88 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func loadAccountConnections() async {
+        do { accountConnections = try await api.fetchAccountConnections(); accountConnectionError = nil }
+        catch { accountConnectionError = error.localizedDescription }
+    }
+
+    func connectAccount(provider: AuthProviderId) async {
+        guard !isConnectingAccount else { return }
+        accountConnectionError = nil
+        accountConnectionNotice = nil
+        isConnectingAccount = true
+        let attempt = UUID()
+        authSessionAttemptID = attempt
+        authSession?.cancel()
+        let verifier = NativeAuthPKCE.makeVerifier()
+        connectionCodeVerifier = verifier
+        do {
+            let response = try await api.beginAccountConnection(provider: provider, challenge: NativeAuthPKCE.challenge(for: verifier))
+            guard authSessionAttemptID == attempt else { return }
+            guard let url = URL(string: response.start_url), api.isTrustedAuthenticationURL(url) else {
+                throw APIError(status: 400, message: "Unexpected account verification address.")
+            }
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: authCallbackScheme) { [weak self] callback, error in
+                guard let self else { return }
+                Task { @MainActor in
+                    guard self.authSessionAttemptID == attempt else { return }
+                    self.authSession = nil
+                    if let callback { self.handleAuthCallback(callback) }
+                    else { self.connectionCodeVerifier = nil; self.isConnectingAccount = false; self.accountConnectionError = error.map { self.describeAuthSessionError($0) } ?? "Verification did not complete." }
+                }
+            }
+            session.presentationContextProvider = authPresenter
+            session.prefersEphemeralWebBrowserSession = true
+            authSession = session
+            if !session.start() { throw APIError(status: 400, message: "Unable to open account verification.") }
+        } catch {
+            guard authSessionAttemptID == attempt else { return }
+            connectionCodeVerifier = nil
+            isConnectingAccount = false
+            accountConnectionError = error.localizedDescription
+        }
+    }
+
+    func updateAccountConnection(id: String, disconnect: Bool = false) async {
+        guard !isConnectingAccount else { return }
+        isConnectingAccount = true
+        defer { isConnectingAccount = false }
+        accountConnectionError = nil
+        accountConnectionNotice = nil
+        do {
+            try await api.updateAccountConnection(id: id, disconnect: disconnect)
+            await loadAccountConnections()
+            accountConnectionNotice = disconnect ? "Sign-in disconnected. Other device sessions have been signed out." : "Sign-in connected. You can now use either method for this account."
+        } catch { accountConnectionError = error.localizedDescription }
+    }
+
     func handleAuthCallback(_ url: URL) {
+        if let verifier = connectionCodeVerifier {
+            connectionCodeVerifier = nil
+            guard NativeAuthCallback.matchesExpectedEndpoint(url), let payload = NativeAuthCallback.parse(url) else {
+                isConnectingAccount = false
+                accountConnectionError = "Account verification expired. Start again from Profile."
+                return
+            }
+            guard case .handoffCode(let code) = payload else {
+                isConnectingAccount = false
+                if case .providerError(let message) = payload { accountConnectionError = message }
+                return
+            }
+            let attempt = authSessionAttemptID
+            Task {
+                defer { if authSessionAttemptID == attempt { isConnectingAccount = false } }
+                do {
+                    try await api.exchangeConnectionHandoff(code: code, verifier: verifier)
+                    guard authSessionAttemptID == attempt else { return }
+                    await loadAccountConnections()
+                } catch { if authSessionAttemptID == attempt { accountConnectionError = error.localizedDescription } }
+            }
+            return
+        }
+        // Ignore completed logout callbacks and unsolicited links; never replace a session without PKCE.
+        guard authCodeVerifier != nil else { return }
+
         guard NativeAuthCallback.matchesExpectedEndpoint(url) else {
             authCodeVerifier = nil
             authHandoffRequestID = UUID()
@@ -439,6 +527,11 @@ final class AppModel: ObservableObject {
     }
 
     func logout() async {
+        connectionCodeVerifier = nil
+        accountConnections = nil
+        accountConnectionError = nil
+        accountConnectionNotice = nil
+        isConnectingAccount = false
         authSessionAttemptID = UUID()
         authHandoffRequestID = UUID()
         authCodeVerifier = nil
@@ -464,12 +557,25 @@ final class AppModel: ObservableObject {
         if pushRevoked {
             UserDefaults.standard.removeObject(forKey: "APNS_DEVICE_ID")
         }
-        do { try await api.logout() } catch { }
+        let brokerLogout = try? await api.logout()
         setAuthToken(nil)
         authUser = nil
         authStatus = .unauthed
         isRefreshingAccess = false
         clearAppData()
+        if let address = brokerLogout?.logout_url, let url = URL(string: address), url.scheme == "https", url.host == "auth.claritas.info" {
+            let logoutAttempt = authSessionAttemptID
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: authCallbackScheme) { [weak self] _, _ in
+                Task { @MainActor in
+                    guard let self, self.authSessionAttemptID == logoutAttempt else { return }
+                    self.authSession = nil
+                }
+            }
+            session.presentationContextProvider = authPresenter
+            session.prefersEphemeralWebBrowserSession = false
+            authSession = session
+            if !session.start() { authSession = nil }
+        }
     }
 
     func refreshAccess() async {

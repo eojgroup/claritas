@@ -224,18 +224,6 @@ const COUNTRY_LINK_ALIASES: Record<string, string[]> = {
   US: ["united states", "united states of america", "usa"],
 };
 
-const PROFILE_SECTIONS = [
-  { id: "overview", label: "Overview", description: "Identity snapshot" },
-  { id: "identity", label: "Identity", description: "Account and providers" },
-  {
-    id: "preferences",
-    label: "Preferences",
-    description: "Workspace defaults",
-  },
-  { id: "security", label: "Security", description: "Session posture" },
-  { id: "policies", label: "Policies", description: "Compliance links" },
-] as const;
-
 type JsonObject = Record<string, unknown>;
 type WorldCountryLike = {
   cca2?: string;
@@ -734,6 +722,7 @@ const safeDownload = (filename: string, data: Blob | string) => {
 import WorldMapBubbles from "./components/WorldMapBubbles";
 import LoginPage from "./components/LoginPage";
 import PaywallPage from "./components/PaywallPage";
+import ProfileWorkspace from "./components/ProfileWorkspace";
 import WebsiteColourPalettePreview from "./components/WebsiteColourPalettePreview";
 import SituationDashboard from "./components/SituationDashboard";
 import { isHistoricalEvent } from "./components/eventPresentation";
@@ -867,9 +856,9 @@ export default function ClaritasDashboard() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authProviders, setAuthProviders] = useState<AuthProvider[]>([]);
   const [authProvidersLoading, setAuthProvidersLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(new URLSearchParams(location.search).get("auth_error"));
   const [authRetry, setAuthRetry] = useState(0);
-  const [activeView, setActiveViewState] = useState<AppView>("dashboard");
+  const [activeView, setActiveViewState] = useState<AppView>(() => new URLSearchParams(location.search).get("view") === "profile" ? "profile" : "dashboard");
   // Old links and notifications retain their scope inside the world workspace.
   const setActiveView = useCallback((view: AppView) => {
     if (OVERVIEW_DRILLDOWN_VIEWS.has(view)) {
@@ -983,9 +972,6 @@ export default function ClaritasDashboard() {
   const [weatherSortBy, setWeatherSortBy] = useState<"latest" | "hottest" | "coldest" | "humidity">(
     "latest",
   );
-  const [profileSection, setProfileSection] = useState<
-    "overview" | "identity" | "preferences" | "security" | "policies"
-  >("overview");
   const [dailyBriefingSchedule, setDailyBriefingSchedule] = useState<DailyBriefingSchedule | null>(null);
   const [profileDataRequested, setProfileDataRequested] = useState(false);
   const [dailyBriefingScheduleDraft, setDailyBriefingScheduleDraft] = useState<{
@@ -1020,7 +1006,6 @@ export default function ClaritasDashboard() {
   const [isSendingDailyBriefingPreview, setIsSendingDailyBriefingPreview] = useState(false);
   const [dailyBriefingScheduleError, setDailyBriefingScheduleError] = useState<string | null>(null);
   const [dailyBriefingScheduleNotice, setDailyBriefingScheduleNotice] = useState<string | null>(null);
-  const profileSections = PROFILE_SECTIONS;
   const feedRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<HTMLDivElement | null>(null);
   const newsPagerRef = useRef(new NewsFeedPager(NEWS_FETCH_LIMIT));
@@ -1120,7 +1105,6 @@ export default function ClaritasDashboard() {
 
   useEffect(() => {
     const legalIds = new Set(legalPolicies.map((policy) => policy.id));
-    const profileIds = new Set(profileSections.map((section) => section.id));
     const handleHash = () => {
       const hash = window.location.hash.replace("#", "");
       if (!hash) return;
@@ -1133,33 +1117,12 @@ export default function ClaritasDashboard() {
         }, 50);
         return;
       }
-      if (hash.startsWith("profile-")) {
-        const sectionId = hash.replace("profile-", "");
-        if (
-          profileIds.has(sectionId as (typeof profileSections)[number]["id"])
-        ) {
-          setActiveView("profile");
-          setProfileSection(
-            sectionId as (typeof profileSections)[number]["id"],
-          );
-          setTimeout(() => {
-            document
-              .getElementById(hash)
-              ?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }, 50);
-        }
-      }
+      if (hash.startsWith("profile-")) setActiveView("profile");
     };
     handleHash();
     window.addEventListener("hashchange", handleHash);
     return () => window.removeEventListener("hashchange", handleHash);
-  }, [profileSections, setActiveView]);
-
-  useEffect(() => {
-    if (activeView === "profile") {
-      setProfileSection("overview");
-    }
-  }, [activeView]);
+  }, [setActiveView]);
 
   const isAdmin = (authUser?.roles ?? []).includes("admin");
   const hasPaidAccess = authUser?.billing?.has_access === true;
@@ -3988,11 +3951,7 @@ export default function ClaritasDashboard() {
   const userLabel = authUser?.display_name || authUser?.email || "Signed in";
   const userInitial =
     (authUser?.display_name || authUser?.email || "C")[0]?.toUpperCase() ?? "C";
-  const providerLabels: Record<AuthProviderId, string> = {
-    google: "Google",
-    microsoft: "Microsoft",
-    apple: "Apple",
-  };
+
 
   const navItems = [
     {
@@ -4074,7 +4033,9 @@ export default function ClaritasDashboard() {
   } as const;
 
   const handleSignIn = (provider: AuthProviderId) => {
-    const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.delete("auth_error");
+    const redirect = `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`;
     const providerMeta = authProviderMap.get(provider);
     if (providerMeta?.start_path) {
       const url = new URL(providerMeta.start_path, window.location.origin);
@@ -4090,11 +4051,12 @@ export default function ClaritasDashboard() {
     setIsSigningOut(true);
     setSessionNotice(null);
     try {
-      await logoutAuth();
+      const reply = await logoutAuth();
       setAuthUser(null);
       setAuthStatus("unauthed");
       setActiveView("dashboard");
       setAuthError(null);
+      if (reply.logout_url) window.location.assign(reply.logout_url);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setSessionNotice({
@@ -4261,16 +4223,6 @@ export default function ClaritasDashboard() {
     }
   };
 
-  const handleProfileNav = (
-    sectionId: (typeof profileSections)[number]["id"],
-  ) => {
-    setProfileSection(sectionId);
-    const el = document.getElementById(`profile-${sectionId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
   const currentViewMeta = viewMeta[activeView];
 
   if (authStatus !== "authed") {
@@ -4279,17 +4231,18 @@ export default function ClaritasDashboard() {
         providers={authProviders}
         providersLoading={authProvidersLoading}
         status={authStatus}
-        error={authError}
+        error={authError || new URLSearchParams(location.search).get("auth_error")}
         onSignIn={handleSignIn}
         onRetry={() => setAuthRetry((value) => value + 1)}
       />
     );
   }
 
-  if (!hasPaidAccess && authUser) {
+  if (!hasPaidAccess && authUser && activeView !== "profile" && activeView !== "legal") {
     return (
       <PaywallPage
         user={authUser}
+        onManageAccount={() => setActiveView("profile")}
         billing={authUser.billing}
         onRefresh={() => void handleRefreshAccess()}
         onSignOut={() => void handleSignOut()}
@@ -7522,265 +7475,8 @@ export default function ClaritasDashboard() {
             {activeView === "admin" && isAdmin && (
               <AdminWorkspace dark={dark} />
             )}
-            {activeView === "profile" && (
-              <div className="settings-page space-y-6">
-                <div className="settings-intro flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <div className="text-xs font-semibold text-[color:var(--shell-muted)]">
-                      Signed-in account
-                    </div>
-                    <h1
-                      className="mt-2 text-3xl font-semibold text-[color:var(--shell-ink)]"
-                    >
-                      {userLabel}
-                    </h1>
-                    <p className="mt-2 max-w-2xl text-sm text-[color:var(--shell-muted)]">
-                      {authUser?.email ?? "Email not provided"} ·{" "}
-                      {authUser?.roles?.length
-                        ? authUser.roles.join(", ")
-                        : "Standard access"}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("dashboard")}
-                      className="inline-flex items-center gap-2 rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] px-3 py-2 text-sm text-[color:var(--shell-ink)] hover:border-slate-400"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      Back to dashboard
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      disabled={isSigningOut}
-                      className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 hover:border-rose-300 disabled:opacity-60"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      {isSigningOut ? "Signing out…" : "Sign out"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-                  <aside className="rounded-2xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] p-4 shadow-sm">
-                    <div className="text-xs uppercase tracking-[0.3em] text-[color:var(--shell-muted)]">
-                      Sections
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {profileSections.map((section) => (
-                        <button
-                          key={section.id}
-                          type="button"
-                          onClick={() => handleProfileNav(section.id)}
-                          className={`w-full rounded-xl px-3 py-2 text-left transition ${
-                            profileSection === section.id
-                              ? "bg-[color:var(--shell-bg)] text-[color:var(--shell-ink)] shadow-sm"
-                              : "text-[color:var(--shell-muted)] hover:bg-slate-100"
-                          }`}
-                        >
-                          <div className="text-sm font-semibold">
-                            {section.label}
-                          </div>
-                          <div className="text-xs">{section.description}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </aside>
-
-                  <div className="space-y-6">
-                    <section
-                      id="profile-overview"
-                      className="space-y-4 scroll-mt-24"
-                    >
-                      <div className="text-xs uppercase tracking-[0.3em] text-[color:var(--shell-muted)]">
-                        Overview
-                      </div>
-                      <div className="grid grid-cols-1 xl:grid-cols-[1.2fr_0.8fr] gap-4">
-                        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 p-6 text-white shadow-sm">
-                          <div className="absolute -top-16 right-0 h-40 w-40 rounded-full bg-[color:var(--shell-surface)]/10 blur-2xl" />
-                          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-4">
-                              <div className="h-16 w-16 overflow-hidden rounded-2xl bg-[color:var(--shell-surface)]/15 text-2xl font-semibold uppercase text-white ring-1 ring-white/25">
-                                {authUser?.avatar_url ? (
-                                  <img
-                                    src={authUser.avatar_url}
-                                    alt="User avatar"
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="grid h-full w-full place-items-center">
-                                    {userInitial}
-                                  </div>
-                                )}
-                              </div>
-                              <div>
-                                <div className="text-sm uppercase tracking-[0.2em] text-slate-300">
-                                  Signed in as
-                                </div>
-                                <div className="text-2xl font-semibold">
-                                  {userLabel}
-                                </div>
-                                <div className="text-sm text-slate-300">
-                                  {authUser?.email ?? "Email not provided"}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="rounded-2xl border border-white/20 bg-[color:var(--shell-surface)]/10 px-4 py-3 text-sm">
-                              <div className="text-xs uppercase tracking-[0.3em] text-slate-300">
-                                Session
-                              </div>
-                              <div className="mt-1 text-base font-semibold">
-                                Active
-                              </div>
-                              <div className="text-xs text-slate-300">
-                                Managed by identity provider
-                              </div>
-                            </div>
-                          </div>
-                          <div className="mt-6 flex flex-wrap gap-2 text-xs">
-                            {(authUser?.roles?.length
-                              ? authUser.roles
-                              : ["Standard access"]
-                            ).map((role) => (
-                              <span
-                                key={role}
-                                className="rounded-full border border-white/20 bg-[color:var(--shell-surface)]/10 px-3 py-1 uppercase tracking-[0.2em]"
-                              >
-                                {role}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className={cardBase + " p-6"}>
-                          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--shell-muted)]">
-                            Session health
-                          </div>
-                          <div className="mt-4 space-y-3 text-sm text-[color:var(--shell-muted)]">
-                            <div className="flex items-center justify-between">
-                              <span>Session status</span>
-                              <span className="font-semibold text-[color:var(--viz-positive)]">
-                                Active
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span>Provider</span>
-                              <span className="font-semibold text-[color:var(--shell-ink)]">
-                                Managed
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span>Role count</span>
-                              <span className="font-semibold text-[color:var(--shell-ink)]">
-                                {authUser?.roles?.length ?? 1}
-                              </span>
-                            </div>
-                            <div className="rounded-xl border border-[color:var(--shell-border)] bg-[color:var(--shell-bg)] px-3 py-2 text-xs">
-                              All access events are recorded for audit
-                              readiness.
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </section>
-
-                    <section
-                      id="profile-identity"
-                      className="space-y-4 scroll-mt-24"
-                    >
-                      <div className="text-xs uppercase tracking-[0.3em] text-[color:var(--shell-muted)]">
-                        Identity
-                      </div>
-                      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <div className={cardBase + " p-6"}>
-                          <div className="flex items-center justify-between">
-                            <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--shell-muted)]">
-                              Account details
-                            </div>
-                            <Settings className="h-4 w-4 text-slate-400" />
-                          </div>
-                          <dl className="mt-4 divide-y divide-[color:var(--shell-border)] text-sm">
-                            {[
-                              {
-                                label: "User ID",
-                                value: authUser?.id ? String(authUser.id) : "—",
-                              },
-                              {
-                                label: "Display name",
-                                value: authUser?.display_name ?? "Not set",
-                              },
-                              {
-                                label: "Email",
-                                value: authUser?.email ?? "Not provided",
-                              },
-                              {
-                                label: "Roles",
-                                value: authUser?.roles?.length
-                                  ? authUser.roles.join(", ")
-                                  : "Standard access",
-                              },
-                            ].map((row) => (
-                              <div
-                                key={row.label}
-                                className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"
-                              >
-                                <dt className="text-[color:var(--shell-muted)]">
-                                  {row.label}
-                                </dt>
-                                <dd className="font-medium text-[color:var(--shell-ink)]">
-                                  {row.value}
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </div>
-
-                        <div className={cardBase + " p-6"}>
-                          <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--shell-muted)]">
-                            Identity providers
-                          </div>
-                          <p className="mt-2 text-sm text-[color:var(--shell-muted)]">
-                            Available sign-in methods connected to this
-                            environment.
-                          </p>
-                          <div className="mt-4 space-y-3">
-                            {authProviders.length === 0 && (
-                              <div className="text-sm text-[color:var(--shell-muted)]">
-                                No providers reported yet.
-                              </div>
-                            )}
-                            {authProviders.map((provider) => (
-                              <div
-                                key={provider.id}
-                                className="flex items-center justify-between rounded-xl border border-[color:var(--shell-border)] px-4 py-3"
-                              >
-                                <div>
-                                  <div className="text-sm font-semibold text-[color:var(--shell-ink)]">
-                                    {providerLabels[provider.id]}
-                                  </div>
-                                  <div className="text-xs text-[color:var(--shell-muted)]">
-                                    {provider.enabled
-                                      ? "Enabled and ready"
-                                      : "Disabled"}
-                                  </div>
-                                </div>
-                                <span
-                                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                                    provider.enabled
-                                      ? "bg-[color:var(--signal-emerald-soft)] text-[color:var(--shell-ink)]"
-                                      : "bg-slate-100 text-slate-500"
-                                  }`}
-                                >
-                                  {provider.enabled ? "Active" : "Inactive"}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </section>
-
+            {activeView === "profile" && authUser && (
+              <ProfileWorkspace user={authUser} providers={authProviders} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} onRefresh={() => void handleRefreshAccess()} refreshing={isRefreshingAccess} onPolicies={() => setActiveView("legal")}>
                     <section
                       id="profile-preferences"
                       className="space-y-4 scroll-mt-24"
@@ -8188,73 +7884,7 @@ export default function ClaritasDashboard() {
                       </div>
                     </section>
 
-                    <section
-                      id="profile-security"
-                      className="space-y-4 scroll-mt-24"
-                    >
-                      <div className="text-xs uppercase tracking-[0.3em] text-[color:var(--shell-muted)]">
-                        Security
-                      </div>
-                      <div className={cardBase + " p-6"}>
-                        <div className="text-sm uppercase tracking-[0.2em] text-[color:var(--shell-muted)]">
-                          Access roles
-                        </div>
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {(authUser?.roles?.length
-                            ? authUser.roles
-                            : ["Standard access"]
-                          ).map((role) => (
-                            <span
-                              key={role}
-                              className="rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--shell-ink)]"
-                            >
-                              {role}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="mt-4 text-sm text-[color:var(--shell-muted)]">
-                          Session tokens are short-lived and scoped to your
-                          approved providers.
-                        </div>
-                      </div>
-                    </section>
-
-                    <section
-                      id="profile-policies"
-                      className="space-y-4 scroll-mt-24"
-                    >
-                      <div className="text-xs uppercase tracking-[0.3em] text-[color:var(--shell-muted)]">
-                        Policies
-                      </div>
-                      <div className={cardBase + " p-6"}>
-                        <div className="flex flex-col gap-3 text-sm text-[color:var(--shell-muted)]">
-                          <div>
-                            Claritas policies define how we protect data and
-                            govern platform use.
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {legalPolicies.map((policy) => (
-                              <span
-                                key={policy.id}
-                                className="rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-bg)] px-3 py-1 text-xs text-[color:var(--shell-ink)]"
-                              >
-                                {policy.title}
-                              </span>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setActiveView("legal")}
-                            className="inline-flex w-fit items-center gap-2 rounded-full border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--shell-ink)]"
-                          >
-                            View full policies
-                          </button>
-                        </div>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-              </div>
+              </ProfileWorkspace>
             )}
 
             {activeView === "legal" && (

@@ -260,6 +260,29 @@ struct AuthProvider: Codable, Identifiable {
     let start_path: String?
 }
 
+struct AccountConnections: Codable {
+    struct Identity: Codable, Identifiable {
+        let id: Int
+        let provider: AuthProviderId
+        let email: String?
+        let name: String?
+        let created_at: String
+    }
+    struct Review: Codable, Identifiable {
+        let id: String
+        let provider: AuthProviderId
+        let email: String?
+        let can_connect: Bool
+        let retires_empty_account: Bool
+        let message: String
+    }
+    let identities: [Identity]
+    let reviews: [Review]
+}
+struct AccountConnectionStart: Codable { let start_url: String }
+struct AccountConnectionHandoff: Codable { let id: String }
+struct AuthLogoutResponse: Codable { let logout_url: String? }
+
 enum AuthProviderAvailability {
     static func enabledProviderIDs(_ providers: [AuthProvider]) -> [AuthProviderId] {
         AuthProviderId.allCases.filter { id in

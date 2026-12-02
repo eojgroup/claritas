@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import {issueConnectionIntent,consumeConnectionIntent,recordConnectionProof,listAccountConnections,confirmAccountConnection,disconnectAccountConnection,accountConnectionError,type ConnectionOwner} from "./account-connections";
 import { cachedAuthDiscovery } from "./auth-discovery";
 import express from "express";
 import cookie from "cookie";
@@ -18,6 +19,7 @@ import {
 type ProviderName = "google" | "microsoft" | "apple";
 
 type AuthStateRow = {
+  connect_intent_id: string | null;
   provider: ProviderName;
   state: string;
   nonce: string;
@@ -197,16 +199,17 @@ async function insertAuthState(
   codeVerifier: string,
   redirectUrl: string | undefined,
   browserBindingHash: string,
-  nativeCodeChallenge: string | undefined
+  nativeCodeChallenge: string | undefined,
+  connectIntentId?: string
 ): Promise<string> {
   await ensureAuthStateTable();
   const expiresAt = new Date(Date.now() + getStateTtlMs()).toISOString();
   await query(
     `INSERT INTO auth_state (
        provider, state, nonce, code_verifier, redirect_url,
-       browser_binding_hash, native_code_challenge, expires_at
+       browser_binding_hash, native_code_challenge, expires_at, connect_intent_id
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       provider,
       state,
@@ -216,6 +219,7 @@ async function insertAuthState(
       browserBindingHash,
       nativeCodeChallenge || null,
       expiresAt,
+      connectIntentId || null,
     ]
   );
   return expiresAt;
@@ -236,40 +240,40 @@ async function consumeAuthState(
          AND browser_binding_hash = $3
          AND expires_at >= now()
        RETURNING provider, state, nonce, code_verifier, redirect_url,
-                 native_code_challenge, expires_at`,
+                 native_code_challenge, expires_at, connect_intent_id`,
       [provider, state, browserBindingHash]
     );
     return rows[0] || null;
   });
 }
 
-async function createNativeHandoff(userId: number, codeChallenge: string): Promise<{ code: string; expiresAt: string }> {
+export async function createNativeHandoff(userId: number, codeChallenge: string, oidcIdToken?: string, connectIntentId?: string): Promise<{ code: string; expiresAt: string }> {
   await ensureAuthStateTable();
   const code = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + getNativeHandoffTtlMs()).toISOString();
   await query(
-    `INSERT INTO auth_native_handoff (code_hash, user_id, code_challenge, expires_at)
-     VALUES ($1, $2, $3, $4)`,
-    [hashToken(code), userId, codeChallenge, expiresAt]
+    `INSERT INTO auth_native_handoff (code_hash, user_id, code_challenge, expires_at, oidc_id_token, connect_intent_id)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [hashToken(code), userId, codeChallenge, expiresAt, oidcIdToken || null, connectIntentId || null]
   );
   return { code, expiresAt };
 }
 
-async function consumeNativeHandoff(code: string, codeVerifier: string): Promise<number | null> {
+export async function consumeNativeHandoff(code: string, codeVerifier: string): Promise<{userId:number;oidcIdToken:string|null} | null> {
   await ensureAuthStateTable();
   const codeHash = hashToken(code);
   const codeChallenge = deriveS256CodeChallenge(codeVerifier);
   return withTransaction(async (client) => {
     await client.query(`DELETE FROM auth_native_handoff WHERE expires_at < now()`);
-    const { rows } = await client.query<{ user_id: number | string }>(
+    const { rows } = await client.query<{ user_id: number | string; oidc_id_token:string|null }>(
       `DELETE FROM auth_native_handoff
        WHERE code_hash = $1
          AND code_challenge = $2
-         AND expires_at >= now()
-       RETURNING user_id`,
+         AND expires_at >= now() AND connect_intent_id IS NULL
+       RETURNING user_id,oidc_id_token`,
       [codeHash, codeChallenge]
     );
-    return rows[0] ? parseDatabaseId(rows[0].user_id, "auth_native_handoff.user_id") : null;
+    return rows[0] ? {userId:parseDatabaseId(rows[0].user_id, "auth_native_handoff.user_id"),oidcIdToken:rows[0].oidc_id_token} : null;
   });
 }
 
@@ -312,7 +316,7 @@ async function ensureAuthStateTable(): Promise<void> {
   await ensureAuthStateTablePromise;
 }
 
-async function ensureUserFromClaims(provider: ProviderName, claims: Record<string, any>): Promise<{ userId: number }> {
+export async function ensureUserFromClaims(provider: ProviderName, claims: Record<string, any>): Promise<{ userId: number }> {
   const providerSubject = typeof claims.sub === "string" ? claims.sub : "";
   if (!providerSubject) throw new Error("Missing subject claim from token");
 
@@ -330,21 +334,25 @@ async function ensureUserFromClaims(provider: ProviderName, claims: Record<strin
   const appUserEmailVerified = microsoftMultiTenant ? false : emailVerified;
 
   return withTransaction(async (client) => {
-    const { rows: existing } = await client.query<{ id: number }>(
-      `SELECT user_id AS id FROM auth_identity WHERE provider = $1 AND provider_subject = $2`,
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1,0))`,[`auth-identity:${provider}:${providerSubject}`]);
+    const { rows: existing } = await client.query<{ id: number;disconnected_at:string|null }>(
+      `SELECT user_id AS id,disconnected_at FROM auth_identity WHERE provider = $1 AND provider_subject = $2`,
       [provider, providerSubject]
     );
 
+    if(existing[0]?.disconnected_at) throw accountConnectionError(403,"This sign-in was disconnected. Use a connected method, then reconnect it from Profile.");
     let userId = existing[0]?.id;
 
-    // Verified email is not a globally stable Microsoft identity key across
-    // tenants. Multi-tenant mode therefore links only by the broker subject.
-    if (!userId && email && emailVerified && !microsoftMultiTenant) {
-      const { rows: byEmail } = await client.query<{ id: number }>(
-        `SELECT id FROM app_user WHERE lower(email) = lower($1)`,
-        [email]
-      );
-      userId = byEmail[0]?.id;
+    // A verified Keycloak issuer + subject identifies the same broker account.
+    // Email alone never connects two independently created accounts.
+    if(!userId && typeof claims.iss === "string") {
+      const sameBroker=await client.query<{id:number}>(`SELECT user_id AS id FROM auth_identity
+        WHERE provider_subject=$1 AND profile->>'iss'=$2 AND disconnected_at IS NULL LIMIT 1`,[providerSubject,claims.iss]);
+      userId=sameBroker.rows[0]?.id;
+    }
+    if(!userId && appUserEmail) {
+      const usedEmail=await client.query(`SELECT id FROM app_user WHERE lower(email)=lower($1)`,[appUserEmail]);
+      if(usedEmail.rows.length)throw accountConnectionError(409,"An account already uses this email. Sign in with its connected method, then connect this method from Profile.");
     }
 
     if (!userId) {
@@ -395,7 +403,7 @@ async function ensureUserFromClaims(provider: ProviderName, claims: Record<strin
   });
 }
 
-async function createSession(userId: number, req: Request): Promise<{ token: string; sessionId: number; expiresAt: string }> {
+async function createSession(userId: number, req: Request, oidcIdToken?: string | null): Promise<{ token: string; sessionId: number; expiresAt: string }> {
   const token = crypto.randomBytes(32).toString("base64url");
   const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + getSessionTtlMs()).toISOString();
@@ -403,10 +411,10 @@ async function createSession(userId: number, req: Request): Promise<{ token: str
   const userAgent = req.get("user-agent") || null;
 
   const { rows } = await query<{ id: number }>(
-    `INSERT INTO auth_session (user_id, session_token_hash, expires_at, ip_address, user_agent)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO auth_session (user_id, session_token_hash, expires_at, ip_address, user_agent, oidc_id_token)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id`,
-    [userId, tokenHash, expiresAt, ip, userAgent]
+    [userId, tokenHash, expiresAt, ip, userAgent, oidcIdToken || null]
   );
 
   return { token, sessionId: rows[0].id, expiresAt };
@@ -888,79 +896,64 @@ authRouter.get("/providers", (_req, res) => {
   res.json({ providers });
 });
 
-authRouter.get("/:provider/start", async (req, res) => {
+function brokerLogoutUrl(redirect: string, idToken?: string | null) {
+  const url=new URL(`${requiredEnv("AUTH_ISSUER_URL").replace(/\/+$/,"")}/protocol/openid-connect/logout`);
+  url.searchParams.set("client_id",requiredEnv("AUTH_KEYCLOAK_CLIENT_ID"));
+  url.searchParams.set("post_logout_redirect_uri",redirect);
+  if(idToken)url.searchParams.set("id_token_hint",idToken);
+  return url.toString();
+}
+function connectionOwner(auth:AuthContext):ConnectionOwner {return {userId:auth.user.id,sessionId:auth.sessionId};}
+const profileReturn = (req:Request) => `${getAuthBaseUrl(req)}/?view=profile`;
+const connectionFailure = (res:express.Response,error:any) => res.status(typeof error?.status==='number'?error.status:500).json({error:typeof error?.status==='number'?error.message:"Account settings could not be updated. Please retry."});
+
+authRouter.get("/:provider/start",async(req,res)=>{
   try {
-    const provider = req.params.provider as ProviderName;
-    if (!["google", "microsoft", "apple"].includes(provider)) {
-      return res.status(404).json({ error: "unknown provider" });
-    }
-    if (!isKeycloakConfigured()) {
-      return res.status(500).json({ error: "keycloak not configured" });
-    }
-
-    const enabled = new Set(getEnabledProviders());
-    if (!enabled.has(provider)) {
-      return res.status(400).json({ error: "provider disabled" });
-    }
-
-    const redirectUri = getRedirectUri(req, provider);
-    const client = await getClient(redirectUri);
-    const state = generators.state();
-    const nonce = generators.nonce();
-    const codeVerifier = generators.codeVerifier();
-    const codeChallenge = generators.codeChallenge(codeVerifier);
-
-    const successFallback = optionalEnv("AUTH_SUCCESS_REDIRECT_URL");
-    const redirectCandidate = typeof req.query.redirect === "string" ? req.query.redirect : undefined;
-    const resolvedRedirect = resolveAllowedAuthRedirect(redirectCandidate, successFallback, getAllowedRedirects());
-    const nativeCodeChallenge = typeof req.query.native_code_challenge === "string"
-      ? req.query.native_code_challenge
-      : undefined;
-    const nativeCodeChallengeMethod = typeof req.query.native_code_challenge_method === "string"
-      ? req.query.native_code_challenge_method
-      : undefined;
-
-    if (resolvedRedirect?.kind === "native") {
-      if (!nativeCodeChallenge || !isValidNativeCodeChallenge(nativeCodeChallenge)) {
-        return res.status(400).json({ error: "native_code_challenge must be a valid S256 challenge" });
-      }
-      if (nativeCodeChallengeMethod !== "S256") {
-        return res.status(400).json({ error: "native_code_challenge_method must be S256" });
-      }
-    } else if (nativeCodeChallenge || nativeCodeChallengeMethod) {
-      return res.status(400).json({ error: "native PKCE parameters require an allowed custom redirect" });
-    }
-
-    const authUrl = client.authorizationUrl({
-      scope: getKeycloakScope(),
-      state,
-      nonce,
-      redirect_uri: redirectUri,
-      code_challenge: codeChallenge,
-      code_challenge_method: "S256",
-      kc_idp_hint: getKeycloakIdpHint(provider),
-      prompt: "login",
-    });
-
-    const browserBinding = crypto.randomBytes(32).toString("base64url");
-    const expiresAt = await insertAuthState(
-      provider,
-      state,
-      nonce,
-      codeVerifier,
-      resolvedRedirect?.url,
-      hashToken(browserBinding),
-      resolvedRedirect?.kind === "native" ? nativeCodeChallenge : undefined
-    );
-    setStateBindingCookie(res, provider, state, browserBinding, expiresAt);
-
-    return res.redirect(authUrl);
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message || String(err) });
+    const provider=req.params.provider as ProviderName;
+    if(!getEnabledProviders().includes(provider))return res.status(400).json({error:"Provider is unavailable."});
+    const current=await getAuthContext(req);
+    const ticket=typeof req.query.connect_ticket==='string'?req.query.connect_ticket:null;
+    const intent=ticket?await consumeConnectionIntent(ticket,provider):null;
+    if(ticket&&!intent)throw accountConnectionError(400,"Connection request expired. Start again from Profile.");
+    const requested=typeof req.query.redirect==='string'?req.query.redirect:undefined;
+    const resolved=intent?resolveAllowedAuthRedirect(intent.redirect_url,undefined,getAllowedRedirects()):resolveAllowedAuthRedirect(requested,optionalEnv("AUTH_SUCCESS_REDIRECT_URL"),getAllowedRedirects());
+    if(intent&&!intent.native_code_challenge&&(!current||current.sessionId!==Number(intent.session_id)))throw accountConnectionError(401,"Open this connection from your signed-in Profile.");
+    const challenge=intent?.native_code_challenge||(typeof req.query.native_code_challenge==='string'?req.query.native_code_challenge:undefined);
+    if(resolved?.kind==='native') {
+      if(!challenge||!isValidNativeCodeChallenge(challenge)||(!intent&&req.query.native_code_challenge_method!=='S256'))throw accountConnectionError(400,"A valid native S256 challenge is required.");
+    } else if(challenge)throw accountConnectionError(400,"Native PKCE requires the registered app callback.");
+    const state=generators.state(),nonce=generators.nonce(),verifier=generators.codeVerifier();
+    const binding=crypto.randomBytes(32).toString('base64url');
+    const expires=await insertAuthState(provider,state,nonce,verifier,resolved?.url,hashToken(binding),challenge||undefined,intent?.id);
+    setStateBindingCookie(res,provider,state,binding,expires);
+    let hint:string|null=null;
+    if(current)hint=(await query<{oidc_id_token:string|null}>(`SELECT oidc_id_token FROM auth_session WHERE id=$1`,[current.sessionId])).rows[0]?.oidc_id_token||null;
+    res.setHeader('Cache-Control','no-store');
+    // End the previous broker session before beginning a fresh authentication.
+    return res.redirect(303,brokerLogoutUrl(`${getAuthBaseUrl(req)}/api/auth/${provider}/resume?state=${encodeURIComponent(state)}`,hint));
+  } catch(error:any) {return connectionFailure(res,error);}
+});
+authRouter.get("/:provider/resume",async(req,res)=>{
+  try {
+    const provider=req.params.provider as ProviderName;
+    if(!getEnabledProviders().includes(provider))throw accountConnectionError(400,"Provider is unavailable.");
+    const state=typeof req.query.state==='string'?req.query.state:'';
+    const binding=getStateBindingCookie(req,state);
+    if(!binding)throw accountConnectionError(400,"Secure sign-in expired. Return to Claritas and start again.");
+    const row=(await query<AuthStateRow>(`SELECT * FROM auth_state WHERE provider=$1 AND state=$2 AND browser_binding_hash=$3 AND expires_at>now()`,[provider,state,hashToken(binding)])).rows[0];
+    if(!row)throw accountConnectionError(400,"Secure sign-in expired. Return to Claritas and start again.");
+    const redirectUri=getRedirectUri(req,provider);
+    const client=await getClient(redirectUri);
+    return res.redirect(303,client.authorizationUrl({scope:getKeycloakScope(),state:row.state,nonce:row.nonce,redirect_uri:redirectUri,
+      code_challenge:generators.codeChallenge(row.code_verifier),code_challenge_method:'S256',kc_idp_hint:getKeycloakIdpHint(provider),prompt:'login'}));
+  }catch(error:any){
+    const message=typeof error?.status==='number'?error.message:'Sign-in could not restart. Please try again.';
+    return res.redirect(303,`${getAuthBaseUrl(req)}/?auth_error=${encodeURIComponent(message)}`);
   }
 });
 
 async function handleAuthCallback(req: express.Request, res: express.Response) {
+  let callbackState: AuthStateRow | undefined;
   try {
     const provider = req.params.provider as ProviderName;
     if (!["google", "microsoft", "apple"].includes(provider)) {
@@ -969,15 +962,16 @@ async function handleAuthCallback(req: express.Request, res: express.Response) {
 
     const requestState = req.method === "POST" ? req.body?.state : req.query.state;
     const stateParam = typeof requestState === "string" ? requestState : "";
-    if (!stateParam) return res.status(400).json({ error: "missing state" });
+    if (!stateParam) throw accountConnectionError(400, "Sign-in expired. Start a fresh sign-in from Claritas.");
 
     const browserBinding = getStateBindingCookie(req, stateParam);
-    if (!browserBinding) return res.status(400).json({ error: "invalid state" });
+    if (!browserBinding) throw accountConnectionError(400, "Sign-in expired. Start a fresh sign-in from Claritas.");
 
     const authState = await consumeAuthState(provider, stateParam, hashToken(browserBinding));
     clearStateBindingCookie(res, provider, stateParam);
-    if (!authState) return res.status(400).json({ error: "invalid state" });
+    if (!authState) throw accountConnectionError(400, "Sign-in expired. Start a fresh sign-in from Claritas.");
 
+    callbackState = authState;
     const redirectUri = getRedirectUri(req, provider);
     const client = await getClient(redirectUri);
     const params = client.callbackParams(req);
@@ -993,28 +987,40 @@ async function handleAuthCallback(req: express.Request, res: express.Response) {
       throw new Error("Identity provider provenance did not match the initiated login.");
     }
 
+    if(authState.connect_intent_id) {
+      const current=await getAuthContext(req);
+      const intent=await recordConnectionProof(authState.connect_intent_id,provider,claims,current?{userId:current.user.id,sessionId:current.sessionId}:undefined);
+      if(intent.native_code_challenge) {
+        const handoff=await createNativeHandoff(Number(intent.user_id),intent.native_code_challenge,undefined,intent.id);
+        return res.redirect(303,buildNativeHandoffRedirect(intent.redirect_url,handoff.code));
+      }
+      return res.redirect(303,intent.redirect_url);
+    }
     const { userId } = await ensureUserFromClaims(provider, claims);
 
     if (authState.native_code_challenge) {
       if (!authState.redirect_url) throw new Error("Native auth state omitted its callback URL.");
-      const handoff = await createNativeHandoff(userId, authState.native_code_challenge);
+      const handoff = await createNativeHandoff(userId, authState.native_code_challenge, tokenSet.id_token);
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Pragma", "no-cache");
       return res.redirect(303, buildNativeHandoffRedirect(authState.redirect_url, handoff.code));
     }
 
-    const session = await createSession(userId, req);
+    const session = await createSession(userId, req, tokenSet.id_token);
     setSessionCookie(res, session.token, session.expiresAt);
     if (authState.redirect_url) return res.redirect(303, authState.redirect_url);
     return res.json({ ok: true, session: { expires_at: session.expiresAt } });
   } catch (err: any) {
-    const failureRedirect = resolveAllowedAuthRedirect(
-      undefined,
-      optionalEnv("AUTH_FAILURE_REDIRECT_URL"),
-      getAllowedRedirects()
-    );
-    if (failureRedirect) return res.redirect(303, failureRedirect.url);
-    return res.status(500).json({ error: err.message || String(err) });
+    const message = typeof err?.status === "number" ? err.message : "Sign-in did not complete. Please start again from Claritas.";
+    if (callbackState?.native_code_challenge && callbackState.redirect_url) {
+      const safe = resolveAllowedAuthRedirect(callbackState.redirect_url, undefined, getAllowedRedirects());
+      if (safe?.kind === "native") {
+        const callback = new URL(safe.url); callback.search = ""; callback.hash = "#";
+        callback.searchParams.set("error", "authentication_failed"); callback.searchParams.set("error_description", message);
+        return res.redirect(303, callback.toString());
+      }
+    }
+    return res.redirect(303, `${getAuthBaseUrl(req)}/?auth_error=${encodeURIComponent(message)}`);
   }
 }
 
@@ -1029,10 +1035,10 @@ authRouter.post("/handoff", async (req, res) => {
       return res.status(400).json({ error: "invalid handoff" });
     }
 
-    const userId = await consumeNativeHandoff(code, codeVerifier);
-    if (!userId) return res.status(400).json({ error: "invalid handoff" });
+    const identity = await consumeNativeHandoff(code, codeVerifier);
+    if (!identity) return res.status(400).json({ error: "invalid handoff" });
 
-    const session = await createSession(userId, req);
+    const session = await createSession(identity.userId, req, identity.oidcIdToken);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Pragma", "no-cache");
     return res.json({ token: session.token, expires_at: session.expiresAt });
@@ -1074,24 +1080,64 @@ authRouter.put("/me/briefings/daily/schedule", async (req, res) => {
   }
 });
 
-authRouter.post("/logout", async (req, res) => {
+authRouter.post("/logout", async (req,res)=>{
   try {
-    const token = getAuthToken(req);
-    if (token) {
-      const tokenHash = hashToken(token);
-      await query(
-        `UPDATE auth_session
-         SET revoked_at = now()
-         WHERE session_token_hash = $1
-           AND revoked_at IS NULL`,
-        [tokenHash]
-      );
-    }
+    const token=getAuthToken(req);
+    const row=token?(await query<{oidc_id_token:string|null}>(`UPDATE auth_session SET revoked_at=now() WHERE session_token_hash=$1 AND revoked_at IS NULL RETURNING oidc_id_token`,[hashToken(token)])).rows[0]:null;
     clearSessionCookie(res);
-    return res.json({ ok: true });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message || String(err) });
-  }
+    const redirect=req.body?.native===true?"claritas://auth/callback":`${getAuthBaseUrl(req)}/`;
+    res.setHeader('Cache-Control','no-store');
+    return res.json({ok:true,logout_url:brokerLogoutUrl(redirect,row?.oidc_id_token)});
+  }catch(error:any){clearSessionCookie(res);return connectionFailure(res,error);}
+});
+
+// Account management remains available without a subscription.
+authRouter.get('/me/connections',requireAuth(),async(req,res)=>{
+  try {return res.json(await listAccountConnections(connectionOwner(res.locals.auth)));}catch(error){return connectionFailure(res,error);}
+});
+authRouter.post('/me/connections/:provider/start',requireAuth(),async(req,res)=>{
+  try {
+    const provider=req.params.provider as ProviderName;
+    if(!getEnabledProviders().includes(provider))throw accountConnectionError(400,'Provider is unavailable.');
+    const resolved=resolveAllowedAuthRedirect(typeof req.body?.redirect==='string'?req.body.redirect:undefined,profileReturn(req),getAllowedRedirects());
+    if(!resolved)throw accountConnectionError(400,'Invalid return address.');
+    const challenge=typeof req.body?.native_code_challenge==='string'?req.body.native_code_challenge:undefined;
+    if(resolved.kind==='native'&&(!challenge||!isValidNativeCodeChallenge(challenge)))throw accountConnectionError(400,'Native S256 verification is required.');
+    if(resolved.kind!=='native'&&challenge)throw accountConnectionError(400,'Invalid native callback.');
+    const intent=await issueConnectionIntent(connectionOwner(res.locals.auth),provider,resolved.url,challenge);
+    res.setHeader('Cache-Control','no-store');
+    return res.json({start_url:`${getAuthBaseUrl(req)}/api/auth/${provider}/start?connect_ticket=${encodeURIComponent(intent.ticket)}`});
+  }catch(error){return connectionFailure(res,error);}
+});
+authRouter.post('/me/connections/handoff',requireAuth(),async(req,res)=>{
+  try {
+    const owner=connectionOwner(res.locals.auth);
+    const code=typeof req.body?.code==='string'?req.body.code:'';
+    const verifier=typeof req.body?.code_verifier==='string'?req.body.code_verifier:'';
+    if(!isValidNativeHandoffCode(code)||!isValidNativeCodeVerifier(verifier))throw accountConnectionError(400,'Invalid connection handoff.');
+    const id=await withTransaction(async client=>{
+      const row=(await client.query<{connect_intent_id:string}>(`DELETE FROM auth_native_handoff handoff USING auth_connect_intent intent
+        WHERE handoff.connect_intent_id=intent.id AND handoff.code_hash=$1 AND handoff.code_challenge=$2 AND handoff.user_id=$3
+          AND handoff.expires_at>now() AND intent.user_id=$3 AND intent.session_id=$4 AND intent.expires_at>now() AND intent.completed_at IS NULL
+        RETURNING handoff.connect_intent_id`,[hashToken(code),deriveS256CodeChallenge(verifier),owner.userId,owner.sessionId])).rows[0];
+      if(!row)throw accountConnectionError(400,'Connection handoff expired or did not match this device.');
+      await client.query(`UPDATE auth_connect_intent SET client_verified_at=now() WHERE id=$1`,[row.connect_intent_id]);
+      return row.connect_intent_id;
+    });
+    return res.json({id});
+  }catch(error){return connectionFailure(res,error);}
+});
+authRouter.post('/me/connections/:id/confirm',requireAuth(),async(req,res)=>{
+  try {
+    if(req.body?.confirm!==true)throw accountConnectionError(400,'Review and confirm this connection first.');
+    return res.json(await confirmAccountConnection(connectionOwner(res.locals.auth),req.params.id));
+  }catch(error){return connectionFailure(res,error);}
+});
+authRouter.delete('/me/connections/:id',requireAuth(),async(req,res)=>{
+  try {
+    const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)throw accountConnectionError(400,'Invalid sign-in identifier.');
+    return res.json(await disconnectAccountConnection(connectionOwner(res.locals.auth),id));
+  }catch(error){return connectionFailure(res,error);}
 });
 
 export function requireAuth() {

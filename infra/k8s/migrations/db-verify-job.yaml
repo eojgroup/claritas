@@ -79,6 +79,7 @@ spec:
                   ('auth_user_role'),
                   ('auth_state'),
                   ('auth_native_handoff'),
+                  ('auth_connect_intent'),
                   ('intelligence_location'),
                   ('physical_asset'),
                   ('intelligence_event'),
@@ -126,7 +127,13 @@ spec:
                   ('auth_native_handoff', 'code_hash'),
                   ('auth_native_handoff', 'user_id'),
                   ('auth_native_handoff', 'code_challenge'),
-                  ('auth_native_handoff', 'expires_at')
+                  ('auth_native_handoff', 'expires_at'),
+                  ('auth_native_handoff', 'connect_intent_id'),
+                  ('auth_native_handoff', 'oidc_id_token'),
+                  ('auth_state', 'connect_intent_id'),
+                  ('auth_session', 'oidc_id_token'),
+                  ('auth_identity', 'disconnected_at'),
+                  ('auth_connect_intent', 'client_verified_at')
                 ) AS expected(table_name, column_name)
                 WHERE NOT EXISTS (
                   SELECT 1

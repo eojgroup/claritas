@@ -948,6 +948,7 @@ struct PaywallView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
     @State private var isSigningOut: Bool = false
+    @State private var showAccount = false
 
     var body: some View {
         BrandBackground {
@@ -1009,6 +1010,8 @@ struct PaywallView: View {
                                 }
                             }
 
+                            Button("Manage account & sign-ins") { showAccount = true }.buttonStyle(.borderedProminent)
+
                             HStack(spacing: 10) {
                                 Button(model.isRefreshingAccess ? "Checking…" : "Refresh access") {
                                     Task {
@@ -1036,6 +1039,13 @@ struct PaywallView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 24)
+            }
+        }
+        .sheet(isPresented: $showAccount) {
+            NavigationStack {
+                ProfileView().environmentObject(model)
+                    .navigationTitle("Your account")
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showAccount = false } } }
             }
         }
     }

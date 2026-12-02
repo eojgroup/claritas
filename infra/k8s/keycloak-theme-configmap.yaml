@@ -136,3 +136,14 @@ data:
       border-radius: 10px;
       border: 1px solid var(--claritas-border);
     }
+  login-page-expired.ftl: |
+    <#import "template.ftl" as layout>
+    <@layout.registrationLayout displayMessage=false; section>
+      <#if section = "header">
+        Start a fresh sign-in
+      <#elseif section = "form">
+        <p>Your secure sign-in session has expired. Return to Claritas to start again.</p>
+        <p>If you are using the iPhone or iPad app, close this window and tap your sign-in method again.</p>
+        <p><a class="pf-c-button pf-m-primary" href="https://app.claritas.info/?auth_error=Your%20secure%20sign-in%20expired.%20Please%20start%20again.">Return to Claritas</a></p>
+      </#if>
+    </@layout.registrationLayout>

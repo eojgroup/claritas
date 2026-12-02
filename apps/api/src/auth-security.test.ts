@@ -121,10 +121,11 @@ test("auth implementation binds state and exchanges native codes without URL bea
   assert.match(authSource, /consumeAuthState\(provider, stateParam, hashToken\(browserBinding\)\)/);
   assert.match(authSource, /httpOnly: true,[\s\S]*sameSite: "lax"/);
   assert.match(authSource, /if \(optionalEnv\("NODE_ENV"\) === "production"\) return true/);
-  assert.match(authSource, /prompt: "login"/);
+  assert.match(authSource, /prompt:\s*['"]login['"]/);
   assert.match(authSource, /claims\.identity_provider !== authState\.provider/);
   assert.match(authSource, /AUTH_MICROSOFT_MULTI_TENANT_ENABLED/);
-  assert.match(authSource, /email && emailVerified && !microsoftMultiTenant/);
+  assert.doesNotMatch(authSource, /WHERE lower\(email\) = lower\(\$1\)[\s\S]{0,80}userId =/);
+  assert.match(authSource, /An account already uses this email/);
   assert.match(authSource, /const appUserEmail = microsoftMultiTenant \? null : email/);
   assert.match(authSource, /const appUserEmailVerified = microsoftMultiTenant \? false : emailVerified/);
   assert.match(authSource, /\[appUserEmail, appUserEmailVerified, displayName, avatarUrl\]/);
@@ -132,7 +133,9 @@ test("auth implementation binds state and exchanges native codes without URL bea
     authSource,
     /\[userId, provider, providerSubject, email, emailVerified, displayName, avatarUrl, JSON\.stringify\(claims\)\]/,
   );
-  assert.match(authSource, /resolveAllowedAuthRedirect\([\s\S]*AUTH_FAILURE_REDIRECT_URL/);
+  assert.match(authSource, /auth_error=\$\{encodeURIComponent\(message\)\}/);
+  assert.match(authSource, /AND connect_intent_id IS NULL/);
+  assert.match(authSource, /\[hashToken\(code\), userId, codeChallenge, expiresAt, oidcIdToken \|\| null, connectIntentId \|\| null\]/);
   assert.match(authSource, /DELETE FROM auth_native_handoff[\s\S]*code_hash = \$1[\s\S]*code_challenge = \$2/);
   assert.match(authSource, /authRouter\.post\("\/handoff"/);
   assert.doesNotMatch(authSource, /searchParams\.set\("token"/);
