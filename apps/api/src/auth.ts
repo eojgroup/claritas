@@ -530,7 +530,7 @@ function setStateBindingCookie(
     httpOnly: true,
     sameSite: "lax",
     secure: useSecureAuthCookies(),
-    path: `/api/auth/${provider}/callback`,
+    path: `/api/auth/${provider}/`,
     expires: new Date(expiresAt),
   }));
 }
@@ -540,7 +540,7 @@ function clearStateBindingCookie(res: express.Response, provider: ProviderName, 
     httpOnly: true,
     sameSite: "lax",
     secure: useSecureAuthCookies(),
-    path: `/api/auth/${provider}/callback`,
+    path: `/api/auth/${provider}/`,
     expires: new Date(0),
     maxAge: 0,
   }));
