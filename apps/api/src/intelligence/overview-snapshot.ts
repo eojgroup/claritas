@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sourceRecordBigintSql } from "./source-record";
 import { countryAttentionScore, type CountryAttentionInput } from "./country-attention";
 import { refreshPreparedIntelligenceFeed } from "./feed-snapshot";
 import { query, withTransaction, withWorkerLease } from "../db";
@@ -346,8 +347,10 @@ export async function refreshRetainedOverviewImages(generation: string, read: Ov
     SELECT evidence.event_id,2,post.posted_at,
       jsonb_build_object('preview_url','/api/proxy-image?url='||replace(replace(media.url,':','%3A'),'/','%2F'),
         'captured_at',NULL,'attribution',post.responsible_party_name||' · Bluesky','source_kind','social')
+    -- Keep the retained-post lookup on its numeric primary key. Casting every
+    -- post ID to text can choose a repeated multi-day scan for each evidence row.
     FROM social_signal post JOIN intelligence_event_evidence evidence
-      ON evidence.domain='social' AND evidence.source_record_type='social_signal' AND evidence.source_record_id=post.id::text
+      ON evidence.domain='social' AND evidence.source_record_type='social_signal' AND post.id=${sourceRecordBigintSql("evidence", "social_signal")}
     JOIN intelligence_overview_projection target ON target.id=evidence.event_id AND target.generation_id=$1
     CROSS JOIN LATERAL (
       SELECT CASE WHEN image->>'type'='external' THEN image->>'preview_url' ELSE image->>'url' END AS url

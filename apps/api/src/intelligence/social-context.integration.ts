@@ -87,6 +87,11 @@ test("official publisher acquisition opens attributed reporting rather than an u
     const {saveOverviewProjectionBatch,refreshRetainedOverviewImages}=await import("./overview-snapshot");
     await query(`UPDATE social_signal SET media=$2::jsonb WHERE id=$1`,[signalId,JSON.stringify([{type:"image",url:"https://cdn.bsky.app/img/fullsize/central-bank"}])]);
     await saveOverviewProjectionBatch([row],generation);
+    // Legacy malformed references must neither overflow the bigint lookup nor
+    // suppress a valid retained photograph for this event.
+    await query(`INSERT INTO intelligence_event_evidence(event_id,domain,evidence_type,source_record_type,source_record_id,observed_at,confidence,relationship,provenance)
+      SELECT $1,'social','publisher_report','social_signal',bad,now(),0.5,'reported','{}' FROM unnest($2::text[]) bad`,
+      [report.event_id,["9223372036854775808","not-a-number"]]);
     await refreshRetainedOverviewImages(generation);
     const saved=(await query(`SELECT event->'imagery' AS imagery,topic FROM intelligence_overview_projection WHERE generation_id=$1 AND id=$2`,[generation,report.event_id])).rows[0];
     assert.equal(saved.imagery.source_kind,'social','map images survive the retained-media refresh');
