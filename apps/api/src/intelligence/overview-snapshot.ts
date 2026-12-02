@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { PoolClient, QueryConfig } from "pg";
 import { sourceRecordBigintSql } from "./source-record";
 import { countryAttentionScore, type CountryAttentionInput } from "./country-attention";
 import { refreshPreparedIntelligenceFeed } from "./feed-snapshot";
@@ -370,6 +371,17 @@ export async function refreshRetainedOverviewImages(generation: string, read: Ov
       AND (projection.event->'imagery' IS DISTINCT FROM COALESCE(chosen.imagery,'null'::jsonb))`, [generation]);
 }
 
+/** Full-window preparation is background work; interactive clients keep their
+ * shorter connection/statement budgets. Both PG and driver deadlines must agree. */
+export async function prepareOverviewRefreshQuery(client: Pick<PoolClient, "query">): Promise<OverviewQuery> {
+  await client.query("SET LOCAL jit=off");
+  await client.query("SET LOCAL statement_timeout='45s'");
+  return async (text, values) => {
+    const config: QueryConfig & { query_timeout: number } = { text, values, query_timeout: 50_000 };
+    return { rows: (await client.query(config)).rows };
+  };
+}
+
 let running = false;
 let nextCheckAt = 0;
 /** Bounded work, durable cursors and a lease allow safe restarts and replicas. */
@@ -396,8 +408,7 @@ export async function runIntelligenceOverviewWorkerCycle() {
           const statement = buildOverviewProjectionQuery(new Date(refresh.started_at), cursor, BATCH_SIZE);
           let rows: ProjectionRow[] = [];
           await withTransaction(async (client) => {
-            await client.query("SET LOCAL jit=off");
-            const run: OverviewQuery = async (sql, params) => ({ rows: (await client.query(sql, params)).rows });
+            const run = await prepareOverviewRefreshQuery(client);
             rows = (await run<ProjectionRow>(statement.sql, statement.params)).rows;
             await saveOverviewProjectionBatch(rows, refresh.generation_id, run);
             if (rows.length) {
@@ -427,8 +438,7 @@ export async function runIntelligenceOverviewWorkerCycle() {
         let pending = 0;
         const cutoff = new Date();
         await withTransaction(async (client) => {
-          await client.query("SET LOCAL jit=off");
-          const run: OverviewQuery = async (sql, params) => ({ rows: (await client.query(sql, params)).rows });
+          const run = await prepareOverviewRefreshQuery(client);
           for (let batch = 0; batch < 4; batch++) {
             if (await applyOverviewDirtyBatch(state.generation_id, run, BATCH_SIZE, cutoff) < BATCH_SIZE) break;
           }
