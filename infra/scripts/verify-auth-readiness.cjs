@@ -46,7 +46,7 @@ async function request(url,options={}) {
   const client=clients.find(client=>client.clientId===(config.KEYCLOAK_API_CLIENT_ID||'claritas-api'));
   const expected=(config.KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS||'').split('##').filter(Boolean);
   const actual=(client?.attributes?.['post.logout.redirect.uris']||'').split('##');
-  const logout_returns_registered=expected.length===3&&expected.every(uri=>actual.includes(uri));
+  const logout_returns_registered=expected.length===5&&expected.every(uri=>actual.includes(uri));
   console.log(JSON.stringify({providers,advertised_providers:config.AUTH_PROVIDERS,logout_returns_registered}));
   if(!logout_returns_registered)process.exitCode=1;
   if(providers.some(provider=>Object.values(provider).some(value=>value===false)))process.exitCode=1;

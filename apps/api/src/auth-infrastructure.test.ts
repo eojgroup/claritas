@@ -271,3 +271,18 @@ test("broker synchronization belongs inside the Keycloak config map, never the r
     assert.equal(json.providerId,name);
   }
 });
+
+test("broker logout returns use explicit provider paths and only trailing wildcards", () => {
+  const configured = applicationConfig.match(/KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS: "([^"]+)"/)?.[1].split('##');
+  assert.ok(configured);
+  assert.equal(configured.length, 5);
+  for (const uri of configured) {
+    assert.ok(!uri.includes('*') || uri.indexOf('*') === uri.length - 1, 'Keycloak accepts wildcard suffixes, not embedded glob patterns');
+    const parsed = new URL(uri);
+    assert.ok(parsed.protocol === 'https:' && parsed.host === 'app.claritas.info' || uri === 'claritas://auth/callback');
+  }
+  for (const provider of ['google','apple','microsoft']) assert.ok(configured.includes(`https://app.claritas.info/api/auth/${provider}/resume*`));
+  const auth = repositoryFile('apps/api/src/auth.ts');
+  assert.match(auth, /resume\?login_request=/);
+  assert.doesNotMatch(auth, /resume\?state=/, 'RP logout return must not embed an OIDC response parameter');
+});

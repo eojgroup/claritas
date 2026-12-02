@@ -930,14 +930,14 @@ authRouter.get("/:provider/start",async(req,res)=>{
     if(current)hint=(await query<{oidc_id_token:string|null}>(`SELECT oidc_id_token FROM auth_session WHERE id=$1`,[current.sessionId])).rows[0]?.oidc_id_token||null;
     res.setHeader('Cache-Control','no-store');
     // End the previous broker session before beginning a fresh authentication.
-    return res.redirect(303,brokerLogoutUrl(`${getAuthBaseUrl(req)}/api/auth/${provider}/resume?state=${encodeURIComponent(state)}`,hint));
+    return res.redirect(303,brokerLogoutUrl(`${getAuthBaseUrl(req)}/api/auth/${provider}/resume?login_request=${encodeURIComponent(state)}`,hint));
   } catch(error:any) {return connectionFailure(res,error);}
 });
 authRouter.get("/:provider/resume",async(req,res)=>{
   try {
     const provider=req.params.provider as ProviderName;
     if(!getEnabledProviders().includes(provider))throw accountConnectionError(400,"Provider is unavailable.");
-    const state=typeof req.query.state==='string'?req.query.state:'';
+    const state=typeof req.query.login_request==='string'?req.query.login_request:'';
     const binding=getStateBindingCookie(req,state);
     if(!binding)throw accountConnectionError(400,"Secure sign-in expired. Return to Claritas and start again.");
     const row=(await query<AuthStateRow>(`SELECT * FROM auth_state WHERE provider=$1 AND state=$2 AND browser_binding_hash=$3 AND expires_at>now()`,[provider,state,hashToken(binding)])).rows[0];

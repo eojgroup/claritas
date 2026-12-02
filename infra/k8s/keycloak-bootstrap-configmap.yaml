@@ -161,7 +161,7 @@ data:
       local client_secret="${5:-}"
       local post_logout="+"
       if [ "$client_id" = "$KEYCLOAK_API_CLIENT_ID" ]; then
-        post_logout="${KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS:-https://app.claritas.info/##https://app.claritas.info/api/auth/*/resume*##claritas://auth/callback}"
+        post_logout="${KEYCLOAK_API_POST_LOGOUT_REDIRECT_URIS:-https://app.claritas.info/##https://app.claritas.info/api/auth/google/resume*##https://app.claritas.info/api/auth/apple/resume*##https://app.claritas.info/api/auth/microsoft/resume*##claritas://auth/callback}"
       fi
       local redirect_uris
       local web_origins
