@@ -5,7 +5,7 @@ import {pool} from "../db";
 import {prepareOverviewRefreshQuery} from "./overview-snapshot";
 after(()=>pool.end());
 test("background overview preparation extends both deadlines only inside its transaction",async()=>{
- const client=new Client({...pool.options,statement_timeout:100,query_timeout:250});await client.connect();
+ const client=new Client({...pool.options,password:process.env.DB_PASSWORD,statement_timeout:100,query_timeout:250});await client.connect();
  try {
   await assert.rejects(client.query("SELECT pg_sleep(0.4)"),/timeout/i);
   await client.query("BEGIN");
