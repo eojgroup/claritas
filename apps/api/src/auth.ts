@@ -991,9 +991,12 @@ async function handleAuthCallback(req: express.Request, res: express.Response) {
       const current=await getAuthContext(req);
       const intent=await recordConnectionProof(authState.connect_intent_id,provider,claims,current?{userId:current.user.id,sessionId:current.sessionId}:undefined);
       if(intent.native_code_challenge) {
-        const handoff=await createNativeHandoff(Number(intent.user_id),intent.native_code_challenge,undefined,intent.id);
+        const handoff=await createNativeHandoff(Number(intent.user_id),intent.native_code_challenge,tokenSet.id_token,intent.id);
         return res.redirect(303,buildNativeHandoffRedirect(intent.redirect_url,handoff.code));
       }
+      // The app account stays unchanged; retain the broker's current session only
+      // for standard RP logout, even while the user is reviewing the connection.
+      await query(`UPDATE auth_session SET oidc_id_token=$1 WHERE id=$2 AND user_id=$3 AND revoked_at IS NULL`,[tokenSet.id_token || null,intent.session_id,intent.user_id]);
       return res.redirect(303,intent.redirect_url);
     }
     const { userId } = await ensureUserFromClaims(provider, claims);
@@ -1011,6 +1014,7 @@ async function handleAuthCallback(req: express.Request, res: express.Response) {
     if (authState.redirect_url) return res.redirect(303, authState.redirect_url);
     return res.json({ ok: true, session: { expires_at: session.expiresAt } });
   } catch (err: any) {
+    console.warn(JSON.stringify({event:"authentication_callback_failed",connection:Boolean(callbackState?.connect_intent_id),status:typeof err?.status=== "number"?err.status:500,code:["access_denied","invalid_grant","login_required"].includes(err?.error)?err.error:"verification_failed"}));
     const message = typeof err?.status === "number" ? err.message : "Sign-in did not complete. Please start again from Claritas.";
     if (callbackState?.native_code_challenge && callbackState.redirect_url) {
       const safe = resolveAllowedAuthRedirect(callbackState.redirect_url, undefined, getAllowedRedirects());
@@ -1116,12 +1120,13 @@ authRouter.post('/me/connections/handoff',requireAuth(),async(req,res)=>{
     const verifier=typeof req.body?.code_verifier==='string'?req.body.code_verifier:'';
     if(!isValidNativeHandoffCode(code)||!isValidNativeCodeVerifier(verifier))throw accountConnectionError(400,'Invalid connection handoff.');
     const id=await withTransaction(async client=>{
-      const row=(await client.query<{connect_intent_id:string}>(`DELETE FROM auth_native_handoff handoff USING auth_connect_intent intent
+      const row=(await client.query<{connect_intent_id:string;oidc_id_token:string|null}>(`DELETE FROM auth_native_handoff handoff USING auth_connect_intent intent
         WHERE handoff.connect_intent_id=intent.id AND handoff.code_hash=$1 AND handoff.code_challenge=$2 AND handoff.user_id=$3
           AND handoff.expires_at>now() AND intent.user_id=$3 AND intent.session_id=$4 AND intent.expires_at>now() AND intent.completed_at IS NULL
-        RETURNING handoff.connect_intent_id`,[hashToken(code),deriveS256CodeChallenge(verifier),owner.userId,owner.sessionId])).rows[0];
+        RETURNING handoff.connect_intent_id,handoff.oidc_id_token`,[hashToken(code),deriveS256CodeChallenge(verifier),owner.userId,owner.sessionId])).rows[0];
       if(!row)throw accountConnectionError(400,'Connection handoff expired or did not match this device.');
       await client.query(`UPDATE auth_connect_intent SET client_verified_at=now() WHERE id=$1`,[row.connect_intent_id]);
+      await client.query(`UPDATE auth_session SET oidc_id_token=$1 WHERE id=$2 AND user_id=$3 AND revoked_at IS NULL`,[row.oidc_id_token,owner.sessionId,owner.userId]);
       return row.connect_intent_id;
     });
     return res.json({id});

@@ -95,7 +95,7 @@ test("native connection handoff is one-use, PKCE-bound and cannot mint a sign-in
   await recordConnectionProof(intent.id,"apple",{iss:issuer,sub:source.sub,email:source.email});
   assert.equal((await listAccountConnections(owner)).reviews.length,0);
   await assert.rejects(confirmAccountConnection(owner,intent.id),/expired/);
-  const handoff=await createNativeHandoff(owner.userId,challenge,undefined,intent.id);
+  const handoff=await createNativeHandoff(owner.userId,challenge,'linked-id-token-fixture',intent.id);
   assert.equal(await consumeNativeHandoff(handoff.code,verifier),null);
   const exchange=(token:string,codeVerifier:string)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({code:handoff.code,code_verifier:codeVerifier})});
   assert.equal((await exchange(other.token,verifier)).status,400);
@@ -103,6 +103,7 @@ test("native connection handoff is one-use, PKCE-bound and cannot mint a sign-in
   assert.equal((await exchange(owner.token,verifier)).status,200);
   assert.equal((await exchange(owner.token,verifier)).status,400);
   assert.equal((await listAccountConnections(owner)).reviews.length,1);
+  assert.equal((await pool.query(`SELECT oidc_id_token FROM auth_session WHERE id=$1`,[owner.sessionId])).rows[0].oidc_id_token,'linked-id-token-fixture');
   await confirmAccountConnection(owner,intent.id);
   const normal=await createNativeHandoff(owner.userId,challenge,'id-token-fixture');
   assert.deepEqual(await consumeNativeHandoff(normal.code,verifier),{userId:owner.userId,oidcIdToken:'id-token-fixture'});
