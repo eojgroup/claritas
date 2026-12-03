@@ -8,7 +8,7 @@ struct ProfileView: View {
         var title: String {
             switch self {
             case .account: return "Account & sign-in"
-            case .preferences: return "Briefing & display"
+            case .preferences: return "Briefing & feeds"
             case .privacy: return "Privacy & security"
             }
         }
@@ -26,6 +26,10 @@ struct ProfileView: View {
     @State private var briefingScheduleTime: Date = ProfileView.dateFromScheduleTime("07:00")
     @State private var briefingScheduleTimezone: String = TimeZone.current.identifier
     @State private var isConfiguringPushNotifications = false
+
+    init(section: Section = .account) {
+        _section = State(initialValue: section)
+    }
 
     private var displayName: String {
         model.authUser?.display_name ?? model.authUser?.email ?? "Signed in"
@@ -105,6 +109,7 @@ struct ProfileView: View {
             accessCard
             sessionCard
         case .preferences:
+            SocialSubscriptionsCard()
             preferencesCard
             workspaceDefaultsCard
         case .privacy:

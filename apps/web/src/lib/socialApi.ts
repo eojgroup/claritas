@@ -38,6 +38,7 @@ export type SocialCredibility = {
 };
 
 export type SocialSignal = {
+  images?: Array<{ preview_url: string; alt_text: string | null }>;
   linked_events?: SourceInvestigationLink[];
   id: number;
   platform: SocialPlatform;
@@ -117,16 +118,20 @@ async function responseError(response: Response, fallback: string) {
 }
 
 export async function fetchSocialSignals(params?: {
+  following?: boolean;
+  hours?: number;
   eventId?: string;
   platform?: SocialPlatform | "all";
   country?: string;
   q?: string;
   limit?: number;
   offset?: number;
-}): Promise<SocialSignalResponse> {
+}, signal?: AbortSignal): Promise<SocialSignalResponse> {
   const search = new URLSearchParams();
   search.set("limit", String(params?.limit ?? 100));
   search.set("offset", String(params?.offset ?? 0));
+  if (params?.following) search.set("following", "true");
+  if (params?.hours) search.set("hours", String(params.hours));
   if (params?.platform && params.platform !== "all") search.set("platform", params.platform);
   if (params?.country?.trim()) search.set("country", params.country.trim().toUpperCase());
   if (params?.q?.trim()) search.set("q", params.q.trim());
@@ -134,6 +139,7 @@ export async function fetchSocialSignals(params?: {
 
   const response = await fetch(`/api/social/signals?${search.toString()}`, {
     credentials: "include",
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error(await responseError(response, "Failed to fetch social signals"));
   const payload = await response.json() as Partial<SocialSignalResponse> & {
@@ -153,6 +159,25 @@ export async function fetchSocialSignals(params?: {
         : Number(payload.page?.total ?? payload.total),
     },
   };
+}
+
+export type SocialSubscriptions = { accounts: Array<{
+  account_id: string; platform: "bluesky"; display_name: string; handle: string; profile_url: string; subscribed: boolean;
+}> };
+
+export async function fetchSocialSubscriptions(): Promise<SocialSubscriptions> {
+  const response = await fetch("/api/me/social/subscriptions", { credentials: "include" });
+  if (!response.ok) throw new Error(await responseError(response, "Unable to load subscriptions"));
+  return response.json();
+}
+
+export async function saveSocialSubscriptions(accountIds: string[]): Promise<SocialSubscriptions> {
+  const response = await fetch("/api/me/social/subscriptions", {
+    method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ account_ids: accountIds }),
+  });
+  if (!response.ok) throw new Error(await responseError(response, "Unable to save subscriptions"));
+  return response.json();
 }
 
 export async function fetchSocialCoverage(): Promise<SocialCoverage> {

@@ -27,6 +27,12 @@ final class ResourceLoadingTests: XCTestCase {
     func testStoredImagePathsAcceptContentVersionsAndRejectUntrustedDestinations() {
         XCTAssertTrue(StoredImagePath.isValid("/api/earth-observation/assets/asset-1?v=abcdef0123456789"))
         XCTAssertTrue(StoredImagePath.isValid("/api/news-images/image-1/preview"))
+        XCTAssertTrue(StoredImagePath.isValid("/api/proxy-image?url=https%3A%2F%2Fcdn.bsky.app%2Fimg%2Ffeed_thumbnail%2Fplain%2Fdid%3Aplc%3Aauthor%2Fphoto%40jpeg"))
+        for target in ["http://cdn.bsky.app/image", "https://cdn.bsky.app.evil.test/image", "https://evil.test/image", "https://user@cdn.bsky.app/image", "https://cdn.bsky.app:8443/image", "https://cdn.bsky.app/image#fragment"] {
+            let encoded = target.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+            XCTAssertFalse(StoredImagePath.isValid("/api/proxy-image?url=\(encoded)"), target)
+        }
+        XCTAssertFalse(StoredImagePath.isValid("/api/proxy-image?url=https://cdn.bsky.app/image&url=https://evil.test"))
         for path in ["https://example.com/api/earth-observation/assets/asset-1", "//example.com/api/earth-observation/assets/asset-1",
                      "/api/earth-observation/assets/a/../../auth/me", "/api/news-images/a/preview?url=https://example.com",
                      "/api/earth-observation/assets/a?v=not-a-hash", "/api/earth-observation/assets/a#fragment"] {

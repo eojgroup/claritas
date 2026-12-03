@@ -215,7 +215,7 @@ struct SocialSignalsView: View {
                         .foregroundStyle(ClaritasPalette.shellMuted(for: colorScheme))
                 }
 
-                Text("UNVERIFIED SOCIAL CLAIM")
+                Text(signal.signal_nature == "publisher_report" ? "PUBLISHER REPORTING" : "UNVERIFIED SOCIAL CLAIM")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.orange)
                     .padding(.horizontal, 8)
@@ -330,4 +330,161 @@ private struct SocialEngagementMetric: Identifiable {
     let value: Int?
 
     var id: String { label }
+}
+
+struct SocialSubscriptionsCard: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var preferences: SocialSubscriptions?
+    @State private var savedIDs: Set<String> = []
+    @State private var error: String?
+    @State private var saving = false
+    @State private var saved = false
+
+    private var selectedIDs: Set<String> {
+        Set(preferences?.accounts.filter(\.subscribed).map(\.account_id) ?? [])
+    }
+
+    var body: some View {
+        BrandCard(title: "Bluesky subscriptions", icon: "bubble.left.and.bubble.right") {
+            Text("Choose the publisher accounts in your overview feed. Saved choices sync across your devices.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            if let error {
+                Text(error).font(.caption).foregroundStyle(.orange)
+                if preferences == nil { Button("Retry") { Task { await load() } } }
+            }
+            if let preferences {
+                ForEach(preferences.accounts.indices, id: \.self) { index in
+                    Toggle(isOn: Binding(get: { self.preferences?.accounts[index].subscribed ?? false }, set: {
+                        self.preferences?.accounts[index].subscribed = $0; saved = false
+                    })) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(preferences.accounts[index].display_name).font(.subheadline.weight(.semibold))
+                            Text("@\(preferences.accounts[index].handle)").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.disabled(saving)
+                }
+                Text("These choices filter your Bluesky feed. Developments still include reporting from all sources.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(saving ? "Saving…" : "Save subscriptions") { Task { await save() } }
+                    .buttonStyle(.borderedProminent).disabled(saving || selectedIDs == savedIDs)
+                if saved { Text("Subscriptions saved").font(.caption).accessibilityAddTraits(.updatesFrequently) }
+            } else if error == nil { ProgressView("Loading accounts…") }
+        }
+        .task(id: model.authUser?.id) { await load() }
+    }
+
+    @MainActor private func load() async {
+        let owner = model.authUser?.id
+        error = nil
+        do {
+            let result = try await model.api.fetchSocialSubscriptions()
+            try Task.checkCancellation()
+            guard owner == model.authUser?.id else { return }
+            preferences = result
+            savedIDs = Set(result.accounts.filter(\.subscribed).map(\.account_id))
+        } catch { if !Task.isCancelled && owner == model.authUser?.id { self.error = error.localizedDescription } }
+    }
+
+    @MainActor private func save() async {
+        let owner = model.authUser?.id
+        saving = true; error = nil; saved = false
+        defer { saving = false }
+        do {
+            let result = try await model.api.saveSocialSubscriptions(accountIDs: Array(selectedIDs))
+            try Task.checkCancellation()
+            guard owner == model.authUser?.id else { return }
+            preferences = result
+            savedIDs = Set(result.accounts.filter(\.subscribed).map(\.account_id))
+            saved = true
+        } catch { if !Task.isCancelled && owner == model.authUser?.id { self.error = error.localizedDescription } }
+    }
+}
+
+struct BlueskyOverviewFeed: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+    var compact = false
+    var onOpen: (() -> Void)?
+    @State private var posts: [SocialSignal] = []
+    @State private var loading = true
+    @State private var error: String?
+    @State private var showsAccounts = false
+    @State private var requestID = UUID()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Bluesky · Following", systemImage: "bubble.left.and.bubble.right")
+                    .font(.headline)
+                Spacer(minLength: 4)
+                Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Refresh Bluesky posts").disabled(loading)
+                Button { showsAccounts = true } label: { Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Choose Bluesky accounts")
+            }
+            Text("Latest publisher posts · \(model.overviewScope.windowLabel)\(model.selectedCountry.map { " · \($0)" } ?? "")")
+                .font(.caption).foregroundStyle(.secondary)
+            if loading { ProgressView("Loading Bluesky posts…") }
+            else if let error {
+                Text(error).font(.caption).foregroundStyle(.secondary)
+                Button("Retry posts") { Task { await load() } }.buttonStyle(.bordered)
+            } else if posts.isEmpty {
+                Text("No posts from your subscribed accounts in this scope. Choose accounts or broaden the country and time selection.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                ForEach(posts.prefix(compact ? 3 : 50)) { post in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(post.authorLabel).font(.subheadline.weight(.semibold))
+                                Text(post.handleLabel ?? post.posted_by.account_id).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            Text(post.posted_at, style: .relative).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(post.text).font(.subheadline).lineLimit(compact ? 4 : nil)
+                        if let image = post.images?.first {
+                            AuthenticatedEarthImage(path: image.preview_url, unavailableLabel: "Post image unavailable")
+                                .frame(height: compact ? 140 : 220).clipped().cornerRadius(10)
+                                .accessibilityLabel(image.alt_text ?? "Image posted by \(post.authorLabel)")
+                        }
+                        HStack {
+                            Text("Publisher reporting").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            if let url = post.sourceURL { Link("Open post", destination: url).font(.caption.weight(.semibold)).frame(minHeight: 44) }
+                        }
+                    }
+                    if post.id != posts.prefix(compact ? 3 : 50).last?.id { Divider() }
+                }
+                Text("Attributed reporting; not independent confirmation.").font(.caption).foregroundStyle(.secondary)
+            }
+            if compact, let onOpen { Button("More on Bluesky", action: onOpen).font(.subheadline.weight(.semibold)).frame(minHeight: 44) }
+        }
+        .padding(14).brandGlass(cornerRadius: ClaritasLayout.panelRadius, elevated: true)
+        .task(id: "\(model.authUser?.id ?? 0)|\(model.selectedCountry ?? "global")|\(model.overviewHours)|\(model.overviewQuery)|\(scenePhase == .active)") {
+            guard scenePhase == .active else { return }
+            await load()
+        }
+        .sheet(isPresented: $showsAccounts, onDismiss: { Task { await load() } }) {
+            NavigationStack {
+                ProfileView(section: .preferences)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showsAccounts = false } } }
+            }
+        }
+    }
+
+    @MainActor private func load() async {
+        let owner = model.authUser?.id
+        let currentID = UUID()
+        requestID = currentID
+        loading = true; error = nil; posts = []
+        do {
+            let result = try await model.api.fetchSocialSignals(limit: compact ? 3 : 50, platform: .bluesky,
+                country: model.selectedCountry, query: model.overviewQuery, following: true, hours: model.overviewHours)
+            try Task.checkCancellation()
+            guard currentID == requestID, owner == model.authUser?.id else { return }
+            posts = result
+        } catch { if !Task.isCancelled && currentID == requestID && owner == model.authUser?.id { self.error = error.localizedDescription } }
+        if !Task.isCancelled && currentID == requestID && owner == model.authUser?.id { loading = false }
+    }
 }

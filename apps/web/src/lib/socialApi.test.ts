@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   fetchSocialCoverage,
   fetchSocialSignals,
+  fetchSocialSubscriptions,
+  saveSocialSubscriptions,
   newestSocialSignalsFirst,
   type SocialSignal,
 } from "./socialApi";
@@ -48,6 +50,26 @@ function signal(id: number, postedAt: string): SocialSignal {
 }
 
 describe("social API presentation contract", () => {
+  it("requests Following and the current period explicitly", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchSocialSignals({ platform: "bluesky", following: true, hours: 72, limit: 3 });
+    const url = new URL(fetchMock.mock.calls[0][0], "https://claritas.test");
+    expect(url.searchParams.get("following")).toBe("true");
+    expect(url.searchParams.get("hours")).toBe("72");
+    expect(url.searchParams.get("platform")).toBe("bluesky");
+    vi.unstubAllGlobals();
+  });
+
+  it("loads profile choices and saves no subscribed accounts without losing the empty array", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ accounts: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchSocialSubscriptions();
+    await saveSocialSubscriptions([]);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/me/social/subscriptions", { credentials: "include" });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/me/social/subscriptions", expect.objectContaining({ method: "PUT", credentials: "include", body: '{"account_ids":[]}' }));
+    vi.unstubAllGlobals();
+  });
   it("orders timestamps by their instant rather than lexical offset text", () => {
     const ordered = newestSocialSignalsFirst([
       signal(1, "2026-09-07T11:30:00+02:00"),

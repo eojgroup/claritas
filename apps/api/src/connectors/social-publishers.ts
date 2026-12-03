@@ -16,7 +16,7 @@ export function socialImageMedia(media: unknown): Array<{ url: string; preview_u
   if (!Array.isArray(media)) return [];
   const safe = (value: unknown) => {
     try { const url = new URL(String(value)); return url.protocol === "https:" && !url.username && !url.password
-      && url.hostname === "cdn.bsky.app" ? url.href : null; } catch { return null; }
+      && url.hostname === "cdn.bsky.app" && !url.port && !url.hash ? url.href : null; } catch { return null; }
   };
   return media.flatMap((image) => {
     if (!image || !["image", "thumbnail", "external"].includes(image.type)) return [];

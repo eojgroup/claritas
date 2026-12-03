@@ -311,7 +311,9 @@ final class APIClient {
         offset: Int = 0,
         platform: SocialPlatform? = nil,
         country: String? = nil,
-        query: String? = nil
+        query: String? = nil,
+        following: Bool = false,
+        hours: Int? = nil
     ) async throws -> [SocialSignal] {
         var components = URLComponents(
             url: baseURL.appendingPathComponent("/api/social/signals"),
@@ -324,6 +326,8 @@ final class APIClient {
         if let platform {
             queryItems.append(URLQueryItem(name: "platform", value: platform.rawValue))
         }
+        if following { queryItems.append(URLQueryItem(name: "following", value: "true")) }
+        if let hours { queryItems.append(URLQueryItem(name: "hours", value: String(hours))) }
         if let country = country?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
            country.range(of: "^[A-Z]{2}$", options: .regularExpression) != nil {
             queryItems.append(URLQueryItem(name: "country", value: country))
@@ -347,6 +351,18 @@ final class APIClient {
         )!
         components.queryItems = [URLQueryItem(name: "days", value: String(min(max(days, 1), 90)))]
         return try await request(URLRequest(url: components.url!), as: SocialCoverageResponse.self)
+    }
+
+    func fetchSocialSubscriptions() async throws -> SocialSubscriptions {
+        try await request(URLRequest(url: baseURL.appendingPathComponent("/api/me/social/subscriptions")), as: SocialSubscriptions.self)
+    }
+
+    func saveSocialSubscriptions(accountIDs: [String]) async throws -> SocialSubscriptions {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/me/social/subscriptions"))
+        req.httpMethod = "PUT"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["account_ids": accountIDs])
+        return try await request(req, as: SocialSubscriptions.self)
     }
 
     func fetchCountryStats(days: Int = 30) async throws -> [CountryStat] {

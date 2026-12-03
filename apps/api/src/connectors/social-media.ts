@@ -1,5 +1,5 @@
 import { query } from "../db";
-import { BLUESKY_PUBLISHERS, socialPublisher } from "./social-publishers";
+import { BLUESKY_PUBLISHERS, socialImageMedia, socialPublisher } from "./social-publishers";
 
 export const SOCIAL_SIGNAL_WARNING =
   "Unverified social-media claim. Account attribution and platform verification do not establish factual accuracy.";
@@ -1059,6 +1059,9 @@ export function presentSocialSignal(row: PersistedSocialSignalRow) {
     country_attribution: row.country_attribution ?? {},
     engagement: row.engagement ?? {},
     media: Array.isArray(row.media) ? row.media : [],
+    images: row.platform === "bluesky" ? socialImageMedia(row.media).map(image => ({
+      preview_url: `/api/proxy-image?url=${encodeURIComponent(image.preview_url)}`, alt_text: image.alt_text,
+    })) : [],
     topics: Array.isArray(row.topics) ? row.topics : [],
     posted_by: {
       account_id: row.author_account_id,
@@ -1091,6 +1094,8 @@ export function presentSocialSignal(row: PersistedSocialSignalRow) {
 }
 
 export async function listSocialSignals(options: {
+  accountIds?: string[];
+  hours?: number;
   eventId?: string;
   platform?: string;
   country?: string;
@@ -1119,6 +1124,8 @@ export async function listSocialSignals(options: {
        ) linked),'[]'::jsonb) AS linked_events
      FROM social_signal ss
      WHERE ss.expires_at > now()
+       AND ($7::text[] IS NULL OR (ss.platform='bluesky' AND ss.author_account_id=ANY($7::text[])))
+       AND ($8::int IS NULL OR ss.posted_at >= now()-make_interval(hours => $8::int))
        AND ($1::text='' OR ss.platform=$1)
        AND ($2::text='' OR ss.country_iso2=$2::char(2) OR EXISTS (
          SELECT 1 FROM social_event_context link JOIN intelligence_event event ON event.id=link.event_id
@@ -1128,7 +1135,8 @@ export async function listSocialSignals(options: {
        AND ($3::text='' OR ss.content_text ILIKE '%'||$3||'%' OR COALESCE(ss.title,'') ILIKE '%'||$3||'%' OR COALESCE(ss.author_handle,'') ILIKE '%'||$3||'%' OR COALESCE(ss.author_display_name,'') ILIKE '%'||$3||'%')
      ORDER BY ss.posted_at DESC,ss.id DESC
      LIMIT $4 OFFSET $5`,
-    [platform, country, search, limit, offset, eventId],
+    [platform, country, search, limit, offset, eventId, options.accountIds ?? null,
+      options.hours == null ? null : boundedInt(options.hours, 1, 168, 24)],
   );
   return {
     items: rows.map(presentSocialSignal),

@@ -42,7 +42,7 @@ async function transferSafety(client:Pick<PoolClient,'query'>,sourceId:number) {
     (SELECT count(*)::int FROM auth_identity WHERE user_id=$1 AND disconnected_at IS NULL) AS signins,
     EXISTS(SELECT 1 FROM auth_user_role role JOIN auth_role definition ON definition.id=role.role_id WHERE role.user_id=$1 AND definition.key<>'user') AS privileged,
     EXISTS(SELECT 1 FROM billing_subscription WHERE user_id=$1) AS subscription,
-    EXISTS(SELECT 1 FROM user_intelligence_watchlist WHERE user_id=$1) AS saved_activity,
+    (EXISTS(SELECT 1 FROM user_intelligence_watchlist WHERE user_id=$1) OR EXISTS(SELECT 1 FROM user_social_preferences WHERE user_id=$1)) AS saved_activity,
     (EXISTS(SELECT 1 FROM personal_daily_briefing WHERE user_id=$1) OR EXISTS(SELECT 1 FROM personal_daily_briefing_job WHERE user_id=$1)) AS briefing_history,
     EXISTS(SELECT 1 FROM briefing_email_delivery WHERE user_id=$1) AS email_history`,[sourceId]);
   const row=rows[0];

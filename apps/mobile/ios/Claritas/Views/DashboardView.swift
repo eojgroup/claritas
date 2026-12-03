@@ -5501,6 +5501,7 @@ struct WorldMapWorkspace: View {
                 }.padding(.horizontal,14).padding(.vertical,6)
                 Picker("Explore the selected scope", selection: $exploration) {
                     Text("Developments").tag("developments")
+                    Text("Bluesky").tag("bluesky")
                     Text("Transport").tag("transport")
                 }
                 .pickerStyle(.segmented).padding(.horizontal, 14).padding(.vertical, 10)
@@ -5515,6 +5516,8 @@ struct WorldMapWorkspace: View {
                 })
             } else if exploration == "transport" {
                 ScopeTransportExplorer(country:model.selectedCountry,selection:$transportSelection,onMapChange:{transportMap = $0},onSelectVehicle:{mappedTransportEntity = $0},onSelectCountry:selectTransportCountry)
+            } else if exploration == "bluesky" {
+                ScrollView { BlueskyOverviewFeed().padding(14) }
             } else {
                 ScrollViewReader { reader in
                     ScrollView {
@@ -5526,6 +5529,7 @@ struct WorldMapWorkspace: View {
                                 }
                             }
                             SignalMapInteractionKey()
+                            BlueskyOverviewFeed(compact: true, onOpen: { exploration = "bluesky"; revealContext() })
                             IntelligenceOverviewPanel(automaticallyRefresh: false, embedded: true)
                             BriefingOverviewCard(briefing: model.dailyBriefing, onOpen: openBriefing)
                         }.padding(14)
@@ -5738,27 +5742,15 @@ private struct SignalDensityLegend: View {
                 Label("Ports · partial tracking",systemImage:"anchor").font(.system(size:8))
             }
             if isScopedLinks { Text("Warmer = more location-linked reports\nNot an impact rating").font(.system(size:8)) }
-            if !events.isEmpty {
+            if !events.isEmpty && !compact {
                 Divider().overlay(ClaritasPalette.shellBorderStrong(for: colorScheme))
-                if !compact { Text("EVENTS · TAP FOR STORY").font(.system(size: 9, weight: .bold)) }
+                Text("EVENTS · TAP FOR STORY").font(.system(size: 9, weight: .bold))
                 let kinds = SignalMapEventKind.allCases.filter { kind in events.contains { SignalMapEventKind(eventType: $0.event_type) == kind } }
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: compact ? 2 : 4) {
-                    ForEach(kinds, id: \.rawValue) { kind in Label(kind.label, systemImage: kind.symbol).font(.system(size: compact ? 9 : 10)) }
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 4) {
+                    ForEach(kinds, id: \.rawValue) { kind in Label(kind.label, systemImage: kind.symbol).font(.system(size: 10)) }
                 }
-                if compact {
-                    Text("Reported severity").font(.system(size: 8))
-                    HStack(spacing: 5) {
-                        severityKey("Low", severity: .low)
-                        severityKey("Medium", severity: .medium)
-                        severityKey("High", severity: .high)
-                        severityKey("Critical", severity: .critical)
-                    }
-                    Text("Tap country: profile · icon: story\nRing: image · number: nearby events")
-                        .font(.system(size: 8)).lineSpacing(1)
-                } else {
-                    Text("Colour = reported severity\nSage low · gold medium\nOrange high · red critical\nRing = image · number = group")
-                        .font(.system(size: 9)).lineSpacing(2)
-                }
+                Text("Colour = reported severity\nSage low · gold medium\nOrange high · red critical\nRing = image · number = group")
+                    .font(.system(size: 9)).lineSpacing(2)
             }
         }
         .foregroundStyle(ClaritasPalette.shellInk(for: colorScheme))
@@ -5766,13 +5758,6 @@ private struct SignalDensityLegend: View {
         .padding(.vertical, 5)
         .frame(width: events.isEmpty ? 140 : compact ? 164 : 200)
         .background(ClaritasPalette.shellSurface(for: colorScheme), in: RoundedRectangle(cornerRadius: 7))
-    }
-
-    private func severityKey(_ label: String, severity: IntelligenceSeverity) -> some View {
-        HStack(spacing: 2) {
-            Circle().fill(ClaritasPalette.eventSeverity(severity, for: colorScheme)).frame(width: 4, height: 4)
-            Text(label).font(.system(size: 8))
-        }.accessibilityLabel("\(label) reported severity")
     }
 
     private var legendColors: [Color] {

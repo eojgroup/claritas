@@ -1,4 +1,5 @@
 import { transportPositionFilters } from "./connectors/transport-position-filters";
+import { getSocialSubscriptions, saveSocialSubscriptions } from "./social-subscriptions";
 import { getTransportOutlook } from "./connectors/transport-outlook";
 import { startNewsImageWorker } from "./image-analysis/news-image-worker";
 import { listNewsImages, getNewsImagePreview } from "./image-analysis/news-image-store";
@@ -2622,10 +2623,31 @@ app.get("/api/news/signals", requireAuthenticated, async (req, res) => {
 
 // Social media remains a separate evidence lane. These endpoints describe
 // what an account published, never what Claritas has established as fact.
+app.get("/api/me/social/subscriptions", requireSession, async (_req, res) => {
+  try {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(await getSocialSubscriptions(getAuthenticatedUserId(res)));
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.put("/api/me/social/subscriptions", requireSession, async (req, res) => {
+  try {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(await saveSocialSubscriptions(getAuthenticatedUserId(res), req.body?.account_ids));
+  } catch (error) {
+    return res.status((error as { status?: number }).status ?? 500).json({ error: error instanceof Error ? error.message : String(error) });
+  }
+});
+
 app.get("/api/social/signals", requireAuthenticated, async (req, res) => {
   try {
     trackDemandSignal("social");
+    const subscriptions = req.query.following === "true" ? await getSocialSubscriptions(getAuthenticatedUserId(res)) : null;
     const result = await listSocialSignals({
+      accountIds: subscriptions?.accounts.filter(account => account.subscribed).map(account => account.account_id),
+      hours: typeof req.query.hours === "string" ? Number(req.query.hours) : undefined,
       eventId: typeof req.query.eventId === "string" ? req.query.eventId : undefined,
       platform: typeof req.query.platform === "string" ? req.query.platform : undefined,
       country: typeof req.query.country === "string" ? req.query.country : undefined,

@@ -155,7 +155,7 @@ test("Reddit attribution assigns responsibility to the poster, never the communi
 
 test("API presentation uses a stable attribution contract and never treats an absent badge as verification", async () => {
   const { presentSocialSignal, SOCIAL_SIGNAL_WARNING } = await connector;
-  const presented = presentSocialSignal({
+  const row: Parameters<typeof presentSocialSignal>[0] = {
     id: 7,
     platform: "youtube",
     content_type: "social_post",
@@ -183,12 +183,21 @@ test("API presentation uses a stable attribution contract and never treats an ab
     media: [],
     topics: [],
     payload: { acquisition_method: "official_api" },
-  });
+  };
+  const presented = presentSocialSignal(row);
   assert.equal(presented.is_fact, false);
   assert.equal(presented.posted_by.platform_verified, false);
   assert.equal(presented.credibility.platform_verified_account, false);
   assert.equal(presented.responsible_party.attribution_basis, "platform_account");
   assert.equal(presented.warning, SOCIAL_SIGNAL_WARNING);
+  const publisher = (await import("./social-publishers")).BLUESKY_PUBLISHERS[0];
+  const photo = "https://cdn.bsky.app/img/feed_thumbnail/photo@jpeg";
+  const bluesky = presentSocialSignal({ ...row, platform: "bluesky", author_account_id: publisher.did,
+    media: [{ type: "image", url: photo, alt_text: "Port photo" }, { type: "image", url: "https://untrusted.example/photo" }] });
+  assert.equal(bluesky.signal_nature, "publisher_report");
+  assert.equal(bluesky.posted_by.account_id, publisher.did);
+  assert.equal(bluesky.responsible_party.name, publisher.name);
+  assert.deepEqual(bluesky.images, [{ preview_url: `/api/proxy-image?url=${encodeURIComponent(photo)}`, alt_text: "Port photo" }]);
 });
 
 test("provider status exposes configuration names but never secret values", async () => {

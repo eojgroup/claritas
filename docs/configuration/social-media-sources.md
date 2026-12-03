@@ -343,6 +343,13 @@ are excluded from these author feeds. General event discovery remains enabled.
 
 These accounts are labelled **publisher reporting**, with the publisher name and
 original Bluesky post link. Other accounts remain **unverified social claims**.
+The overview includes a Bluesky Following feed and an attributed preview above
+developments. Profile → Briefing & feeds (web: Briefing & preferences) lets each
+user select from these reviewed accounts. New profiles follow all reviewed
+publishers; saving no accounts produces an empty Following feed. Choices are
+stored per Claritas user and shared by web, iPhone and iPad. They filter the
+Following feed before pagination, without changing global event discovery or
+server collection. Apply migration V87 before deploying these clients.
 Publisher attribution never supplies independent corroboration or image location.
 Reading priority uses the existing news materiality assessment; timely posts on
 narrowly material topics can enter the notable tier without increasing severity

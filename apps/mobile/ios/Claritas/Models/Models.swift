@@ -236,9 +236,15 @@ enum StoredImagePath {
     static func isValid(_ path: String) -> Bool {
         guard path.hasPrefix("/"), !path.hasPrefix("//"),
               let parts = URLComponents(string: path), parts.scheme == nil, parts.host == nil,
-              parts.fragment == nil,
-              parts.path.range(of: "^/api/(earth-observation/assets/[A-Za-z0-9-]+|news-images/[A-Za-z0-9-]+/preview)$", options: .regularExpression) != nil else { return false }
+              parts.fragment == nil else { return false }
         let query = parts.queryItems ?? []
+        if parts.path == "/api/proxy-image" {
+            guard query.count == 1, query[0].name == "url",
+                  let target = query[0].value.flatMap({ URLComponents(string: $0) }) else { return false }
+            return target.scheme == "https" && target.host == "cdn.bsky.app"
+                && target.user == nil && target.password == nil && target.port == nil && target.fragment == nil
+        }
+        guard parts.path.range(of: "^/api/(earth-observation/assets/[A-Za-z0-9-]+|news-images/[A-Za-z0-9-]+/preview)$", options: .regularExpression) != nil else { return false }
         return query.isEmpty || (query.count == 1 && query[0].name == "v"
             && query[0].value?.range(of: "^[a-fA-F0-9]{8,64}$", options: .regularExpression) != nil)
     }
@@ -3991,6 +3997,7 @@ struct SocialCredibility: Codable {
 
 struct SocialSignal: Codable, Identifiable {
     var linked_events: [SourceInvestigationLink]? = nil
+    var images: [SocialPostImage]? = nil
     let id: Int
     let platform: SocialPlatform
     let content_type: String
@@ -4043,6 +4050,24 @@ struct SocialSignal: Codable, Identifiable {
             return $0.id > $1.id
         }
     }
+}
+
+struct SocialPostImage: Codable {
+    let preview_url: String
+    let alt_text: String?
+}
+
+struct SocialSubscriptionAccount: Codable, Identifiable {
+    var id: String { account_id }
+    let account_id: String
+    let display_name: String
+    let handle: String
+    let profile_url: String
+    var subscribed: Bool
+}
+
+struct SocialSubscriptions: Codable {
+    var accounts: [SocialSubscriptionAccount]
 }
 
 struct SocialProviderStatus: Codable, Identifiable {
