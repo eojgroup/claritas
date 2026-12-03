@@ -120,6 +120,12 @@ export default function SituationOverview({ variant = "all", compact = false, se
 
             <button type="button" className="situation-event-title" dir="auto" onClick={() => onSelect(item.event_id)} aria-label={displayHeadline(item, item.title)} aria-pressed={selectedId === item.event_id}><span className="situation-event-tags"><span className={`event-severity-${item.severity}`}>{item.severity}</span><span>{item.topic_label}</span>{archived && <span>Archived</span>}<time dateTime={item.occurred_at}>{timeLabel(item.occurred_at)}</time></span><span className="situation-event-headline"><span>{displayHeadline(item, item.title)}</span><ArrowUpRight size={15} /></span></button>
             <HeadlineTranslation value={item} />
+            {!!item.posting_accounts?.length && <div className="situation-posting-accounts">{item.posting_accounts.map(account => {
+              const label = `Posted by ${account.display_name}${account.handle ? ` · @${account.handle.replace(/^@/, "")}` : ""} · Bluesky`;
+              return /^https:\/\/bsky\.app\//.test(account.url)
+                ? <a key={account.account_id} href={account.url} target="_blank" rel="noreferrer">{label}</a>
+                : <span key={account.account_id}>{label}</span>;
+            })}</div>}
             {!item.signal_visual && !event?.signal_visual && description && description !== item.title && <p className="situation-event-summary" title={description}>{description.length > 180 ? `${description.slice(0, 177)}…` : description}</p>}
 <div className="situation-event-meta">            {(item.location_name || item.country_iso2) && <p className="situation-event-place"><MapPin size={13} /><CountryFlag country={item.country_iso2} />{item.location_name || item.country_iso2}</p>}
 
@@ -132,7 +138,7 @@ export default function SituationOverview({ variant = "all", compact = false, se
             </div>
             {(item.signal_visual ?? event?.signal_visual) && <DevelopmentVisual compact visual={(item.signal_visual ?? event?.signal_visual)!} />}
           </div>
-          {item.imagery && <button type="button" className="situation-event-image" onClick={() => onSelect(item.event_id)} aria-label={`Inspect imagery for ${item.title}`} title={`${item.imagery.attribution} · ${item.imagery.captured_at ? `Acquired ${timeLabel(item.imagery.captured_at)}` : `Report updated ${timeLabel(item.occurred_at)}`}`}><SatelliteImage compact sources={[item.imagery.preview_url]} alt={`Visual context for ${item.title}`} className="h-full w-full object-cover" /><span>{item.imagery.captured_at ? `Satellite · ${new Date(item.imagery.captured_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "Publisher photo"}<small>{item.imagery.attribution}</small></span></button>}
+          {item.imagery && <figure className="situation-development-image"><div className="situation-development-photo"><SatelliteImage compact sources={[item.imagery.preview_url]} alt={`Visual context for ${item.title}`} className="h-full w-full object-cover" /></div><figcaption>{item.imagery.captured_at ? `Satellite · ${timeLabel(item.imagery.captured_at)}` : `${item.imagery.source_kind === "social" ? "Post image" : "Publisher photo"} · Capture time unverified`}<span>{item.imagery.attribution}</span></figcaption></figure>}
         </li>;
       })}</ol>
       {!timeline.length && intervalMatches && <p className="situation-message">{data.snapshot?.status === "warming" ? "Preparing developments…" : priority === "high" ? "No high-priority developments in this selection. Choose All developments to broaden the view." : "No developments in this selection."}</p>}

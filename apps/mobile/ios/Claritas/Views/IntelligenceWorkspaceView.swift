@@ -2370,48 +2370,70 @@ struct IntelligenceOverviewPanel: View {
     }
 
     private func timelineRow(_ entry: IntelligenceOverview.TimelineEntry, overview: IntelligenceOverview) -> some View {
-        Button {
-            if let event = overview.events.first(where: { $0.id == entry.event_id }) { model.selectIntelligenceEvent(event) }
-            else { model.selectedIntelligenceEventID = entry.event_id }
-        } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 5) {
-                            Text(entry.severity.capitalized).fontWeight(.semibold)
-                            Text(entry.occurred_at.formatted(date: .abbreviated, time: .shortened)).monospacedDigit()
-                        }.font(.caption2).foregroundStyle(.secondary)
-                        Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
-                        Text([entry.topic_label, entry.location_name ?? entry.country_iso2.map(countryName)].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        if let disclosure = entry.headlineTranslationDisclosure { Text(disclosure).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
-                        HStack(spacing: 5) {
-                            if !entry.source_refs.isEmpty { Text("\(entry.source_refs.count) source\(entry.source_refs.count == 1 ? "" : "s")") }
-                            else if let visual = entry.signal_visual { Text(visual.kind == "transport" ? "Transport data" : "Weather reference") }
-                            if overview.events.first(where: { $0.id == entry.event_id })?.isArchived == true { Text("· Archived") }
-                            Spacer(minLength: 2)
-                            Image(systemName: "chevron.right")
-                        }.font(.caption2).foregroundStyle(ClaritasPalette.shellAccent(for: colorScheme))
-                    }
-                    if let image = entry.imagery {
-                        VStack(alignment: .leading, spacing: 3) {
-                            AuthenticatedEarthImage(path: image.preview_url, compact: true).frame(width: 96, height: 72).clipped().cornerRadius(7)
-                            Text(image.captured_at.map { "Satellite · \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Publisher photo")
-                                .font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
-                            Text(image.attribution).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
-                        }.frame(width: 96)
-                        .accessibilityLabel("\(image.attribution), \(image.captured_at.map { "captured " + $0.formatted() } ?? "report updated " + entry.occurred_at.formatted())")
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                if let event = overview.events.first(where: { $0.id == entry.event_id }) { model.selectIntelligenceEvent(event) }
+                else { model.selectedIntelligenceEventID = entry.event_id }
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 5) {
+                        Text(entry.severity.capitalized).fontWeight(.semibold)
+                        Text(entry.occurred_at.formatted(date: .abbreviated, time: .shortened)).monospacedDigit()
+                        if overview.events.first(where: { $0.id == entry.event_id })?.isArchived == true { Text("· Archived") }
+                    }.font(.caption2).foregroundStyle(.secondary)
+                    Text(entry.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                    Text([entry.topic_label, entry.location_name ?? entry.country_iso2.map(countryName)].compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    if let disclosure = entry.headlineTranslationDisclosure { Text(disclosure).font(.caption2).foregroundStyle(.secondary) }
+                    HStack(spacing: 5) {
+                        if !entry.source_refs.isEmpty { Text("\(entry.source_refs.count) source\(entry.source_refs.count == 1 ? "" : "s")") }
+                        else if let visual = entry.signal_visual { Text(visual.kind == "transport" ? "Transport data" : "Weather reference") }
+                        Spacer(minLength: 2)
+                        Image(systemName: "chevron.right")
+                    }.font(.caption2).foregroundStyle(ClaritasPalette.shellAccent(for: colorScheme))
                 }
-                if let visual = entry.signal_visual { DevelopmentSignalVisual(visual: visual, compact: true) }
-                Divider().padding(.top, 4)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open investigation: \(entry.title), \(entry.severity) reported severity")
+            if entry.signal_visual == nil, let event = overview.events.first(where: { $0.id == entry.event_id }),
+               !event.summary.isEmpty, event.summary != entry.title {
+                Text(event.summary).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(entry.posting_accounts ?? [], id: \.account_id) { account in
+                if let url = URL(string: account.url), url.scheme == "https", url.host == "bsky.app" {
+                    Link(destination: url) {
+                        Text("Posted by \(account.attributionLabel)").multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }.font(.caption).frame(minHeight: 44, alignment: .leading)
+                } else {
+                    Text("Posted by \(account.attributionLabel)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let image = entry.imagery {
+                VStack(alignment: .leading, spacing: 5) {
+                    // The image lives in a measured viewport. Its intrinsic bitmap
+                    // width must never widen the development or the phone panel.
+                    Color.clear.aspectRatio(16.0 / 9.0, contentMode: .fit)
+                        .overlay {
+                            GeometryReader { geometry in
+                                AuthenticatedEarthImage(path: image.preview_url, compact: true)
+                                    .frame(width: geometry.size.width, height: geometry.size.height).clipped()
+                            }
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityLabel("Image from \(image.attribution)")
+                    Text(image.captured_at.map { "Satellite · \($0.formatted(date: .abbreviated, time: .omitted)) · \(image.attribution)" }
+                         ?? "\(image.source_kind == "social" ? "Post image" : "Publisher photo") · \(image.attribution) · Capture time unverified")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let visual = entry.signal_visual { DevelopmentSignalVisual(visual: visual, compact: true) }
+            Divider().padding(.top, 4)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Open investigation: \(entry.title), \(entry.severity) reported severity")
+        .padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func refreshFailure(_ message: String) -> some View {

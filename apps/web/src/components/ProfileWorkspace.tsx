@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { SocialSubscriptionsPanel } from "./BlueskyFeed";
+import SocialSubscriptionsPanel from "./SocialSubscriptionsPanel";
 import { Apple, Check, ChevronRight, Link2, LogOut, ShieldCheck } from "lucide-react";
 import { beginAccountConnection, fetchAccountConnections, updateAccountConnection, type AccountConnections, type AuthProvider, type AuthUser } from "../lib/api";
 
-type Props = { user: AuthUser; providers: AuthProvider[]; onSignOut: () => void; signingOut: boolean; onRefresh: () => void; refreshing: boolean; onPolicies: () => void; children?: ReactNode };
+type Props = { user: AuthUser; providers: AuthProvider[]; onSignOut: () => void; signingOut: boolean; onRefresh: () => void; refreshing: boolean; onPolicies: () => void; onSubscriptionsSaved?: () => void; children?: ReactNode };
 const label = (id: string) => id === "apple" ? "Apple" : id === "google" ? "Google" : "Microsoft";
 const button = "inline-flex items-center justify-center gap-2 rounded-full border border-[var(--shell-border)] px-4 py-2 text-sm font-medium disabled:opacity-50";
 const card = "rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5 sm:p-6";
 
-export default function ProfileWorkspace({user, providers, onSignOut, signingOut, onRefresh, refreshing, onPolicies, children}: Props) {
+export default function ProfileWorkspace({user, providers, onSignOut, signingOut, onRefresh, refreshing, onPolicies, onSubscriptionsSaved, children}: Props) {
   const [connections,setConnections] = useState<AccountConnections | null>(null);
   const [error,setError] = useState<string | null>(new URLSearchParams(location.search).get("auth_error"));
   const [notice,setNotice] = useState<string | null>(null);
@@ -46,6 +46,6 @@ export default function ProfileWorkspace({user, providers, onSignOut, signingOut
       {connections?.reviews.map(review=><section key={review.id} className={`${card} border-[var(--shell-strong)]`} aria-label="Review sign-in connection"><h2 className="text-lg font-semibold">Connect {label(review.provider)}?</h2><p className="mt-2 break-all text-sm">{review.email || 'Verified provider account'}</p><p className="mt-3 text-sm text-[var(--shell-muted)]">{review.message}</p>{review.can_connect && <button type="button" className={`${button} mt-4 bg-[var(--shell-strong)] text-[var(--shell-on-strong)]`} disabled={!!busy} onClick={()=>void act(review.id,'confirm')}>{busy===review.id?'Connecting…':'Confirm connection'}</button>}</section>)}
       {removing && <section className={card} role="alert"><h2 className="font-semibold">Disconnect {label(removing.provider)}?</h2><p className="mt-2 text-sm text-[var(--shell-muted)]">You will use your remaining method to sign in. Other device sessions will be signed out.</p><div className="mt-4 flex gap-2"><button className={button} disabled={!!busy} onClick={()=>void act(removing.id,'disconnect')}>Confirm disconnect</button><button className={button} onClick={()=>setRemoving(null)}>Cancel</button></div></section>}
       <div className="grid gap-5 md:grid-cols-2"><section className={card}><h2 className="text-lg font-semibold">Access & subscription</h2><p className="mt-2 text-sm text-[var(--shell-muted)]">{user.billing?.has_access ? 'Your current access is available whichever connected method you use.' : 'Your account is ready. Subscription purchases are not available yet.'}</p><button className={`${button} mt-4`} disabled={refreshing} onClick={onRefresh}>{refreshing?'Checking…':'Refresh access'}</button></section><section className={card}><h2 className="text-lg font-semibold">Session & privacy</h2><p className="mt-2 text-sm text-[var(--shell-muted)]">To use a different Claritas account, sign out here first.</p><div className="mt-4 flex flex-wrap gap-2"><button className={button} disabled={signingOut} onClick={onSignOut}><LogOut className="h-4 w-4"/>{signingOut?'Signing out…':'Sign out / switch account'}</button><button className={button} onClick={onPolicies}>Privacy & policies</button></div></section></div>
-    </> : <><SocialSubscriptionsPanel key={user.id} />{children}</>}
+    </> : <><SocialSubscriptionsPanel key={user.id} onSaved={onSubscriptionsSaved} />{children}</>}
   </div>;
 }

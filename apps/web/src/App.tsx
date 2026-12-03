@@ -7476,7 +7476,7 @@ export default function ClaritasDashboard() {
               <AdminWorkspace dark={dark} />
             )}
             {activeView === "profile" && authUser && (
-              <ProfileWorkspace user={authUser} providers={authProviders} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} onRefresh={() => void handleRefreshAccess()} refreshing={isRefreshingAccess} onPolicies={() => setActiveView("legal")}>
+              <ProfileWorkspace user={authUser} providers={authProviders} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} onRefresh={() => void handleRefreshAccess()} refreshing={isRefreshingAccess} onPolicies={() => setActiveView("legal")} onSubscriptionsSaved={() => setOverviewEventRefresh(value => value + 1)}>
                     <section
                       id="profile-preferences"
                       className="space-y-4 scroll-mt-24"

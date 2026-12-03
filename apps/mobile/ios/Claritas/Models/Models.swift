@@ -4057,6 +4057,18 @@ struct SocialPostImage: Codable {
     let alt_text: String?
 }
 
+struct OverviewPostingAccount: Codable, Hashable {
+    let platform: String
+    let account_id: String
+    let display_name: String
+    let handle: String?
+    let url: String
+
+    var attributionLabel: String {
+        [display_name, handle.map { $0.hasPrefix("@") ? $0 : "@\($0)" }, "Bluesky"].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
 struct SocialSubscriptionAccount: Codable, Identifiable {
     var id: String { account_id }
     let account_id: String
@@ -4232,6 +4244,7 @@ struct IntelligenceOverview: Codable {
         let high_priority_count: Int
     }
     struct TimelineEntry: Codable, Identifiable {
+        var posting_accounts: [OverviewPostingAccount]? = nil
         struct Source: Codable {
             let label: String
             let url: String?

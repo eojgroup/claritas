@@ -1,5 +1,20 @@
 import { query } from "./db";
 import { BLUESKY_PUBLISHERS } from "./connectors/social-publishers";
+import type { IntelligenceOverview } from "./intelligence/overview";
+
+/** Personalize only the reading list, keeping the shared snapshot immutable.
+ * Mixed-source investigations and full-period map/chart coverage stay intact. */
+export function applyOverviewSubscriptions<T extends IntelligenceOverview>(overview: T, accountIds: string[]): T {
+  const selected = new Set(accountIds);
+  const byId = new Map(overview.events.map(event => [event.id, event]));
+  return { ...overview, timeline: overview.timeline.filter(entry => {
+    const domains = byId.get(entry.event_id)?.signal_domains ?? [];
+    if (!domains.length || domains.some(domain => domain !== "social" && domain !== "model_interpretation")) return true;
+    const reviewed = (entry.posting_accounts ?? []).filter(account =>
+      account.platform === "bluesky" && BLUESKY_PUBLISHERS.some(p => p.did === account.account_id));
+    return !reviewed.length || reviewed.some(account => selected.has(account.account_id));
+  }) };
+}
 
 export function parseSocialSubscriptions(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > BLUESKY_PUBLISHERS.length

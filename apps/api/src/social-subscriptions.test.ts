@@ -18,3 +18,26 @@ test("subscriptions accept reviewed identities and preserve an explicit empty se
     assert.throws(() => parseSocialSubscriptions(invalid), /reviewed Bluesky account IDs/);
   }
 });
+
+test("account choices filter integrated social-only developments without changing mixed evidence, shared caches or coverage", async () => {
+  const { applyOverviewSubscriptions } = await subscriptions;
+  const { assembleIntelligenceOverview, normalizeOverviewOptions } = await import("./intelligence/overview");
+  const overview = assembleIntelligenceOverview([], [], normalizeOverviewOptions(), new Date());
+  const reuters = BLUESKY_PUBLISHERS[0];
+  const account = { platform: "bluesky" as const, account_id: reuters.did, display_name: reuters.name, handle: reuters.handle, url: "https://bsky.app/profile/reuters.com/post/1" };
+  // The same reviewed author can publish a social-only investigation or be
+  // one contributor to an investigation with independent news evidence.
+  for (const [id, domains] of [["social-only", ["social"]], ["mixed", ["news", "social"]], ["legacy", ["social"]]] as const) {
+    overview.events.push({ id, signal_domains: [...domains] } as typeof overview.events[number]);
+    overview.timeline.push({ event_id: id, posting_accounts: id === "legacy" ? [] : [account] } as typeof overview.timeline[number]);
+  }
+  const snapshot = JSON.stringify(overview);
+  const none = applyOverviewSubscriptions(overview, []);
+  assert.deepEqual(none.timeline.map(entry => entry.event_id), ["mixed", "legacy"]);
+  assert.deepEqual(applyOverviewSubscriptions(overview, [reuters.did]).timeline.map(entry => entry.event_id), ["social-only", "mixed", "legacy"]);
+  assert.equal(none.summary, overview.summary);
+  assert.equal(none.events, overview.events);
+  assert.equal(none.map_events, overview.map_events);
+  assert.equal(none.buckets, overview.buckets);
+  assert.equal(JSON.stringify(overview), snapshot, "one user's choices cannot mutate another user's shared overview");
+});

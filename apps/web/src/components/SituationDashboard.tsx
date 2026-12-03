@@ -9,7 +9,6 @@ import WorldMapBubbles from "./WorldMapBubbles";
 import { eventCoordinateContext, presentEvent } from "./eventPresentation";
 import OverviewCountryProfile from "./OverviewCountryProfile";
 import CountryFlag from "./CountryFlag";
-import BlueskyFeed from "./BlueskyFeed";
 import ModalSurface from "./ModalSurface";
 import { mapEventKind, MAP_EVENT_KINDS } from "./mapEventPresentation";
 
@@ -36,7 +35,7 @@ export default function SituationDashboard(props: Props) {
   const [selectedEvent, setSelectedEvent] = useState<IntelligenceEvent | null>(null);
   const [profileCountry, setProfileCountry] = useState<string | null>(null);
   const [countryContextOpen, setCountryContextOpen] = useState(false);
-  const [scopeView, setScopeView] = useState<"developments" | "bluesky" | "transport">("developments");
+  const [scopeView, setScopeView] = useState<"developments" | "transport">("developments");
   const [transportMap,setTransportMap] = useState<TransportMapState|null>(null);
   const [transportSelection,setTransportSelection] = useState<TransportPositionSelection>({mode:"all",corridor:"",port:"",window:null});
   const [mappedVehicle,setMappedVehicle] = useState<TransportEntity|null>(null);
@@ -197,11 +196,10 @@ export default function SituationDashboard(props: Props) {
       <div ref={contextScroll} id="world-map-context" className="situation-context-scroll" inert={panelStop === "peek"}>
         {!selectedId && <>
           <nav className="scope-view-switch" aria-label="Explore selected scope">
-            {([['developments', 'Developments'], ['bluesky', 'Bluesky'], ['transport', 'Transport']] as const).map(([key, label]) => <button type="button" key={key} aria-pressed={scopeView === key} onClick={() => { setScopeView(key); revealContext(); }}>{label}</button>)}
+            {([['developments', 'Developments'], ['transport', 'Transport']] as const).map(([key, label]) => <button type="button" key={key} aria-pressed={scopeView === key} onClick={() => { setScopeView(key); revealContext(); }}>{label}</button>)}
           </nav>
         </>}
         {!selectedId && isTransport && <Suspense fallback={<p role="status">Loading transport visuals…</p>}><TransportScopeContext country={country} selection={transportSelection} onSelectionChange={setTransportSelection} onMapChange={setTransportMap} onSelectVehicle={setMappedVehicle} selectedVehicle={mappedVehicle} events={relatedEvents} relatedEventIds={relatedEventIds} onSelectCountry={iso=>{selectCountry(iso);setScopeView("transport");}} onOpenEvent={selectEvent}/></Suspense>}
-        {!selectedId && scopeView === "bluesky" && <BlueskyFeed country={country} hours={props.hours} query={props.searchQuery} />}
         {(selectedId || scopeView === "developments") && <>
         {!selectedId && !profileCountry && overviewControls}
         {selectedId ? <><section id="overview-event-context" tabIndex={-1} className="situation-detail" aria-label="Selected development">
@@ -218,7 +216,6 @@ export default function SituationDashboard(props: Props) {
             <button type="button" className="scope-context-related-event" aria-expanded={countryContextOpen} aria-controls="selected-country-reference" onClick={() => setCountryContextOpen(!countryContextOpen)}>Weather, markets & country profile {countryContextOpen ? "−" : "+"}</button>
             {countryContextOpen && <div id="selected-country-reference"><OverviewCountryProfile country={profileCountry} overview={overview} onClose={() => setCountryContextOpen(false)} /></div>}
           </>}
-          <BlueskyFeed country={country} hours={props.hours} query={props.searchQuery} compact onOpen={() => { setScopeView("bluesky"); revealContext(); }} />
           <SituationOverview variant="history" {...props} onBucketChange={props.onBucketChange ? changeScope(props.onBucketChange) : undefined} selectedId={selectedId} />
           {profileCountry && <SituationOverview variant="developments" {...props} onSelect={selectEvent} selectedId={selectedId} />}
           <section className="situation-briefing" aria-label="Daily briefing">

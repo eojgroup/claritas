@@ -2546,6 +2546,7 @@ export async function fetchIntelligenceEvents(params?: {
 
 export type OverviewTopic = "security" | "disasters" | "weather" | "transport" | "markets" | "agriculture" | "developments";
 export type OverviewDirection = "rising" | "falling" | "steady" | "new" | "quiet" | "unavailable";
+export type OverviewPostingAccount = { platform: "bluesky"; account_id: string; display_name: string; handle: string | null; url: string };
 export type IntelligenceOverview = {
   country_links?: Array<{ country_iso2: string; event_count: number; high_priority_count: number }>;
   countries?: Array<{ country_iso2: string; event_count: number; high_priority_count: number; attention_score?: number; previous_event_count?: number; peak_priority_score?: number }>;
@@ -2565,6 +2566,7 @@ export type IntelligenceOverview = {
     event_id: string; occurred_at: string; title: string; topic: OverviewTopic; topic_label: string;
     location_name: string | null; country_iso2: string | null; severity: IntelligenceSeverity;
     priority_score: number; priority_reasons: string[];
+    posting_accounts?: OverviewPostingAccount[];
     source_refs: Array<HeadlineTranslationPresentation & { label: string; url: string | null; domain: string }>;
     signal_visual?: OverviewSignalVisual | null;
     imagery: { preview_url: string; captured_at: string | null; attribution: string; source_kind?: string } | null;

@@ -27,19 +27,33 @@ const overview: IntelligenceOverview = {
 };
 const props = { overview, loading: false, error: null, hours: 24 as const, topic: null, priority: "all" as const, onBucketChange: vi.fn(), onHoursChange: vi.fn(), onTopicChange: vi.fn(), onCountryChange: vi.fn(), onSelect: vi.fn(), onOpenImagery: vi.fn(), onRefresh: vi.fn() };
 
-it("explains changes as investigation updates and opens exact evidence and imagery", () => {
+it("explains changes as investigation updates and displays imagery before opening evidence", () => {
   render(<SituationOverview {...props} />);
   expect(screen.getByText(/8 developments updated/)).toBeTruthy();
   expect(screen.getByText(/2 more than the previous 24 hours/)).toBeTruthy();
   expect(screen.getByText(/3 high-priority · 4 places/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Port development 0" }));
   expect(props.onSelect).toHaveBeenCalledWith("event-0");
-  fireEvent.click(screen.getByRole("button", { name: "Inspect imagery for Port development 0" }));
-  expect(props.onSelect).toHaveBeenCalledWith("event-0");
+  expect(screen.getByRole("img", { name: "Visual context for Port development 0" }).getAttribute("src")).toBe("/api/earth-observation/assets/image");
+  expect(screen.queryByRole("button", { name: "Inspect imagery for Port development 0" })).toBeNull();
+  expect(screen.getByText("Copernicus Sentinel data")).toBeTruthy();
   fireEvent.click(screen.getAllByText("1 source")[0]);
   expect(screen.getAllByRole("link", { name: "Port authority" })[0].getAttribute("href")).toBe("https://example.test/report");
   fireEvent.click(screen.getByText("Coverage and how to read this"));
   expect(screen.getByText(overview.coverage.priority_notice)).toBeTruthy();
+});
+
+it("shows Bluesky account attribution and a post image within the existing development", () => {
+  const integrated = structuredClone(overview);
+  integrated.timeline[0].posting_accounts = [{ platform: "bluesky", account_id: "did:plc:reuters", display_name: "Reuters", handle: "reuters.com", url: "https://bsky.app/profile/reuters.com/post/1" }];
+  integrated.timeline[0].imagery = { preview_url: "/api/proxy-image?url=https%3A%2F%2Fcdn.bsky.app%2Fphoto", captured_at: null, attribution: "Reuters · Bluesky", source_kind: "social" };
+  render(<SituationOverview {...props} overview={integrated} />);
+  const attribution = screen.getByRole("link", { name: "Posted by Reuters · @reuters.com · Bluesky" });
+  const image = screen.getByRole("img", { name: "Visual context for Port development 0" });
+  expect(attribution.closest("li")).toBe(image.closest("li"));
+  expect(screen.getByText("Post image · Capture time unverified")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Port development 1" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Bluesky posts" })).toBeNull();
 });
 it("requests the selected interval while retaining full chart context, and clears it", () => {
   const view = render(<SituationOverview {...props} />);

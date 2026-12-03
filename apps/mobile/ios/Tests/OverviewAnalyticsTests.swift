@@ -3,6 +3,19 @@ import XCTest
 @testable import ClaritasAppleModels
 
 final class OverviewAnalyticsTests: XCTestCase {
+    func testDevelopmentKeepsPostingAccountAndInlinePhotoTogether() throws {
+        var raw = payload()
+        var entries = try XCTUnwrap(raw["timeline"] as? [[String: Any]])
+        entries[0]["posting_accounts"] = [["platform": "bluesky", "account_id": "did:plc:reuters", "display_name": "Reuters", "handle": "reuters.com", "url": "https://bsky.app/profile/reuters.com/post/1"]]
+        entries[0]["imagery"] = ["preview_url": "/api/proxy-image?url=https%3A%2F%2Fcdn.bsky.app%2Fphoto", "captured_at": NSNull(), "attribution": "Reuters · Bluesky", "source_kind": "social"]
+        raw["timeline"] = entries
+        let entry = try XCTUnwrap(decode(raw).timeline.first)
+        XCTAssertEqual(entry.posting_accounts?.first?.attributionLabel, "Reuters · @reuters.com · Bluesky")
+        XCTAssertEqual(entry.imagery?.source_kind, "social")
+        XCTAssertTrue(StoredImagePath.isValid(try XCTUnwrap(entry.imagery?.preview_url)))
+        XCTAssertNil(entry.imagery?.captured_at)
+        XCTAssertNil(try decode(payload()).timeline.first?.posting_accounts, "older snapshots remain decodable")
+    }
     func testCountryAttentionAndPlainMapKinds() throws {
         var raw = payload()
         raw["countries"] = [["country_iso2": "JP", "event_count": 30, "high_priority_count": 18,

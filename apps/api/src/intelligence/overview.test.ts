@@ -23,6 +23,7 @@ test("overview event and timeline keep archive status, exact dates and safe sour
     source_refs: [{ label: "Publisher", url: "https://example.org/story", domain: "news" },
       { label: "Invalid", url: "javascript:alert(1)", domain: "news" }],
     imagery: { preview_url: "/api/earth-observation/assets/retained", captured_at: "2026-11-01T12:00:00Z", attribution: "Satellite provider" },
+    posting_accounts: [{ platform: "bluesky", account_id: "did:plc:publisher", display_name: "Publisher", handle: "publisher.example", url: "https://bsky.app/profile/publisher.example/post/1" }],
   };
   const result = assembleIntelligenceOverview([sample], [row], normalizeOverviewOptions(), now);
   assert.equal(result.events[0].status, "resolved");
@@ -32,5 +33,7 @@ test("overview event and timeline keep archive status, exact dates and safe sour
   assert.deepEqual(result.timeline[0].source_refs, [{ label: "Publisher", url: "https://example.org/story", domain: "news" }]);
   assert.equal("source_refs" in result.events[0], false);
   assert.equal(result.timeline[0].priority_score, Math.round(result.events[0].priority_score * 100));
+  assert.deepEqual(result.timeline[0].posting_accounts, row.posting_accounts);
+  assert.deepEqual(result.events[0].posting_accounts, row.posting_accounts);
   assert.deepEqual(assembleIntelligenceOverview([sample], [], normalizeOverviewOptions(), now).events, []);
 });

@@ -70,6 +70,18 @@ const signalVisualSql = (alias: string) => `(SELECT jsonb_strip_nulls(jsonb_buil
   ORDER BY visual.observed_at DESC,visual.id LIMIT 1)`;
 export type OverviewSourceRef = Partial<HeadlineTranslationPresentation> & { label: string; url: string; domain: string; item_id?: string | null };
 export type OverviewImageryRef = { preview_url: string; captured_at: string | null; attribution: string; source_kind?: string };
+export type OverviewPostingAccount = {
+  platform: "bluesky"; account_id: string; display_name: string; handle: string | null; url: string;
+};
+const postingAccountsSql = (alias: string) => `(SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'platform',account.platform,'account_id',account.author_account_id,
+    'display_name',COALESCE(NULLIF(account.author_display_name,''),account.responsible_party_name),
+    'handle',account.author_handle,'url',account.url) ORDER BY account.posted_at DESC),'[]'::jsonb)
+  FROM (SELECT DISTINCT ON (post.author_account_id) post.platform,post.author_account_id,post.author_display_name,
+      post.responsible_party_name,post.author_handle,post.url,post.posted_at
+    FROM intelligence_event_evidence evidence JOIN social_signal post ON post.id=${sourceRecordBigintSql("evidence", "social_signal")}
+    WHERE evidence.event_id=${alias}.id AND evidence.domain='social' AND post.platform='bluesky' AND post.expires_at>now()
+    ORDER BY post.author_account_id,post.posted_at DESC,post.id DESC LIMIT 3) account)`;
 export type HydratedOverviewRow = Partial<HeadlineTranslationPresentation> & {
   id: string; event_type: string; title: string; summary: string; status: string; severity: string; confidence: number;
   start_time: string | Date; last_activity_time: string | Date; expires_at: string | Date;
@@ -80,11 +92,12 @@ export type HydratedOverviewRow = Partial<HeadlineTranslationPresentation> & {
   earth_observation_available: boolean; origin_domain: string;
   news_category?: string;
   signal_visual?: OverviewSignalVisual | null;
+  posting_accounts?: OverviewPostingAccount[];
   source_refs: OverviewSourceRef[]; imagery: OverviewImageryRef | null;
 };
 
 export function buildOverviewEventQuery(ids: string[]) {
-  return { sql: `SELECT ${signalVisualSql("event")} AS signal_visual,event.id,event.event_type,event.title,left(event.summary,500) AS summary,event.status,event.severity,event.confidence,
+  return { sql: `SELECT ${signalVisualSql("event")} AS signal_visual,${postingAccountsSql("event")} AS posting_accounts,event.id,event.event_type,event.title,left(event.summary,500) AS summary,event.status,event.severity,event.confidence,
       event.start_time,event.last_activity_time,event.primary_location_id,event.primary_country_iso2,
       event.source_diversity,event.domain_count,event.relevance_score,event.urgency_score,event.materiality_score,
       ${intelligenceEventExpiresAtSql("event")} AS expires_at,
@@ -188,6 +201,7 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
         AND coverage.evidence_count>0) AS displayable,
       coverage.evidence_count,coverage.signal_domains,coverage.source_refs,COALESCE(coverage.news_category,event.metadata->>'publisher_news_category') AS news_category,
       ${signalVisualSql("projection")} AS signal_visual,
+      ${postingAccountsSql("projection")} AS posting_accounts,
       GREATEST(${publisherReportingPrioritySql("event")},COALESCE((SELECT max(assessment.score)/100.0 FROM intelligence_event_evidence report
         JOIN news_item_assessment assessment ON assessment.item_id=${sourceRecordBigintSql("report", "item")}
         WHERE report.event_id=projection.id AND report.domain='news'),0)) AS news_priority,
@@ -251,6 +265,7 @@ export function assembleIntelligenceOverview(rawRows: OverviewSample[], eventRow
       location_name: event.location_name, country_iso2: event.primary_country_iso2, severity: event.severity,
       priority_score: Math.round(event.priority_score * 100), priority_reasons: event.priority_reasons,
       signal_visual: row.signal_visual ?? null,
+      posting_accounts: row.posting_accounts ?? [],
       source_refs: safeSourceRefs(row.source_refs), imagery: row.imagery ? { ...row.imagery, captured_at: row.imagery.captured_at ? iso(row.imagery.captured_at) : null } : null };
   });
   const map_events: Omit<HydratedOverviewRow, "source_refs">[] = events.filter((event) => event.latitude != null && event.longitude != null && event.location_type !== 'country');

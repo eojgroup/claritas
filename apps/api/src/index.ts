@@ -1,5 +1,5 @@
 import { transportPositionFilters } from "./connectors/transport-position-filters";
-import { getSocialSubscriptions, saveSocialSubscriptions } from "./social-subscriptions";
+import { applyOverviewSubscriptions, getSocialSubscriptions, saveSocialSubscriptions } from "./social-subscriptions";
 import { getTransportOutlook } from "./connectors/transport-outlook";
 import { startNewsImageWorker } from "./image-analysis/news-image-worker";
 import { listNewsImages, getNewsImagePreview } from "./image-analysis/news-image-store";
@@ -2022,9 +2022,11 @@ app.get("/api/intelligence/overview", requireAuthenticated, async (req, res) => 
     return res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
   }
   try {
-    const result = await getIntelligenceOverview(options);
-    res.setHeader("Cache-Control", "private, max-age=30");
-    return res.json(result);
+    const [result, subscriptions] = await Promise.all([
+      getIntelligenceOverview(options), getSocialSubscriptions(getAuthenticatedUserId(res)),
+    ]);
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(applyOverviewSubscriptions(result, subscriptions.accounts.filter(account => account.subscribed).map(account => account.account_id)));
   } catch (error) {
     console.error(JSON.stringify({ event: "overview_read_failed", message: describeGenerationError(error), pool: getDatabasePoolStats() }));
     res.setHeader("Retry-After", "5");

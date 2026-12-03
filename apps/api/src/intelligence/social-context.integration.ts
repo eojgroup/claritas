@@ -84,6 +84,9 @@ test("official publisher acquisition opens attributed reporting rather than an u
     assert.ok(row?.displayable);
     assert.equal(row.news_category,'economy');
     assert.ok(Number(row.news_priority)>=.35,'important publisher posts can enter High priority');
+    assert.equal(row.posting_accounts[0].account_id,BLUESKY_PUBLISHERS[0].did);
+    assert.equal(row.posting_accounts[0].display_name,'Reuters');
+    assert.equal(row.posting_accounts[0].url,'https://bsky.app/profile/reuters.com/post/fixture');
     const {saveOverviewProjectionBatch,refreshRetainedOverviewImages}=await import("./overview-snapshot");
     await query(`UPDATE social_signal SET media=$2::jsonb WHERE id=$1`,[signalId,JSON.stringify([{type:"image",url:"https://cdn.bsky.app/img/fullsize/central-bank"}])]);
     await saveOverviewProjectionBatch([row],generation);

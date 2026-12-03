@@ -26,7 +26,6 @@ it("holds new users at the paywall without paid feed requests and unlocks after 
     else if (url.pathname === "/api/auth/providers") data = { providers: [{ id: "apple", enabled: true }] };
     else if (url.pathname === "/api/intelligence/overview" && activated) data = overviewFixture("all", null);
     else if (url.pathname === "/api/briefings/daily/latest" && activated) data = { briefing: null };
-    else if (url.pathname === "/api/social/signals" && activated) data = { items: [], count: 0, page: { limit: 3, offset: 0, total: 0 } };
     else throw new Error(`Unexpected request before activation: ${url.pathname}`);
     return new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } });
   }));
@@ -39,7 +38,7 @@ it("holds new users at the paywall without paid feed requests and unlocks after 
   expect(requests).toContain("/api/intelligence/overview");
 });
 
-it("loads the overview, briefing and Bluesky preview without an optional-feed request burst and shares map/list filters and selection", async () => {
+it("loads the overview and briefing without an optional-feed request burst and shares map/list filters and selection", async () => {
   const requests: string[] = [];
   let pending = 0; let peak = 0;
   vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
@@ -47,7 +46,7 @@ it("loads the overview, briefing and Bluesky preview without an optional-feed re
     pending++; peak = Math.max(peak, pending);
     // Simulate occupied connections: optional domains would stay pending and
     // consume the same five available slots as the initial production pool.
-    if (!url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/intelligence/") && !url.pathname.startsWith("/api/briefings/") && url.pathname !== "/api/social/signals") return new Promise<Response>(() => {});
+    if (!url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/intelligence/") && !url.pathname.startsWith("/api/briefings/")) return new Promise<Response>(() => {});
     await new Promise((resolve) => setTimeout(resolve, url.pathname.includes("overview") ? 30 : 10));
     let data: unknown = {};
     if (url.pathname === "/api/auth/me") data = { user: { id: 1, email: "reader@example.test", display_name: "Reader", avatar_url: null, roles: [], billing: { has_access: true } } };
@@ -62,7 +61,6 @@ it("loads the overview, briefing and Bluesky preview without an optional-feed re
       data = overview;
     }
     else if (url.pathname === "/api/briefings/daily/latest") data = { briefing: null };
-    else if (url.pathname === "/api/social/signals") data = { items: [], count: 0, page: { limit: 3, offset: 0, total: 0 } };
     else if (url.pathname === `/api/intelligence/events/${event.id}`) data = { event, evidence: [], locations: [], earth_observations: [], related_events: [], epistemic_notice: "Evidence limits." };
     else throw new Error(`Unexpected request ${url}`);
     pending--;
@@ -70,7 +68,7 @@ it("loads the overview, briefing and Bluesky preview without an optional-feed re
   }));
   render(<App />);
   expect(await screen.findByRole("button", { name: event.title })).toBeTruthy();
-  expect(requests.sort()).toEqual(["/api/auth/me", "/api/auth/providers", "/api/briefings/daily/latest", "/api/intelligence/overview?hours=24&priority=all", "/api/social/signals?limit=3&offset=0&following=true&hours=24&platform=bluesky"].sort());
+  expect(requests.sort()).toEqual(["/api/auth/me", "/api/auth/providers", "/api/briefings/daily/latest", "/api/intelligence/overview?hours=24&priority=all"].sort());
   expect(peak).toBeLessThanOrEqual(3);
   expect(screen.getByTestId("overview-map").getAttribute("data-point-count")).toBe("3");
   expect(screen.getByTestId("overview-map").getAttribute("data-country-total")).toBe("72");

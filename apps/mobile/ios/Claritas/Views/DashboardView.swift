@@ -5372,7 +5372,7 @@ struct WorldMapWorkspace: View {
                     .padding(.bottom, wide ? 0 : stops[panelStop == 0 ? 0 : 1] + 8)
 
                 contextPanel(wide: wide)
-                    .frame(width: wide ? sideWidth : nil, height: wide ? (panelStop == 0 ? 88 : geometry.size.height - 24) : panelHeight)
+                    .frame(width: wide ? sideWidth : geometry.size.width, height: wide ? (panelStop == 0 ? 88 : geometry.size.height - 24) : panelHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 24))
                     .background(ClaritasPalette.shellBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: 24))
                     .overlay(RoundedRectangle(cornerRadius: 24).stroke(ClaritasPalette.shellBorderStrong(for: colorScheme), lineWidth: 1))
@@ -5392,6 +5392,7 @@ struct WorldMapWorkspace: View {
                         }
                     }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: wide ? .topLeading : .bottom)
             .clipped()
         }
         .task(id: "\(model.overviewScope.requestKey)|\(scenePhase == .active)") {
@@ -5492,7 +5493,8 @@ struct WorldMapWorkspace: View {
             if !showsBriefing && model.selectedIntelligenceEventID == nil {
                 HStack(spacing:8) {
                     Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search topics, events or places",text:$topicSearch).submitLabel(.search)
+                    TextField("Search topics, events or places",text:$topicSearch)
+                        .frame(minWidth: 0, maxWidth: .infinity).submitLabel(.search)
                         .onSubmit { applyTopicSearch() }
                     if !topicSearch.isEmpty || !model.overviewQuery.isEmpty {
                         Button { topicSearch = ""; model.overviewQuery = "" } label: { Image(systemName:"xmark.circle.fill").frame(width:36,height:40) }.accessibilityLabel("Clear topic search")
@@ -5501,7 +5503,6 @@ struct WorldMapWorkspace: View {
                 }.padding(.horizontal,14).padding(.vertical,6)
                 Picker("Explore the selected scope", selection: $exploration) {
                     Text("Developments").tag("developments")
-                    Text("Bluesky").tag("bluesky")
                     Text("Transport").tag("transport")
                 }
                 .pickerStyle(.segmented).padding(.horizontal, 14).padding(.vertical, 10)
@@ -5516,8 +5517,6 @@ struct WorldMapWorkspace: View {
                 })
             } else if exploration == "transport" {
                 ScopeTransportExplorer(country:model.selectedCountry,selection:$transportSelection,onMapChange:{transportMap = $0},onSelectVehicle:{mappedTransportEntity = $0},onSelectCountry:selectTransportCountry)
-            } else if exploration == "bluesky" {
-                ScrollView { BlueskyOverviewFeed().padding(14) }
             } else {
                 ScrollViewReader { reader in
                     ScrollView {
@@ -5529,7 +5528,6 @@ struct WorldMapWorkspace: View {
                                 }
                             }
                             SignalMapInteractionKey()
-                            BlueskyOverviewFeed(compact: true, onOpen: { exploration = "bluesky"; revealContext() })
                             IntelligenceOverviewPanel(automaticallyRefresh: false, embedded: true)
                             BriefingOverviewCard(briefing: model.dailyBriefing, onOpen: openBriefing)
                         }.padding(14)
