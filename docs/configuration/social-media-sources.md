@@ -374,3 +374,22 @@ Useful next additions are the Associated Press (`apnews.com`) for broad reportin
 and the European Central Bank (`ecb.europa.eu`) for primary monetary-policy
 announcements. Their domain handles and platform verification were checked on
 2026-12-01; adding them still requires reviewing and pinning their immutable DIDs.
+
+### Overview attribution and map image selection
+
+Development headlines use the original reporting text without generated social
+or publisher prefixes. Each development exposes its publisher/data provider in
+a visible source line, including Bluesky and the account for social posts.
+Provenance and trust classifications remain in the evidence record.
+
+The overview worker saves up to 200 retained satellite previews captured within
+seven days, independently of event activity windows. These are rendered scenes,
+not model interpretations; capture dates are displayed. Expired assets and
+future captures are excluded. Existing collection and overview refresh schedules
+remain responsible for caching; opening the map does not trigger acquisition.
+
+The map pool balances countries by priority, and global labels lead with the
+highest-priority available development per continent. Satellite previews get
+first choice of image space, followed by news and social photos. Screen-space
+collisions group dense locations; panning and zooming reveal more images and
+labels. No representative is invented for a continent without located reporting.

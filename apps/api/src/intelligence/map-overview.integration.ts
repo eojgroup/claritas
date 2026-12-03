@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test, { after } from "node:test";
+import { pool } from "../db";
+import { weeklySatelliteQuery } from "./map-overview";
+after(() => pool.end());
+
+test("weekly map captures include unlinked retained scenes and exclude stale, future and expired images", async () => {
+  const client = await pool.connect();
+  await client.query("BEGIN");
+  const now = new Date();
+  const observations: string[] = [];
+  try {
+    for (const [age, expiry] of [[6, 1], [8, 1], [-1, 1], [2, -1]]) {
+      const scene = randomUUID(), observation = randomUUID(); observations.push(observation);
+      const captured = new Date(now.getTime() - age * 86400_000);
+      await client.query(`INSERT INTO earth_scene(id,provider,mission,collection,provider_scene_id,capture_start,geometry,bbox,source_url,license,attribution,raw_metadata)
+        VALUES($1::uuid,'fixture','Sentinel-2','fixture',$1::text,$2,ST_MakeEnvelope(12,50,14,52,4326),ARRAY[12,50,14,52],'https://example.test/scene','Public','ESA','{}')`, [scene, captured]);
+      await client.query(`INSERT INTO earth_observation(id,scene_id,product_type,status,captured_at,attribution,license)
+        VALUES($1,$2,'true_color','available',$3,'ESA','Public')`, [observation, scene, captured]);
+      await client.query(`INSERT INTO earth_observation_asset(observation_id,asset_type,mime_type,width,height,gcs_object,content_hash,size_bytes,expires_at)
+        VALUES($1::uuid,'preview','image/png',100,100,$1::text,$1::text,100,$2)`, [observation, new Date(now.getTime() + expiry * 86400_000)]);
+    }
+    const statement = weeklySatelliteQuery(now);
+    const rows = (await client.query(statement.sql, statement.params)).rows.filter(row => observations.includes(row.id));
+    assert.deepEqual(rows.map(row => row.id), [observations[0]]);
+    assert.equal(rows[0].event_id, null, "capture visibility does not require an active event");
+    assert.ok(rows[0].latitude >= 50 && rows[0].latitude <= 52);
+    assert.ok(rows[0].longitude >= 12 && rows[0].longitude <= 14);
+    assert.match(rows[0].preview_url, /^\/api\/earth-observation\/assets\//);
+  } finally { await client.query("ROLLBACK"); client.release(); }
+});

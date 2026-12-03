@@ -10,7 +10,7 @@ import { eventCoordinateContext, presentEvent } from "./eventPresentation";
 import OverviewCountryProfile from "./OverviewCountryProfile";
 import CountryFlag from "./CountryFlag";
 import ModalSurface from "./ModalSurface";
-import { mapEventKind, MAP_EVENT_KINDS } from "./mapEventPresentation";
+import { mapEventKind } from "./mapEventPresentation";
 
 
 const IntelligenceWorkspace = lazy(() => import("./IntelligenceWorkspace"));
@@ -89,12 +89,20 @@ export default function SituationDashboard(props: Props) {
   }, [scopeMatches, overview]);
   const points = useMemo(() => (selectedEvent?.id === selectedId && !events.some((event) => event.id === selectedId) ? [...events, selectedEvent] : events).filter((event) => eventCoordinateContext(event)).map((event) => ({
     id: event.id, latitude: Number(event.latitude), longitude: Number(event.longitude),
+    mapRegion: event.map_region, priority: event.priority_score ?? event.relevance_score,
     title: presentEvent(event).headline, subtitle: [event.location_name || event.primary_country_iso2, new Date(event.last_activity_time).toLocaleString()].filter(Boolean).join(" · "),
     imageUrl: event.imagery?.preview_url, imageCapturedAt:event.imagery?.captured_at, imageAttribution:event.imagery?.attribution, locationLabel:event.location_name||event.primary_country_iso2||undefined,
     kind: mapEventKind(event.event_type),
-    label: `${MAP_EVENT_KINDS[mapEventKind(event.event_type)].label}${event.location_name ? ` · ${event.location_name}` : ""}`,
+    label: presentEvent(event).headline,
     severity: event.severity, selected: event.id === selectedId, hasImagery: event.earth_observation_available || Boolean(event.imagery),
   })), [events, selectedId, selectedEvent]);
+  const satellitePoints = (overview?.satellite_captures ?? []).map(capture => ({
+    id: `capture:${capture.id}`, latitude: capture.latitude, longitude: capture.longitude,
+    title: `Satellite capture · ${capture.location_name}`, label: `Satellite · ${new Date(capture.captured_at).toLocaleDateString()} · ${capture.location_name}`,
+    subtitle: `Captured ${new Date(capture.captured_at).toLocaleString()} · ${capture.attribution}`,
+    imageUrl: capture.preview_url, imageCapturedAt: capture.captured_at, imageAttribution: capture.attribution,
+    mapRegion: capture.map_region, satellite: true, hasImagery: true, locationLabel: capture.location_name,
+  }));
   const countries = useMemo(() => {
     if (scopeMatches && overview?.countries) return overview.countries.map((item) => ({ country: item.country_iso2,
       count: mapMetric === "attention" ? item.attention_score ?? 0 : mapMetric === "priority" ? item.high_priority_count : item.event_count,
@@ -131,7 +139,7 @@ export default function SituationDashboard(props: Props) {
   },[mappedVehicle,currentTransport?.ports,transportSelection.port]);
   const map = <WorldMapBubbles variant="default" data={mapCountries} transportLayer={isTransport}
     points={isTransport ? [...displayedVehicles.map(vehicle=>({vehicleMode:vehicle.mode,vehicleHeading:vehicle.heading,id:`vehicle:${vehicle.id}`,latitude:vehicle.latitude!,longitude:vehicle.longitude!,title:vehicle.display_name||vehicle.flight_number||vehicle.entity_id,subtitle:`${vehicle.mode==='aviation'?'Aircraft':'Vessel'} · ${new Date(vehicle.observed_at).toLocaleString()}`,selected:vehicle.id===mappedVehicle?.id})),...(currentTransport?.ports??[]).map(port=>({id:`port:${port.country}:${port.name}`,latitude:port.latitude,longitude:port.longitude,title:port.name,label:port.name,portName:port.name,subtitle:`${port.departures} recorded departures · past 24h`,selected:port.name===transportSelection.port}))] : points}
-    primaryCountry={country} allowsSingleFingerPan focusCoordinate={focus}
+    satellitePoints={isTransport ? [] : satellitePoints} primaryCountry={country} allowsSingleFingerPan focusCoordinate={focus}
     dark={props.dark} onSelect={isTransport?selectTransportCountry:selectCountry} fillMode="relevance" scale={isTransport||isScopedHeat?"log":mapMetric === "attention" ? "linear" : "log"} valueDomain={isTransport||isScopedHeat?undefined:mapMetric === "attention" ? [0,100] : undefined}
     focusOnActivity={!isTransport&&Boolean(country)}
     featuredLabel={mapMetric === "attention" ? "Highest signal relevance" : "Most reported activity"}
@@ -141,6 +149,7 @@ export default function SituationDashboard(props: Props) {
   const stops = ["peek", "half", "full"] as const;
   const movePanel = (index: number) => setPanelStop(stops[Math.min(2, Math.max(0, index))]);
   const overviewControls = <>
+        <p className="situation-map-key">Map images: satellite captures from the past 7 days first, then reporting photos. Capture dates are shown; zoom to reveal more.</p>
         <p className="situation-map-key"><span><i />Pin = located event · colour = severity</span><span><i />Ring = image available</span></p>
           {props.onSearchChange && <form className="situation-topic-search" role="search" aria-label="Search developments" onSubmit={event=>{event.preventDefault();props.onSearchChange?.(searchDraft.trim());}}><input aria-label="Search developments" placeholder="Search topics, events or places" maxLength={200} value={searchDraft} onChange={event=>setSearchDraft(event.target.value)}/><button type="submit">Search</button>{props.searchQuery && <button type="button" onClick={()=>{setSearchDraft("");props.onSearchChange?.("");}}>Clear search</button>}<small>Search the current map scope and period · use quotes for an exact phrase</small></form>}
           <div id="world-event-stream" tabIndex={-1}>

@@ -2,6 +2,8 @@ import { headlineTranslationFields, type HeadlineTranslationPresentation } from 
 import { sourceRecordBigintSql, canonicalSocialSignalBigintSql } from "./source-record";
 import { activeSocialEvidenceSql, eventOriginDomainSql, publisherReportingPrioritySql } from "./event-priority";
 import { editorialReportingSql } from "./editorial-quality";
+import { BLUESKY_PUBLISHERS } from "../connectors/social-publishers";
+import type { MapSatelliteCapture } from "./map-overview";
 import { intelligenceEventExpiresAtSql, intelligenceEventFreshness } from "./freshness";
 import { OVERVIEW_TOPICS, OVERVIEW_EVENT_LIMIT, OVERVIEW_TIMELINE_LIMIT,
   normalizeOverviewOptions, overviewWindow, buildOverviewAnalytics, overviewTopic, overviewPriority,
@@ -68,7 +70,7 @@ const signalVisualSql = (alias: string) => `(SELECT jsonb_strip_nulls(jsonb_buil
       OR (visual.domain='weather' AND visual.evidence_type='nearby_model_conditions'
         AND jsonb_typeof(visual.metadata->'temp_c')='number'))
   ORDER BY visual.observed_at DESC,visual.id LIMIT 1)`;
-export type OverviewSourceRef = Partial<HeadlineTranslationPresentation> & { label: string; url: string; domain: string; item_id?: string | null };
+export type OverviewSourceRef = Partial<HeadlineTranslationPresentation> & { label: string; url: string | null; domain: string; source_name?: string | null; item_id?: string | null };
 export type OverviewImageryRef = { preview_url: string; captured_at: string | null; attribution: string; source_kind?: string };
 export type OverviewPostingAccount = {
   platform: "bluesky"; account_id: string; display_name: string; handle: string | null; url: string;
@@ -93,6 +95,7 @@ export type HydratedOverviewRow = Partial<HeadlineTranslationPresentation> & {
   news_category?: string;
   signal_visual?: OverviewSignalVisual | null;
   posting_accounts?: OverviewPostingAccount[];
+  map_region?: string;
   source_refs: OverviewSourceRef[]; imagery: OverviewImageryRef | null;
 };
 
@@ -163,17 +166,17 @@ export function buildOverviewEventQuery(ids: string[]) {
       ORDER BY post.posted_at DESC,post.id LIMIT 1
     ) social_image ON true
     LEFT JOIN LATERAL (
-      SELECT jsonb_agg(jsonb_build_object('label',record.label,'url',record.url,'domain',record.domain,'item_id',record.item_id)
+      SELECT jsonb_agg(jsonb_build_object('label',record.label,'url',record.url,'domain',record.domain,'item_id',record.item_id,'source_name',record.source_name)
         ORDER BY record.observed_at DESC,record.id) AS records FROM (
         SELECT evidence.id,evidence.observed_at,evidence.domain,article.id::text AS item_id,
+          COALESCE(NULLIF(evidence.attribution,''),NULLIF(evidence_source.name,''),'Source not recorded') AS source_name,
           COALESCE(NULLIF(article.title,''),NULLIF(evidence.attribution,''),NULLIF(evidence_source.name,''),'Source record') AS label,
           COALESCE(article.url,NULLIF(evidence.provenance->>'url','')) AS url
         FROM intelligence_event_evidence evidence
         LEFT JOIN source evidence_source ON evidence_source.id=evidence.source_id
         LEFT JOIN item article ON article.id=${sourceRecordBigintSql("evidence", "item")}
         WHERE evidence.event_id=event.id AND ${acceptedEvidenceSql("article", "evidence_source")}
-          AND COALESCE(article.url,NULLIF(evidence.provenance->>'url','')) ~ '^https?://'
-          AND evidence.relationship<>'model_interpretation'
+          AND evidence.relationship NOT IN ('model_interpretation','assessment')
         ORDER BY evidence.observed_at DESC,evidence.id LIMIT 2
       ) record
     ) source_refs ON true
@@ -223,10 +226,10 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
           ELSE evidence.domain END) FILTER (WHERE evidence.relationship<>'assessment'),ARRAY[]::text[]) AS signal_domains,
         COALESCE(to_jsonb((array_agg(jsonb_build_object('label',
           COALESCE(NULLIF(article.title,''),NULLIF(evidence.attribution,''),NULLIF(evidence_source.name,''),'Source record'),
-          'url',COALESCE(article.url,NULLIF(evidence.provenance->>'url','')),'domain',evidence.domain,'item_id',article.id::text)
+          'url',COALESCE(article.url,NULLIF(evidence.provenance->>'url','')),'domain',evidence.domain,'item_id',article.id::text,
+          'source_name',COALESCE(NULLIF(evidence.attribution,''),NULLIF(evidence_source.name,''),'Source not recorded'))
           ORDER BY evidence.observed_at DESC,evidence.id) FILTER (
-            WHERE COALESCE(article.url,NULLIF(evidence.provenance->>'url','')) ~ '^https?://'
-              AND evidence.relationship<>'model_interpretation'))[1:2]),'[]'::jsonb) AS source_refs
+            WHERE evidence.relationship NOT IN ('model_interpretation','assessment')))[1:2]),'[]'::jsonb) AS source_refs
       FROM intelligence_event_evidence evidence
       LEFT JOIN source evidence_source ON evidence_source.id=evidence.source_id
       LEFT JOIN item article ON article.id=${sourceRecordBigintSql("evidence", "item")}
@@ -239,6 +242,7 @@ export function buildOverviewProjectionQuery(now: Date, cursor?: { time: string;
 
 const iso = (value: Date | string) => new Date(value).toISOString();
 const safeSourceRefs = (refs: OverviewSourceRef[]) => (Array.isArray(refs) ? refs : []).filter((ref) => {
+  if (!ref.url) return true;
   try { const url = new URL(ref.url); return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password; } catch { return false; }
 }).map((ref) => ({ ...ref, label: ref.label.slice(0, 180) }));
 
@@ -274,13 +278,35 @@ export function assembleIntelligenceOverview(rawRows: OverviewSample[], eventRow
 }
 
 export type IntelligenceOverview = ReturnType<typeof assembleIntelligenceOverview> & {
+  satellite_captures?: MapSatelliteCapture[];
   country_links?: Array<{ country_iso2: string; event_count: number; high_priority_count: number }>;
   selection?: { bucket: number; start: string; end: string; event_count: number; high_priority_count: number } | null;
 };
 export type OverviewSnapshot = { status: "fresh" | "stale" | "warming"; generated_at: string | null; age_seconds: number | null; pending_events?: number };
 
+/** Remove old generated labels without changing stored source text or trust metadata. */
+export function socialDevelopmentHeadline(title: string, accounts: OverviewPostingAccount[] = []) {
+  let headline = title.replace(/^Social claim:\s*/i, "");
+  const names = accounts.flatMap(account => [account.display_name, account.handle,
+    BLUESKY_PUBLISHERS.find(p => p.did === account.account_id)?.name]).filter((name): name is string => Boolean(name));
+  for (const name of names) if (headline.toLowerCase().startsWith(`${name.toLowerCase()}: `)) {
+    headline = headline.slice(name.length + 2).trimStart(); break;
+  }
+  return headline || title;
+}
+
+export function presentOverviewHeadlines<T extends IntelligenceOverview>(overview: T): T {
+  const present = <R extends { title: string; posting_accounts?: OverviewPostingAccount[]; original_title?: string | null; translated_title?: string | null }>(row: R): R => ({
+    ...row, title: socialDevelopmentHeadline(row.title, row.posting_accounts),
+    ...(row.original_title ? { original_title: socialDevelopmentHeadline(row.original_title, row.posting_accounts) } : {}),
+    ...(row.translated_title ? { translated_title: socialDevelopmentHeadline(row.translated_title, row.posting_accounts) } : {}),
+  });
+  return { ...overview, events: overview.events.map(present), timeline: overview.timeline.map(present),
+    map_events: overview.map_events.map(present), visual_events: overview.visual_events.map(present) };
+}
+
 /** Called after auth only; this reads saved shared data, never account state. */
 export async function getIntelligenceOverview(input: OverviewOptions = {}): Promise<IntelligenceOverview & { snapshot: OverviewSnapshot }> {
   const { readIntelligenceOverviewSnapshot } = await import("./overview-snapshot");
-  return readIntelligenceOverviewSnapshot(normalizeOverviewOptions(input));
+  return presentOverviewHeadlines(await readIntelligenceOverviewSnapshot(normalizeOverviewOptions(input)));
 }

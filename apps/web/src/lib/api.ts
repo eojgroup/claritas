@@ -1222,6 +1222,7 @@ export type OverviewSignalVisual = {
   temp_c?: number; precipitation_mm?: number; wind_speed?: number; label: string;
 };
 export type IntelligenceEvent = HeadlineTranslationPresentation & {
+  map_region?: string;
   signal_visual?: OverviewSignalVisual | null;
   imagery?: { preview_url: string; captured_at: string | null; attribution: string; source_kind?: string } | null;
   origin_domain?: string;
@@ -2548,6 +2549,7 @@ export type OverviewTopic = "security" | "disasters" | "weather" | "transport" |
 export type OverviewDirection = "rising" | "falling" | "steady" | "new" | "quiet" | "unavailable";
 export type OverviewPostingAccount = { platform: "bluesky"; account_id: string; display_name: string; handle: string | null; url: string };
 export type IntelligenceOverview = {
+  satellite_captures?: Array<{ id: string; event_id: string | null; latitude: number; longitude: number; country_iso2: string | null; location_name: string; captured_at: string; preview_url: string; attribution: string; map_region: string }>;
   country_links?: Array<{ country_iso2: string; event_count: number; high_priority_count: number }>;
   countries?: Array<{ country_iso2: string; event_count: number; high_priority_count: number; attention_score?: number; previous_event_count?: number; peak_priority_score?: number }>;
   map_events?: IntelligenceEvent[];
@@ -2567,7 +2569,7 @@ export type IntelligenceOverview = {
     location_name: string | null; country_iso2: string | null; severity: IntelligenceSeverity;
     priority_score: number; priority_reasons: string[];
     posting_accounts?: OverviewPostingAccount[];
-    source_refs: Array<HeadlineTranslationPresentation & { label: string; url: string | null; domain: string }>;
+    source_refs: Array<HeadlineTranslationPresentation & { label: string; url: string | null; domain: string; source_name?: string | null }>;
     signal_visual?: OverviewSignalVisual | null;
     imagery: { preview_url: string; captured_at: string | null; attribution: string; source_kind?: string } | null;
   }>;

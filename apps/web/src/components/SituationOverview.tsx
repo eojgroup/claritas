@@ -7,6 +7,7 @@ import CountryFlag from "./CountryFlag";
 import { isHistoricalEvent } from "./eventPresentation";
 import HeadlineTranslation from "./HeadlineTranslation";
 import { displayHeadline } from "../lib/headlineTranslation";
+import { developmentSources } from "../lib/developmentSources";
 
 const OVERVIEW_TOPICS: Array<{ key: OverviewTopic; label: string }> = [
   { key: "security", label: "Security" }, { key: "disasters", label: "Disasters" },
@@ -120,13 +121,10 @@ export default function SituationOverview({ variant = "all", compact = false, se
 
             <button type="button" className="situation-event-title" dir="auto" onClick={() => onSelect(item.event_id)} aria-label={displayHeadline(item, item.title)} aria-pressed={selectedId === item.event_id}><span className="situation-event-tags"><span className={`event-severity-${item.severity}`}>{item.severity}</span><span>{item.topic_label}</span>{archived && <span>Archived</span>}<time dateTime={item.occurred_at}>{timeLabel(item.occurred_at)}</time></span><span className="situation-event-headline"><span>{displayHeadline(item, item.title)}</span><ArrowUpRight size={15} /></span></button>
             <HeadlineTranslation value={item} />
-            {!!item.posting_accounts?.length && <div className="situation-posting-accounts">{item.posting_accounts.map(account => {
-              const label = `Posted by ${account.display_name}${account.handle ? ` · @${account.handle.replace(/^@/, "")}` : ""} · Bluesky`;
-              return /^https:\/\/bsky\.app\//.test(account.url)
-                ? <a key={account.account_id} href={account.url} target="_blank" rel="noreferrer">{label}</a>
-                : <span key={account.account_id}>{label}</span>;
-            })}</div>}
-            {!item.signal_visual && !event?.signal_visual && description && description !== item.title && <p className="situation-event-summary" title={description}>{description.length > 180 ? `${description.slice(0, 177)}…` : description}</p>}
+            <div className="development-sources" aria-label="Development sources"><span>Source:</span>{developmentSources(item).map(source => source.url
+              ? <a key={source.label} href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
+              : <span key={source.label}>{source.label}</span>)}</div>
+            {!item.signal_visual && !event?.signal_visual && description && description !== displayHeadline(item, item.title) && <p className="situation-event-summary" title={description}>{description.length > 180 ? `${description.slice(0, 177)}…` : description}</p>}
 <div className="situation-event-meta">            {(item.location_name || item.country_iso2) && <p className="situation-event-place"><MapPin size={13} /><CountryFlag country={item.country_iso2} />{item.location_name || item.country_iso2}</p>}
 
             {(item.source_refs.length > 0 || item.priority_reasons.length > 0) && <details className="situation-event-context"><summary><span>{item.source_refs.length ? `${item.source_refs.length} source${item.source_refs.length === 1 ? "" : "s"}` : "Context"}</span>{item.priority_reasons.length > 0 && <span> · why prioritized</span>}</summary>

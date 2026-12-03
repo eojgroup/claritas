@@ -735,7 +735,7 @@ async function handleSocialSignal(event: DomainEventEnvelope) {
   await correlateAndUpsertIntelligenceSignal({
     dedupeKey: buildEventDedupeKey(["social-source", id]),
     eventType: classifyEventType(text),
-    title: `${publisher ? `${publisher.name}: ` : "Social claim: "}${post.title || text}`.replace(/\s+/g, " ").slice(0, 300),
+    title: String(post.title || text).replace(/\s+/g, " ").slice(0, 300),
     summary: text.slice(0, 1_800), status: publisher ? "emerging" : "monitoring", severity: publisher ? "medium" : "low", confidence: publisher ? 0.72 : 0.35,
     startTime: occurred, lastActivityTime: occurred,
     primaryLocationId: location?.id ?? null, primaryCountryIso2: location?.country_iso2 ?? null,

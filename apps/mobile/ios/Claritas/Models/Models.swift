@@ -3128,6 +3128,7 @@ enum IntelligenceSeverity: String, Codable, CaseIterable {
 }
 
 struct IntelligenceEvent: Codable, Identifiable, Hashable {
+    var map_region: String? = nil
     var imagery: IntelligenceOverview.TimelineEntry.Imagery? = nil
     let id: String
     let event_type: String
@@ -4168,6 +4169,7 @@ struct OverviewSignalVisual: Codable {
 }
 
 struct IntelligenceOverview: Codable {
+    var satellite_captures: [MapSatelliteCapture]? = nil
     struct Window: Codable {
         let hours: Int
         let start: Date
@@ -4246,6 +4248,7 @@ struct IntelligenceOverview: Codable {
     struct TimelineEntry: Codable, Identifiable {
         var posting_accounts: [OverviewPostingAccount]? = nil
         struct Source: Codable {
+            var source_name: String? = nil
             let label: String
             let url: String?
             let domain: String
@@ -4261,6 +4264,31 @@ struct IntelligenceOverview: Codable {
         }
         struct Imagery: Codable, Hashable { let preview_url: String; let captured_at: Date?; let attribution: String; var source_kind: String? = nil }
         var id: String { event_id }
+        struct VisibleSource: Identifiable {
+            var id: String { label }
+            let label: String
+            let url: URL?
+        }
+        var visibleSources: [VisibleSource] {
+            let accounts = posting_accounts ?? []
+            func publicURL(_ raw: String?) -> URL? {
+                guard let raw, let url = URL(string: raw), ["https", "http"].contains(url.scheme ?? ""),
+                      url.host != nil, url.user == nil, url.password == nil else { return nil }
+                return url
+            }
+            var sources = accounts.map { account in
+                VisibleSource(label: "Bluesky · \(account.display_name)\(account.handle.map { " (@\($0.hasPrefix("@") ? String($0.dropFirst()) : $0))" } ?? "")",
+                              url: publicURL(account.url).flatMap { $0.host == "bsky.app" ? $0 : nil })
+            }
+            for source in source_refs where source.domain != "social" || accounts.isEmpty {
+                let url = publicURL(source.url)
+                let name = source.source_name?.trimmingCharacters(in: .whitespacesAndNewlines)
+                sources.append(VisibleSource(label: name?.isEmpty == false ? name! : url?.host ?? "Source not recorded", url: url))
+            }
+            var seen = Set<String>()
+            sources = sources.filter { seen.insert($0.label).inserted }
+            return sources.isEmpty ? [VisibleSource(label: "Source not recorded", url: nil)] : sources
+        }
         let event_id: String
         let occurred_at: Date
         let title: String
@@ -4339,6 +4367,19 @@ struct IntelligenceOverview: Codable {
             && (filters.q ?? "") == scope.query
             && (filters.priority == nil || filters.priority == scope.priority) && filters.bucket == scope.bucket
     }
+}
+
+struct MapSatelliteCapture: Codable, Identifiable {
+    let id: String
+    let event_id: String?
+    let latitude: Double
+    let longitude: Double
+    let country_iso2: String?
+    let location_name: String
+    let captured_at: Date
+    let preview_url: String
+    let attribution: String
+    let map_region: String
 }
 
 struct TransportOutlook: Decodable {

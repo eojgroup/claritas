@@ -1,4 +1,4 @@
-import { Anchor, Plane, Ship } from "lucide-react";
+import { Anchor, Plane, Ship, Satellite } from "lucide-react";
 import CountryFlag from "./CountryFlag";
 import { MAP_EVENT_KINDS, type MapEventKind } from "./mapEventPresentation";
 import { useCountryContexts } from "./countryContext";
@@ -18,6 +18,7 @@ import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import worldAtlas from "world-atlas/countries-110m.json";
 import worldCountries from "world-countries";
+import { mapRegionalOrder } from "./mapRegionalOrder";
 import type {
   Feature,
   FeatureCollection,
@@ -49,6 +50,9 @@ export type BubbleDatum = {
 };
 
 export type WorldMapPoint = {
+  mapRegion?: string;
+  priority?: number;
+  satellite?: boolean;
   id: string;
   latitude: number;
   longitude: number;
@@ -69,6 +73,7 @@ export type WorldMapPoint = {
 };
 
 export type WorldMapBubblesProps = {
+  satellitePoints?: WorldMapPoint[];
   data: BubbleDatum[];
   corridors?: Array<{origin:string;destination:string;label:string;weight:number;mode?:string;proxy?:boolean}>;
   transportLayer?: boolean;
@@ -373,6 +378,7 @@ export default memo(function WorldMapBubbles({
   valueUnit = "",
   showBubbles = true,
   points = NO_EVENT_POINTS,
+  satellitePoints = NO_EVENT_POINTS,
   onSelectPoint,
   corridors = [],
   transportLayer = false,
@@ -489,7 +495,7 @@ export default memo(function WorldMapBubbles({
     return next.sort((a, b) => a.count - b.count);
   }, [data, countryContexts]);
   const eventPoints = useMemo(
-    () => points
+    () => mapRegionalOrder([...satellitePoints, ...points])
       .filter((point) =>
         Number.isFinite(point.latitude) &&
         Number.isFinite(point.longitude) &&
@@ -498,8 +504,8 @@ export default memo(function WorldMapBubbles({
         point.longitude >= -180 &&
         point.longitude <= 180,
       )
-      .slice(0, transportLayer ? 600 : 200),
-    [points, transportLayer],
+      .slice(0, transportLayer ? 600 : 400),
+    [points, satellitePoints, transportLayer],
   );
   const imagePreviewDialogId = useId();
   const [imagePreviewId,setImagePreviewId] = useState<string|null>(null);
@@ -858,6 +864,7 @@ export default memo(function WorldMapBubbles({
 
   const handlePointSelect = (point: WorldMapPoint) => {
     if (gestureClickIsSuppressed()) return;
+    if (point.satellite) { setImagePreviewId(point.id); return; }
     onSelectPoint?.(point);
   };
 
@@ -885,25 +892,24 @@ export default memo(function WorldMapBubbles({
     ? markerByCountry.get(featuredIso)
     : undefined;
   const labelColor = isDark ? "#f2ebdd" : "#19382a";
-  const photoWidth = Math.min(isCompact ? 112 : 140,46+Math.max(0,view.scale-1)*18);
+  const photoWidth = Math.min(isCompact ? 112 : 140,72+Math.max(0,view.scale-1)*18);
   const photoHeight = Math.round(photoWidth*.68);
   const mapPhotoIds = useMemo(()=>{
     const accepted=new Set<string>(),boxes:Array<{x:number;y:number}>=[];
-    for(const point of [...eventPoints.filter(point=>point.selected),...eventPoints.filter(point=>!point.selected)]) {
+    for(const point of [...eventPoints.filter(point=>point.selected),...mapRegionalOrder(eventPoints.filter(point=>point.satellite)),...mapRegionalOrder(eventPoints.filter(point=>!point.selected&&!point.satellite))]) {
       if(!point.imageUrl||failedImageUrls.has(point.imageUrl))continue;
       const coordinate=projection([point.longitude,point.latitude]);if(!coordinate)continue;
       const x=coordinate[0]*view.scale+view.x,y=coordinate[1]*view.scale+view.y-18-photoHeight/2;
       if(x<-photoWidth/2||x>size.width+photoWidth/2||y<-photoHeight/2||y>size.height+photoHeight/2)continue;
       if(!point.selected&&boxes.some(box=>Math.abs(box.x-x)<photoWidth+10&&Math.abs(box.y-y)<photoHeight+24))continue;
-      accepted.add(point.id);boxes.push({x,y});if(accepted.size>=(isCompact?6:view.scale>=2?10:6))break;
+      accepted.add(point.id);boxes.push({x,y});if(accepted.size>=(isCompact?8:view.scale>=2?18:12))break;
     }
     return accepted;
   },[eventPoints,failedImageUrls,projection,view,size,photoWidth,photoHeight,isCompact]);
   const pointLabelIds = useMemo(() => {
     const accepted = new Set<string>();
     const boxes: Array<{ x: number; y: number; width: number }> = [];
-    const representatives = [...new Map([...eventPoints].reverse().map((point) => [point.kind ?? "news", point])).values()];
-    const preferred = [...new Map([...eventPoints.filter((point) => point.selected), ...representatives, ...eventPoints].map((point) => [point.id, point])).values()];
+    const preferred = mapRegionalOrder(eventPoints);
     for (const eventPoint of preferred) {
       if (!eventPoint.label) continue;
       const point = projection([eventPoint.longitude, eventPoint.latitude]);
@@ -914,7 +920,7 @@ export default memo(function WorldMapBubbles({
       if (!eventPoint.selected && (x < width / 2 + 8 || x > size.width - width / 2 - 8 || y < 12 || y > size.height - 12 || (legend && x < 260 && y > size.height - 230)
         || boxes.some((box) => Math.abs(box.y - y) < 23 && Math.abs(box.x - x) < (width + box.width) / 2 + 8))) continue;
       accepted.add(eventPoint.id); boxes.push({ x, y, width });
-      if (accepted.size >= (isCompact ? 4 : 8)) break;
+      if (accepted.size >= (isCompact ? 6 : Math.min(20, 8 + Math.floor(view.scale * 2)))) break;
     }
     return accepted;
   }, [eventPoints, projection, view, size, isCompact, legend, mapPhotoIds, photoHeight]);
@@ -1216,7 +1222,7 @@ export default memo(function WorldMapBubbles({
             if (!point) return null;
             const color = eventPoint.vehicleMode ? eventPoint.vehicleMode === "aviation" ? "#77a8ba" : "#eda36a" : eventPointColor(eventPoint.severity, isDark);
             const radius = 8 / view.scale;
-            const EventIcon = eventPoint.portName ? Anchor : eventPoint.vehicleMode === "aviation" ? Plane : eventPoint.vehicleMode === "maritime" ? Ship : MAP_EVENT_KINDS[eventPoint.kind ?? "news"].icon;
+            const EventIcon = eventPoint.satellite ? Satellite : eventPoint.portName ? Anchor : eventPoint.vehicleMode === "aviation" ? Plane : eventPoint.vehicleMode === "maritime" ? Ship : MAP_EVENT_KINDS[eventPoint.kind ?? "news"].icon;
             const hasImage = mapPhotoIds.has(eventPoint.id);
             const showPointLabel = pointLabelIds.has(eventPoint.id);
             return (
@@ -1241,7 +1247,7 @@ export default memo(function WorldMapBubbles({
                 onKeyDown={(event: ReactKeyboardEvent<SVGGElement>) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    onSelectPoint?.(eventPoint);
+                    handlePointSelect(eventPoint);
                   }
                 }}
               >
@@ -1349,7 +1355,7 @@ export default memo(function WorldMapBubbles({
         <header><strong>{imagePreview.locationLabel||"Event imagery"}</strong><button type="button" aria-label="Close image preview" autoFocus onClick={()=>setImagePreviewId(null)}>×</button></header>
         <img src={imagePreview.imageUrl} alt={imagePreview.title} onError={()=>{setFailedImageUrls(urls=>new Set(urls).add(imagePreview.imageUrl!));setImagePreviewId(null);}}/>
         <div><strong>{imagePreview.title}</strong><p>{imagePreview.imageCapturedAt?`Image time · ${new Date(imagePreview.imageCapturedAt).toLocaleString()}`:imagePreview.subtitle}</p>{imagePreview.imageAttribution&&<small>{imagePreview.imageAttribution}</small>}
-          <button type="button" onClick={()=>{setImagePreviewId(null);onSelectPoint?.(imagePreview);}}>Open event & imagery ↗</button>
+          {!imagePreview.satellite && <button type="button" onClick={()=>{setImagePreviewId(null);onSelectPoint?.(imagePreview);}}>Open event & imagery ↗</button>}
         </div>
       </section>}
       {hoveredPoint && !imagePreview && (
@@ -1363,7 +1369,7 @@ export default memo(function WorldMapBubbles({
           aria-hidden="true"
         >
           <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[color:var(--shell-muted)]">
-            {hoveredPoint.point.vehicleMode ? hoveredPoint.point.vehicleMode === "aviation" ? "Tracked aircraft" : "Tracked vessel" : hoveredPoint.point.portName ? "Monitored port" : `${MAP_EVENT_KINDS[hoveredPoint.point.kind??"news"].label} · ${hoveredPoint.point.severity??"low"} reported severity`}
+            {hoveredPoint.point.satellite ? "Satellite capture · past 7 days" : hoveredPoint.point.vehicleMode ? hoveredPoint.point.vehicleMode === "aviation" ? "Tracked aircraft" : "Tracked vessel" : hoveredPoint.point.portName ? "Monitored port" : `${MAP_EVENT_KINDS[hoveredPoint.point.kind??"news"].label} · ${hoveredPoint.point.severity??"low"} reported severity`}
           </span>
           {hoveredPoint.point.imageUrl&&!failedImageUrls.has(hoveredPoint.point.imageUrl)&&<img className="map-hover-photo" src={hoveredPoint.point.imageUrl} alt=""/>}
           <strong className="mt-1 line-clamp-2 block text-xs leading-5 text-[color:var(--shell-ink)]">

@@ -2402,14 +2402,16 @@ struct IntelligenceOverviewPanel: View {
                 Text(event.summary).font(.caption).foregroundStyle(.secondary)
                     .lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(entry.posting_accounts ?? [], id: \.account_id) { account in
-                if let url = URL(string: account.url), url.scheme == "https", url.host == "bsky.app" {
-                    Link(destination: url) {
-                        Text("Posted by \(account.attributionLabel)").multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Source:").font(.caption).foregroundStyle(.secondary)
+                ForEach(entry.visibleSources) { source in
+                    if let url = source.url {
+                        Link(source.label, destination: url).font(.caption)
+                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(source.label).font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                    }.font(.caption).frame(minHeight: 44, alignment: .leading)
-                } else {
-                    Text("Posted by \(account.attributionLabel)").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             if let image = entry.imagery {

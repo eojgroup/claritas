@@ -5363,7 +5363,7 @@ struct WorldMapWorkspace: View {
                     comparisonCountry: nil, pinnedCountry: nil, featuredCountry: nil,
                     transportEntities: exploration == "transport" ? currentTransport?.positions?.entities.filter { mappedTransportEntity == nil || $0.id == mappedTransportEntity?.id } ?? [] : [], resetToken: 0, onSelectCountry: { exploration == "transport" ? selectTransportCountry($0) : selectCountry($0) },
                     onSelectEvent: { model.selectIntelligenceEvent($0); revealContext() },
-                    immersive: true, corridors: [],
+                    immersive: true, satelliteCaptures: exploration == "transport" ? [] : model.intelligenceOverview?.satellite_captures ?? [], corridors: [],
                     onSelectTransportEntity: { mappedTransportEntity = $0 }, transportPorts: exploration == "transport" ? currentTransport?.ports ?? [] : [],
                     onSelectPort: { port in transportSelection = TransportVisualSelection(mode:.maritime,port:port.name) }, focusedTransportID: mappedTransportEntity?.id, selectedPort:transportSelection.port)
                     // Fit the geography to the unobstructed area. Opening context
@@ -5599,6 +5599,7 @@ private struct NativeSignalMap: View {
     let onSelectCountry: (String) -> Void
     let onSelectEvent: (IntelligenceEvent) -> Void
     var immersive = false
+    var satelliteCaptures: [MapSatelliteCapture] = []
     var corridors: [TransportVisualCorridor] = []
     var onSelectTransportEntity: ((TransportEntity) -> Void)? = nil
     var transportPorts: [TransportPortActivity.Port] = []
@@ -5622,6 +5623,7 @@ private struct NativeSignalMap: View {
             onSelectCountry: onSelectCountry,
             onSelectEvent: onSelectEvent,
             allowsSingleFingerPan: immersive,
+            satelliteCaptures: satelliteCaptures,
             corridors: corridors,
             onSelectTransportEntity: onSelectTransportEntity,
             transportPorts:transportPorts,onSelectPort:onSelectPort,focusedTransportID:focusedTransportID,selectedPort:selectedPort
@@ -5667,6 +5669,8 @@ private struct SignalMapInteractionKey: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text("Map images: satellite captures from the past 7 days first, then reporting photos. Zoom to reveal more.")
+                .font(.caption2).foregroundStyle(.secondary)
             if overviewOnly, model.intelligenceOverview?.filters.bucket == model.overviewBucket,
                let country = model.intelligenceOverview?.countries?.max(by: { ($0.attention_score ?? 0) < ($1.attention_score ?? 0) }) {
                 Text("Highest signal relevance: \(Locale.current.localizedString(forRegionCode: country.country_iso2) ?? country.country_iso2) · \(country.high_priority_count) high-priority updates")
@@ -5934,6 +5938,8 @@ private struct InteractiveCountryBubbleMap: View {
     let onSelectCountry: (String) -> Void
     let onSelectEvent: (IntelligenceEvent) -> Void
     var allowsSingleFingerPan = false
+    var satelliteCaptures: [MapSatelliteCapture] = []
+    @State private var satellitePreview: MapSatelliteCapture?
     var corridors: [TransportVisualCorridor] = []
     var onSelectTransportEntity: ((TransportEntity) -> Void)? = nil
     var transportPorts: [TransportPortActivity.Port] = []
@@ -5993,6 +5999,20 @@ private struct InteractiveCountryBubbleMap: View {
                     ForEach(mode == .transport || points.first?.id.hasPrefix("event-link-") == true || points.first?.id.hasPrefix("scope-link-") == true ? [] : labelledCountries(size: proxy.size)) { point in
                         bubbleView(for: point)
                             .position(x: project(point.coordinate, size: proxy.size).x, y: project(point.coordinate, size: proxy.size).y - 24)
+                    }
+
+                    ForEach(visibleSatelliteCaptures(size: proxy.size)) { capture in
+                        Button { satellitePreview = capture } label: {
+                            VStack(spacing: 3) {
+                                AuthenticatedEarthImage(path: capture.preview_url, compact: true)
+                                    .frame(width: 82, height: 56).clipped().cornerRadius(6)
+                                Text("Satellite · \(capture.captured_at.formatted(date: .abbreviated, time: .omitted))")
+                                    .font(.system(size: 9, weight: .semibold))
+                            }.padding(4).background(ClaritasPalette.shellSurface(for: colorScheme), in: RoundedRectangle(cornerRadius: 8))
+                        }.buttonStyle(.plain)
+                        .accessibilityLabel("Satellite capture at \(capture.location_name), \(capture.captured_at.formatted())")
+                        .position(x: project(CLLocationCoordinate2D(latitude: capture.latitude, longitude: capture.longitude), size: proxy.size).x,
+                                  y: project(CLLocationCoordinate2D(latitude: capture.latitude, longitude: capture.longitude), size: proxy.size).y - 40)
                     }
 
                     let labels = labelledPinIDs(size: proxy.size)
@@ -6070,6 +6090,17 @@ private struct InteractiveCountryBubbleMap: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { expandedGroup = nil } } }
                 }.presentationDetents([.medium, .large])
             }
+            .sheet(item: $satellitePreview) { capture in
+                NavigationStack {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(capture.location_name).font(.headline)
+                            Text("Captured \(capture.captured_at.formatted()) · \(capture.attribution)").font(.caption)
+                            AuthenticatedEarthImage(path: capture.preview_url, contentMode: .fit).frame(height: 340)
+                        }.padding()
+                    }.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { satellitePreview = nil } } }
+                }
+            }
             .sheet(item:$imagePreview) { event in
                 NavigationStack {
                     ScrollView {
@@ -6119,8 +6150,32 @@ private struct InteractiveCountryBubbleMap: View {
         String(String.UnicodeScalarView(iso.uppercased().unicodeScalars.compactMap { UnicodeScalar(127397 + $0.value) }))
     }
 
+    private var regionallyRankedEvents: [IntelligenceEvent] {
+        let sorted = events.sorted { ($0.priority_score ?? $0.relevance_score) > ($1.priority_score ?? $1.relevance_score) }
+        var regions = Set<String>()
+        let leaders = sorted.filter { regions.insert($0.map_region ?? "Other").inserted }
+        let ids = Set(leaders.map(\.id))
+        return leaders + sorted.filter { !ids.contains($0.id) }
+    }
+
+    private func visibleSatelliteCaptures(size: CGSize) -> [MapSatelliteCapture] {
+        var visible: [MapSatelliteCapture] = [], occupied: [CGPoint] = []
+        let sorted = satelliteCaptures.sorted(by: { $0.captured_at > $1.captured_at })
+        var regions = Set<String>()
+        let leaders = sorted.filter { regions.insert($0.map_region).inserted }
+        let ids = Set(leaders.map(\.id))
+        for capture in leaders + sorted.filter({ !ids.contains($0.id) }) {
+            let point = project(CLLocationCoordinate2D(latitude: capture.latitude, longitude: capture.longitude), size: size)
+            guard point.x > 45, point.x < size.width - 45, point.y > 80, point.y < size.height - 20,
+                  !occupied.contains(where: { abs($0.x - point.x) < 96 && abs($0.y - point.y) < 90 }) else { continue }
+            visible.append(capture); occupied.append(point)
+            if visible.count >= (committedScale >= 2 ? 18 : 8) { break }
+        }
+        return visible
+    }
+
     private func pinGroups(size: CGSize) -> [SignalMapPinGroup] {
-        SignalMapPinGroup.groups(events.prefix(200).compactMap { event in
+        SignalMapPinGroup.groups(regionallyRankedEvents.prefix(200).compactMap { event in
             guard let latitude = event.latitude, let longitude = event.longitude,
                   contains(latitude: latitude, longitude: longitude) else { return nil }
             let pixel = project(CLLocationCoordinate2D(latitude: latitude, longitude: longitude), size: size)
@@ -6130,16 +6185,15 @@ private struct InteractiveCountryBubbleMap: View {
     }
 
     private func pinLabel(_ group: SignalMapPinGroup) -> String {
-        let kinds = Set(events.filter { group.eventIDs.contains($0.id) }.map { SignalMapEventKind(eventType: $0.event_type) })
-        guard kinds.count == 1, let kind = kinds.first else { return "\(group.eventIDs.count) events" }
-        return kind.label + (group.eventIDs.count > 1 ? " · \(group.eventIDs.count)" : "")
+        if let event = regionallyRankedEvents.first(where: { group.eventIDs.contains($0.id) }) {
+            return String(event.title.prefix(38)) + (group.eventIDs.count > 1 ? " · \(group.eventIDs.count)" : "")
+        }
+        return "\(group.eventIDs.count) events"
     }
 
     private func labelledPinIDs(size: CGSize) -> Set<String> {
         let groups = pinGroups(size: size)
-        var seen = Set<String>(), preferred: [SignalMapPinGroup] = []
-        for group in groups where seen.insert(pinLabel(group).components(separatedBy: " · ")[0]).inserted { preferred.append(group) }
-        preferred += groups.filter { group in !preferred.contains { $0.id == group.id } }
+        let preferred = groups
         var accepted = Set<String>(), boxes: [CGRect] = []
         let reserved = [CGRect(x: size.width - 220, y: size.height - 240, width: 220, height: 240),
                         CGRect(x: size.width - 64, y: 0, width: 64, height: 152)]
@@ -6153,7 +6207,7 @@ private struct InteractiveCountryBubbleMap: View {
             guard box.minX > 8, box.maxX < size.width - 8, box.minY > 8, box.maxY < size.height - 8,
                   !reserved.contains(where: { $0.intersects(box) }), !boxes.contains(where: { $0.intersects(box.insetBy(dx: -5, dy: -3)) }) else { continue }
             accepted.insert(group.id); boxes.append(box)
-            if accepted.count >= (compactPresentation ? 4 : 7) { break }
+            if accepted.count >= (compactPresentation ? 6 : min(20, 8 + Int(committedScale) * 2)) { break }
         }
         return accepted
     }
@@ -6211,7 +6265,11 @@ private struct InteractiveCountryBubbleMap: View {
             }.frame(width: 44, height: 44).contentShape(Circle())
         }.buttonStyle(.plain)
                 .overlay(alignment: .bottom) {
-                    if let event = events.first(where: { group.eventIDs.contains($0.id) && $0.imagery != nil }), let image = event.imagery {
+                    if let event = regionallyRankedEvents.first(where: { group.eventIDs.contains($0.id) && $0.imagery != nil }), let image = event.imagery,
+                       !visibleSatelliteCaptures(size: size).contains(where: { capture in
+                           let point = project(CLLocationCoordinate2D(latitude: capture.latitude, longitude: capture.longitude), size: size)
+                           return abs(point.x - group.x) < 96 && abs(point.y - group.y) < 90
+                       }) {
                         let width = min(compactPresentation ? 116.0 : 148.0,52.0+Double(max(0,committedScale-1))*18.0)
                         Button { imagePreview = event } label: {
                             VStack(spacing: 3) {

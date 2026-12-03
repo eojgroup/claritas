@@ -161,6 +161,19 @@ describe("WorldMapBubbles interaction", () => {
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: "photo-event" }));
   });
 
+  it("prioritizes a retained satellite capture over a reporting photo at the same location without inventing an event", () => {
+    const select = vi.fn();
+    render(<WorldMapBubbles data={[]} onSelectPoint={select}
+      points={[{ id: "news", latitude: 26.56, longitude: 56.25, title: "News photo", imageUrl: "/api/news-images/news/preview", priority: 1 }]}
+      satellitePoints={[{ id: "capture:1", latitude: 26.56, longitude: 56.25, title: "Satellite capture", satellite: true, imageUrl: "/api/earth-observation/assets/scene", imageCapturedAt: "2026-12-01T10:00:00Z" }]} />);
+    expect(screen.getByRole("button", { name: "Preview image: Satellite capture" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Preview image: News photo" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Preview image: Satellite capture" }));
+    expect(screen.getByRole("dialog", { name: "Map image preview" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open event & imagery ↗" })).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
+
 it("keeps the event key visible without opening a disclosure", () => {
   renderMap();
   expect(screen.getByLabelText("Map event types").textContent).toContain("News report");

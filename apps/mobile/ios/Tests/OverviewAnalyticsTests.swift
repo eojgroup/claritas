@@ -3,6 +3,15 @@ import XCTest
 @testable import ClaritasAppleModels
 
 final class OverviewAnalyticsTests: XCTestCase {
+    func testNamedObservationSourceDoesNotRequireAnArticleURL() throws {
+        var raw = payload()
+        var entries = try XCTUnwrap(raw["timeline"] as? [[String: Any]])
+        entries[0]["source_refs"] = [["label": "Magnitude 5.5 earthquake", "source_name": "USGS", "url": NSNull(), "domain": "earth_observation"]]
+        raw["timeline"] = entries
+        let entry = try XCTUnwrap(decode(raw).timeline.first)
+        XCTAssertEqual(entry.visibleSources.first?.label, "USGS")
+        XCTAssertNil(entry.visibleSources.first?.url)
+    }
     func testDevelopmentKeepsPostingAccountAndInlinePhotoTogether() throws {
         var raw = payload()
         var entries = try XCTUnwrap(raw["timeline"] as? [[String: Any]])
@@ -11,6 +20,7 @@ final class OverviewAnalyticsTests: XCTestCase {
         raw["timeline"] = entries
         let entry = try XCTUnwrap(decode(raw).timeline.first)
         XCTAssertEqual(entry.posting_accounts?.first?.attributionLabel, "Reuters · @reuters.com · Bluesky")
+        XCTAssertEqual(entry.visibleSources.first?.label, "Bluesky · Reuters (@reuters.com)")
         XCTAssertEqual(entry.imagery?.source_kind, "social")
         XCTAssertTrue(StoredImagePath.isValid(try XCTUnwrap(entry.imagery?.preview_url)))
         XCTAssertNil(entry.imagery?.captured_at)

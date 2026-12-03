@@ -37,3 +37,13 @@ test("overview event and timeline keep archive status, exact dates and safe sour
   assert.deepEqual(result.events[0].posting_accounts, row.posting_accounts);
   assert.deepEqual(assembleIntelligenceOverview([sample], [], normalizeOverviewOptions(), now).events, []);
 });
+
+test("generated social prefixes disappear while ordinary headline colons and source metadata remain", async () => {
+  const { socialDevelopmentHeadline } = await import("./overview");
+  const { BLUESKY_PUBLISHERS } = await import("../connectors/social-publishers");
+  const account = { platform: "bluesky" as const, account_id: BLUESKY_PUBLISHERS[0].did, display_name: "Reuters", handle: "reuters.com", url: "https://bsky.app/profile/reuters.com/post/1" };
+  assert.equal(socialDevelopmentHeadline("Reuters: Earthquake strikes Turkey", [account]), "Earthquake strikes Turkey");
+  assert.equal(socialDevelopmentHeadline("Social claim: Port closure reported"), "Port closure reported");
+  assert.equal(socialDevelopmentHeadline("Analysis: Supply chain outlook", [account]), "Analysis: Supply chain outlook");
+  assert.equal(socialDevelopmentHeadline("Reuters: A quoted news headline"), "Reuters: A quoted news headline");
+});

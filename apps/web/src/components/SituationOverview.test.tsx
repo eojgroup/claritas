@@ -20,7 +20,7 @@ const overview: IntelligenceOverview = {
   timeline: Array.from({ length: 8 }, (_, index) => ({
     event_id: `event-${index}`, occurred_at: index < 4 ? "2026-11-03T09:00:00Z" : "2026-11-02T12:00:00Z",
     title: `Port development ${index}`, topic: "transport", topic_label: "Transport", location_name: "Port of Example", country_iso2: "SE", severity: "high", priority_score: 80,
-    priority_reasons: ["Multiple source types describe this development"], source_refs: [{ label: "Port authority", domain: "news", url: "https://example.test/report" }],
+    priority_reasons: ["Multiple source types describe this development"], source_refs: [{ label: "Port authority", source_name: "Port authority", domain: "news", url: "https://example.test/report" }],
     imagery: index === 0 ? { preview_url: "/api/earth-observation/assets/image", captured_at: "2026-10-29T08:00:00Z", attribution: "Copernicus Sentinel data" } : null,
   })),
   coverage: { sample_limit: 300, sampled_events: 8, truncated: false, comparison_available: true, notice: "Counts cover sampled investigations, not all reporting.", comparison_notice: "Comparison uses latest recorded updates in adjacent periods.", priority_notice: "Attention priority is not a probability or confirmation." },
@@ -48,7 +48,7 @@ it("shows Bluesky account attribution and a post image within the existing devel
   integrated.timeline[0].posting_accounts = [{ platform: "bluesky", account_id: "did:plc:reuters", display_name: "Reuters", handle: "reuters.com", url: "https://bsky.app/profile/reuters.com/post/1" }];
   integrated.timeline[0].imagery = { preview_url: "/api/proxy-image?url=https%3A%2F%2Fcdn.bsky.app%2Fphoto", captured_at: null, attribution: "Reuters · Bluesky", source_kind: "social" };
   render(<SituationOverview {...props} overview={integrated} />);
-  const attribution = screen.getByRole("link", { name: "Posted by Reuters · @reuters.com · Bluesky" });
+  const attribution = screen.getByRole("link", { name: "Bluesky · Reuters (@reuters.com)" });
   const image = screen.getByRole("img", { name: "Visual context for Port development 0" });
   expect(attribution.closest("li")).toBe(image.closest("li"));
   expect(screen.getByText("Post image · Capture time unverified")).toBeTruthy();

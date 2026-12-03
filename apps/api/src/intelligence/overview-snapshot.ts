@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { mapRegion, weeklySatelliteQuery, type MapSatelliteCapture } from "./map-overview";
 import type { PoolClient, QueryConfig } from "pg";
 import { sourceRecordBigintSql } from "./source-record";
 import { countryAttentionScore, type CountryAttentionInput } from "./country-attention";
@@ -146,11 +147,14 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
       ORDER BY selected.critical DESC,selected.display_round,selected.material_reporting DESC,selected.attention DESC,selected.last_activity_time DESC,selected.id`, detailParams);
   // Geography must come from the full selected window, not the latest cards:
   // a burst of unlocated reporting must not erase every known map position.
-  const { rows: mapped } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
+  const { rows: mapped } = await read<{ event: HydratedOverviewRow }>(`SELECT event||jsonb_build_object('priority_score',map_priority/100.0) AS event FROM (
+    SELECT event,last_activity_time,id,${prioritySql} AS map_priority,
+      row_number() OVER(PARTITION BY COALESCE(country_iso2,'unlocated') ORDER BY ${prioritySql} DESC,last_activity_time DESC,id) AS country_rank
+    FROM intelligence_overview_projection
     WHERE ${detailScope}${warningCardScope}
       AND event->>'latitude' IS NOT NULL AND event->>'longitude' IS NOT NULL
       AND COALESCE(event->>'location_type','')<>'country'
-    ORDER BY last_activity_time DESC,id LIMIT 200`, detailParams);
+    ) ranked ORDER BY country_rank,map_priority DESC,last_activity_time DESC,id LIMIT 200`, detailParams);
   const { rows: visual } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
     WHERE ${detailScope}${warningCardScope} AND event->'imagery'<>'null'::jsonb
     ORDER BY last_activity_time DESC,id LIMIT 8`, detailParams);
@@ -192,7 +196,8 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
   });
   return { ...base, summary: { ...aggregate.summary, ...change(aggregate.summary.event_count, aggregate.summary.previous_event_count) }, topics, locations,
     selection: interval, country_links: countryLinks, countries: selectedCountries.map((country) => ({ ...country, previous_event_count: country.previous_event_count ?? 0,
-      peak_priority_score: country.peak_priority_score ?? 0, attention_score: countryAttentionScore(country) })), map_events: mapped.map(({ event: { source_refs: _refs, ...event } }) => event),
+      peak_priority_score: country.peak_priority_score ?? 0, attention_score: countryAttentionScore(country) })), map_events: mapped.map(({ event: { source_refs: _refs, ...event } }) => ({ ...event,
+        map_region: mapRegion(event.primary_country_iso2, Number(event.latitude), Number(event.longitude)) })),
     visual_events: visual.map(({ event: { source_refs: _refs, ...event } }) => event), buckets,
     coverage: { ...base.coverage, notice: "Key developments balance importance, recency and source/topic variety. Repeated updates are grouped in the list; chart totals cover every eligible saved investigation.", sample_limit: Math.max(aggregate.summary.event_count, aggregate.summary.previous_event_count),
       sampled_events: aggregate.summary.event_count + aggregate.summary.previous_event_count } };
@@ -242,7 +247,12 @@ async function readUncached(options: Required<OverviewOptions>, read: OverviewQu
       return { ...entry, ...headlineTranslationFields(row), title: row.title, source_refs: row.source_refs };
     });
   }
-  return { ...overview, snapshot: snapshotFreshness(state.generated_at, new Date(), state.pending_events ?? 0) };
+  const now = Date.now();
+  const captures = (state.payload?.satellite_captures ?? []).filter(capture =>
+    Date.parse(capture.captured_at) >= now - 7 * 86400_000 && Date.parse(capture.captured_at) <= now
+    && (!capture.expires_at || Date.parse(capture.expires_at) > now)
+    && (!options.country || capture.country_iso2 === options.country));
+  return { ...overview, satellite_captures: captures, snapshot: snapshotFreshness(state.generated_at, new Date(), state.pending_events ?? 0) };
 }
 export function snapshotFreshness(generatedAt: Date | string, now = new Date(), pendingEvents = 0): OverviewSnapshot {
   const age = Math.max(0, Math.floor((now.getTime() - new Date(generatedAt).getTime()) / 1000));
@@ -288,6 +298,12 @@ export async function saveOverviewProjectionBatch(rows: ProjectionRow[], generat
 
 export async function publishOverviewSnapshots(state: State, read: OverviewQuery = query, enrich = true) {
   if (enrich) await refreshRetainedOverviewImages(state.generation_id, read);
+  let captures: MapSatelliteCapture[] = [];
+  if (enrich) {
+    const statement = weeklySatelliteQuery(new Date(state.generated_at));
+    captures = (await read<MapSatelliteCapture>(statement.sql, statement.params)).rows.map(capture => ({ ...capture,
+      map_region: mapRegion(capture.country_iso2, Number(capture.latitude), Number(capture.longitude)) }));
+  }
   // The three windows usually share their latest cards. Hydrate and present
   // each selected investigation once across the six coordinated snapshots.
   const enrichedById = new Map<string, HydratedOverviewRow>();
@@ -295,6 +311,7 @@ export async function publishOverviewSnapshots(state: State, read: OverviewQuery
   for (const hours of WINDOWS) for (const priority of PRIORITIES) {
     const options = normalizeOverviewOptions({ hours, priority });
     let overview = await buildSavedIntelligenceOverview(state, options, read);
+    overview = { ...overview, satellite_captures: captures };
     if (enrich && overview.events.length) {
       const missing = overview.events.map((event) => event.id).filter((id) => !attemptedIds.has(id));
       if (missing.length) {
