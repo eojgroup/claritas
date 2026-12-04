@@ -12,7 +12,7 @@ const actions = { onManageAccount: vi.fn(), onRefresh: vi.fn(), onSignOut: vi.fn
 it("gives a new account an access screen without a broken purchase action", () => {
   render(<PaywallPage user={user} billing={billing} {...actions} />);
   expect(screen.getByRole("heading", { name: "Activate access to Claritas" })).toBeTruthy();
-  expect(screen.getByText(/Signing in does not start a paid subscription/)).toBeTruthy();
+  expect(screen.getByText(/Signing in does not activate a license/)).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Subscribe now" })).toBeNull();
   expect(screen.queryByText("Checkout URL not configured")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Refresh access" }));
@@ -23,7 +23,7 @@ it("gives a new account an access screen without a broken purchase action", () =
 
 it("can recover from a missing billing response and never invents entitlement", () => {
   render(<PaywallPage user={user} {...actions} />);
-  expect(screen.getByText("Subscription status unavailable")).toBeTruthy();
+  expect(screen.getByText("License status unavailable")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Refresh access" })).toBeTruthy();
 });
 

@@ -18,7 +18,7 @@ describe("LoginPage", () => {
     render(<LoginPage providers={[{ id: "apple", enabled: true }]} status="unauthed" onSignIn={onSignIn} />);
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByRole("heading", { name: "Create your Claritas account" })).toBeTruthy();
-    expect(screen.getByText(/Signing up does not start a paid subscription/)).toBeTruthy();
+    expect(screen.getByText(/signing up does not activate access/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Sign up with Apple/ }));
     expect(onSignIn).toHaveBeenCalledWith("apple");
   });

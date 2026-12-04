@@ -189,8 +189,8 @@ struct RootView: View {
 
     private var sidebarItems: [Tab] {
         model.isAdmin
-            ? [.overview, .briefing, .admin, .profile, .policies]
-            : [.overview, .briefing, .profile, .policies]
+            ? [.overview, .briefing, .podcasts, .admin, .profile, .policies]
+            : [.overview, .briefing, .podcasts, .profile, .policies]
     }
 
     private var sidebar: some View {
@@ -198,6 +198,7 @@ struct RootView: View {
             Section("Workspace") {
                 sidebarLink(.overview)
                 sidebarLink(.briefing)
+                sidebarLink(.podcasts)
             }
             if model.isAdmin {
                 Section("Operations") {
@@ -257,7 +258,9 @@ struct RootView: View {
             PadOverviewView(destination: $sidebarSelection)
         case .dashboard:
             DashboardView()
-        case .news, .social, .podcasts, .weather, .markets, .transport, .intelligence, .earthObservation:
+        case .podcasts:
+            PodcastWorkspaceView()
+        case .news, .social, .weather, .markets, .transport, .intelligence, .earthObservation:
             WorldMapWorkspace()
         case .admin:
             AdminWorkspaceView()
@@ -335,6 +338,9 @@ private struct CompactMoreView: View {
                         }
                     }
 
+                    BrandCard(title: "Podcasts", icon: "mic.fill") {
+                        destinationRow(title: "Podcasts", detail: "Episodes, transcripts and attributed evidence", icon: "mic.fill", destination: PodcastWorkspaceView())
+                    }
                     BrandCard(title: "Account and reference", icon: "person.crop.circle") {
                         destinationRow(
                             title: "Profile",
@@ -965,7 +971,7 @@ struct PaywallView: View {
                                 .font(.title3.weight(.semibold))
 
                             Text(
-                                "Signed in as \(userLabel). Activate a subscription to explore developments, transport, markets and imagery in one workspace."
+                                "Signed in as \(userLabel). A license assigned to this account gives access to developments, podcasts, transport, markets and imagery."
                             )
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -989,7 +995,7 @@ struct PaywallView: View {
                             }
 
                             if billing != nil && checkoutURL == nil {
-                                Text("Online subscriptions are not available yet. If your organization provides access, ask its Claritas administrator to activate your account.")
+                                Text("Ask your Claritas administrator to assign or renew a license for this account, then refresh access.")
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
@@ -1070,31 +1076,31 @@ struct PaywallView: View {
     private var reasonLabel: String {
         switch billing?.reason ?? "" {
         case "no_subscription":
-            return "No active subscription"
+            return "No active license"
         case "subscription_expired":
-            return "Subscription expired"
+            return "License expired"
         case "subscription_inactive":
-            return "Subscription inactive"
+            return "License inactive"
         case "trialing_subscription":
             return "Trial access"
         case "grace_period":
             return "Grace period"
         case "active_subscription":
-            return "Active subscription"
+            return "Active license"
         case "admin_override":
             return "Admin override"
         default:
-            return "Subscription status unavailable"
+            return "License status unavailable"
         }
     }
 
     private var subscriptionSummary: String {
         guard let subscription = billing?.subscription else {
             return billing == nil
-                ? "Refresh access to check your subscription. Your account is still signed in."
-                : "Signing in does not start a paid subscription."
+                ? "Refresh access to check this account’s license. Your account is still signed in."
+                : "An administrator assigns a license to this account. Signing in does not activate a license."
         }
-        return "Plan: \(subscription.plan.name) (\(subscription.plan.code)) - Subscription: \(subscription.status)"
+        return "Plan: \(subscription.plan.name) (\(subscription.plan.code)) - License: \(subscription.status)"
     }
 
     private var periodEndSummary: String? {
@@ -2389,11 +2395,11 @@ private struct AdminUserManagementPanelView: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("Billing")
+                                    Text("Account license")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
 
-                                    Picker("Billing plan", selection: Binding(
+                                    Picker("License plan", selection: Binding(
                                         get: { subscriptionDraft.planCode },
                                         set: { value in
                                             updateSubscriptionDraft(for: user.id) { current in
@@ -2410,7 +2416,7 @@ private struct AdminUserManagementPanelView: View {
                                     }
                                     .pickerStyle(.menu)
 
-                                    Picker("Subscription status", selection: Binding(
+                                    Picker("License status", selection: Binding(
                                         get: { subscriptionDraft.status },
                                         set: { value in
                                             updateSubscriptionDraft(for: user.id) { current in
@@ -2470,7 +2476,7 @@ private struct AdminUserManagementPanelView: View {
                                     .disabled(pendingRoleSave.contains(user.id) || !isDraftDirty(for: user))
 
                                     Button(action: { Task { await saveSubscription(for: user) } }) {
-                                        Text(pendingSubscriptionSave.contains(user.id) ? "Saving billing…" : "Save billing")
+                                        Text(pendingSubscriptionSave.contains(user.id) ? "Saving license…" : "Save license")
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .tint(.blue)
@@ -2627,7 +2633,7 @@ private struct AdminUserManagementPanelView: View {
 
         let planCode = draft.planCode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !planCode.isEmpty else {
-            errorMessage = "Select a billing plan before saving subscription."
+            errorMessage = "Select a license plan before saving."
             noticeMessage = nil
             return
         }
@@ -2662,9 +2668,9 @@ private struct AdminUserManagementPanelView: View {
                 }
                 roleDrafts[user.id] = Set(updated.roles)
                 subscriptionDrafts[user.id] = makeSubscriptionDraft(for: updated, defaultPlanCode: resolvedDefaultPlanCode())
-                noticeMessage = "Updated subscription for \(updated.email ?? updated.display_name ?? "user #\(updated.id)")."
+                noticeMessage = "Updated license for \(updated.email ?? updated.display_name ?? "user #\(updated.id)")."
             } else {
-                noticeMessage = "Subscription update completed."
+                noticeMessage = "License update completed."
             }
         } catch {
             errorMessage = error.localizedDescription

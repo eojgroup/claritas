@@ -13,6 +13,28 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+it("opens podcasts from navigation and loads episodes only when selected", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(String(input), "http://localhost");
+    requests.push(url.pathname);
+    let data: unknown;
+    if (url.pathname === "/api/auth/me") data = { user: { id: 1, roles: [], billing: { has_access: true } } };
+    else if (url.pathname === "/api/auth/providers") data = { providers: [] };
+    else if (url.pathname === "/api/intelligence/overview") data = overviewFixture("all", null);
+    else if (url.pathname === "/api/briefings/daily/latest") data = { briefing: null };
+    else if (url.pathname === "/api/podcasts") data = { items: [] };
+    else throw new Error(`Unexpected request ${url.pathname}`);
+    return new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } });
+  }));
+  render(<App />);
+  const navigation = within(await screen.findByRole("navigation", { name: "Main navigation" }));
+  expect(requests).not.toContain("/api/podcasts");
+  fireEvent.click(navigation.getByRole("button", { name: "Podcasts" }));
+  await waitFor(() => expect(requests).toContain("/api/podcasts"));
+  expect(screen.getByRole("textbox", { name: "Search podcast evidence" })).toBeTruthy();
+});
+
 it("holds new users at the paywall without paid feed requests and unlocks after access refresh", async () => {
   const requests: string[] = [];
   let activated = false;
@@ -120,7 +142,8 @@ it("loads the overview and briefing without an optional-feed request burst and s
   fireEvent.click(screen.getByRole("button", { name: /Weather, markets & country profile/ }));
   expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   const navigation = within(screen.getByRole("navigation", { name: "Main navigation" }));
-  for (const name of ["News", "Social signals", "Podcasts", "Transport", "Weather", "Markets", "Imagery"]) {
+  expect(navigation.getByRole("button", { name: "Podcasts" })).toBeTruthy();
+  for (const name of ["News", "Social signals", "Transport", "Weather", "Markets", "Imagery"]) {
     expect(navigation.queryByRole("button", { name })).toBeNull();
   }
   await waitFor(() => expect(requests).toContain("/api/weather/country-latest"));

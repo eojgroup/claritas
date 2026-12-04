@@ -159,7 +159,7 @@ async function runLlmExtraction(episode: EpisodeRow, segments: SegmentRow[]) {
     speaker: segment.speaker,
     text: segment.text.slice(0, 1600),
   }));
-  const response = await createLlmClientFromEnv().generateStructured<ExtractionOutput>({
+  const response = await createLlmClientFromEnv("podcast").generateStructured<ExtractionOutput>({
     title: `Podcast intelligence: ${episode.title || episode.feed_title}`,
     system: [
       "Extract intelligence signals from timestamped podcast transcript evidence.",

@@ -119,9 +119,9 @@ struct ProfileView: View {
     }
 
     private var accessCard: some View {
-        BrandCard(title: "Access & subscription", icon: "checkmark.shield") {
+        BrandCard(title: "Access & license", icon: "checkmark.shield") {
             Text(model.hasPaidAccess ? "Access active" : "Account ready · access pending").font(.headline)
-            Text(model.hasPaidAccess ? "Your access is available whichever connected method you use." : "Subscription purchases are not available yet. You can still manage your account and connected sign-ins.").font(.subheadline).foregroundStyle(.secondary)
+            Text(model.hasPaidAccess ? "Your access is available whichever connected method you use." : "An administrator assigns your account a license. You can manage your account and connected sign-ins here.").font(.subheadline).foregroundStyle(.secondary)
             Button(model.isRefreshingAccess ? "Checking…" : "Refresh access") { Task { await model.refreshAccess() } }
                 .buttonStyle(.bordered).disabled(model.isRefreshingAccess)
         }
@@ -253,7 +253,7 @@ struct ProfileView: View {
                 }
             } else if model.accountConnectionError == nil { ProgressView("Loading your sign-ins…") }
             if model.isConnectingAccount { ProgressView("Verifying sign-in…") }
-            Text("Keep at least one sign-in connected. Your subscription stays with your Claritas account.").font(.caption).foregroundStyle(.secondary)
+            Text("Keep at least one sign-in connected. Your license stays with your Claritas account.").font(.caption).foregroundStyle(.secondary)
         }
     }
 

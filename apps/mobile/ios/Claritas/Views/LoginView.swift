@@ -119,7 +119,7 @@ struct LoginView: View {
 
             Text(mode == .signin
                  ? "Use your trusted identity provider to access the Claritas signal desk."
-                 : "Create your account, then activate a subscription to explore Claritas. Signing up does not start a paid subscription.")
+                 : "Create your account with a trusted provider. An administrator then assigns your account a license; signing up does not activate access.")
                 .font(.footnote)
                 .foregroundStyle(ClaritasPalette.shellMuted(for: colorScheme))
                 .frame(maxWidth: .infinity, alignment: .leading)

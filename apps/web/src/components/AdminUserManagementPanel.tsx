@@ -233,7 +233,7 @@ export default function AdminUserManagementPanel() {
       const draft = subscriptionDrafts[user.id];
       if (!draft) return;
       if (!draft.plan_code) {
-        setError("Select a billing plan before saving subscription.");
+        setError("Select a license plan before saving.");
         return;
       }
 
@@ -264,7 +264,7 @@ export default function AdminUserManagementPanel() {
             },
           }));
         }
-        setNotice(`Updated subscription for ${user.email || user.display_name || `user #${user.id}`}.`);
+        setNotice(`Updated license for ${user.email || user.display_name || `user #${user.id}`}.`);
       } catch (saveError) {
         setError(toErrorMessage(saveError));
       } finally {
@@ -517,7 +517,7 @@ export default function AdminUserManagementPanel() {
 
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     <label className="text-xs text-[color:var(--shell-muted)]">
-                      Billing plan
+                      License plan
                       <select
                         value={subscriptionDraft.plan_code}
                         onChange={(event) =>
@@ -534,7 +534,7 @@ export default function AdminUserManagementPanel() {
                       </select>
                     </label>
                     <label className="text-xs text-[color:var(--shell-muted)]">
-                      Subscription status
+                      License status
                       <select
                         value={subscriptionDraft.status}
                         onChange={(event) =>
@@ -619,7 +619,7 @@ export default function AdminUserManagementPanel() {
                       disabled={isSavingSubscription || billingPlanOptions.length === 0}
                       className="w-full rounded-full border border-sky-600 bg-sky-900/40 px-3 py-2 text-sm font-semibold uppercase tracking-[0.16em] text-sky-100 disabled:opacity-40 sm:w-auto sm:py-1 sm:text-xs"
                     >
-                      {isSavingSubscription ? "Saving billing…" : "Save billing"}
+                      {isSavingSubscription ? "Saving license…" : "Save license"}
                     </button>
                     <button
                       type="button"

@@ -1142,7 +1142,7 @@ async function generateBriefingCopy(
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn("Personal briefing LLM unavailable; using deterministic fallback:", message);
+    if (message !== "SOURCE_DIGEST_MODE") console.warn("Personal briefing LLM unavailable; using deterministic fallback:", message);
     return deterministicBriefing(
       briefingDate,
       preferences,

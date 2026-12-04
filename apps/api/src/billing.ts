@@ -90,6 +90,7 @@ export function isPaywallEnabled(): boolean {
 }
 
 export function getBillingPublicUrls(): { checkout_url: string | null; portal_url: string | null } {
+  if (process.env.ACCESS_MODE === "license") return { checkout_url: null, portal_url: null };
   return {
     checkout_url: asCleanUrl(optionalEnv("BILLING_CHECKOUT_URL")),
     portal_url: asCleanUrl(optionalEnv("BILLING_PORTAL_URL")),

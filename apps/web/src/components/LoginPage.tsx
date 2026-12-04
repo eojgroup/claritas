@@ -174,7 +174,7 @@ export default function LoginPage({ providers, providersLoading = false, status,
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600">
               {creatingAccount
-                ? "Create your account with a trusted provider, then activate access to your workspace. Signing up does not start a paid subscription."
+                ? "Create your account with a trusted provider. An administrator then assigns your account a license; signing up does not activate access."
                 : "Sign in with your trusted identity provider. Claritas never asks for a separate password."}
             </p>
             <div className="mt-5 flex gap-2" role="group" aria-label="Account access">

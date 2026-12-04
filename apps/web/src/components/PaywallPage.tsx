@@ -11,14 +11,14 @@ type PaywallPageProps = {
 };
 
 function reasonLabel(reason: BillingAccessState["reason"]): string {
-  if (reason === "no_subscription") return "No active subscription";
-  if (reason === "subscription_expired") return "Subscription expired";
-  if (reason === "subscription_inactive") return "Subscription inactive";
+  if (reason === "no_subscription") return "No active license";
+  if (reason === "subscription_expired") return "License expired";
+  if (reason === "subscription_inactive") return "License inactive";
   if (reason === "trialing_subscription") return "Trial access";
   if (reason === "grace_period") return "Grace period";
-  if (reason === "active_subscription") return "Active subscription";
+  if (reason === "active_subscription") return "Active license";
   if (reason === "admin_override") return "Admin override";
-  return "Access managed by billing";
+  return "Access managed per account";
 }
 
 export default function PaywallPage({
@@ -38,31 +38,34 @@ export default function PaywallPage({
     <div className="min-h-screen bg-[color:var(--shell-bg)] text-[color:var(--shell-ink)]">
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] p-6 shadow-sm sm:p-8">
-          <div className="text-xs uppercase tracking-[0.32em] text-[color:var(--shell-muted)]">
+          <div className="rounded-2xl bg-gradient-to-br from-[#0c1e2b] to-[#14382b] p-5 text-[#f1e8d7] sm:p-6">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#a9c1ad]">
             Your Claritas account
           </div>
           <h1
-            className="mt-3 text-3xl font-semibold text-[color:var(--shell-ink)]"
+            className="mt-3 text-3xl font-semibold"
             style={{ fontFamily: "var(--font-display)" }}
           >
             Activate access to Claritas
           </h1>
+          <p className="mt-3 text-sm leading-6 text-[#d3d5c7]">One account, across your devices. Access is assigned to your account by a Claritas administrator.</p>
+          </div>
           <p className="mt-3 text-sm text-[color:var(--shell-muted)]">
-            Signed in as {user.email ?? user.display_name ?? `user #${user.id}`}. Activate a subscription to explore developments, live transport, markets and imagery in one workspace.
+            Signed in as {user.email ?? user.display_name ?? `user #${user.id}`}. A license assigned to this account gives access to developments, podcasts, transport, markets and imagery.
           </p>
 
           <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-            {["World map & country insights", "News & daily briefings", "Transport & market context", "Event imagery & evidence"].map((feature) => (
+            {["World map & country insights", "News, podcasts & daily briefings", "Transport & market context", "Event imagery & evidence"].map((feature) => (
               <li key={feature} className="rounded-xl bg-[color:var(--shell-bg)] px-4 py-3">{feature}</li>
             ))}
           </ul>
 
           <div className="mt-5 rounded-2xl border border-[color:var(--shell-border)] bg-[color:var(--shell-bg)] p-4 text-sm">
-            <div className="font-semibold text-[color:var(--shell-ink)]">{billing ? reasonLabel(billing.reason) : "Subscription status unavailable"}</div>
+            <div className="font-semibold text-[color:var(--shell-ink)]">{billing ? reasonLabel(billing.reason) : "License status unavailable"}</div>
             <div className="mt-1 text-[color:var(--shell-muted)]">
               {subscription
-                ? `Plan: ${subscription.plan.name} (${subscription.plan.code}) · Subscription: ${subscription.status}`
-                : billing ? "Choose access for this account. Signing in does not start a paid subscription." : "Refresh access to check your subscription. Your account is still signed in."}
+                ? `Plan: ${subscription.plan.name} (${subscription.plan.code}) · License: ${subscription.status}`
+                : billing ? "An administrator assigns a license to this account. Signing in does not activate a license." : "Refresh access to check this account’s license. Your account is still signed in."}
             </div>
             {subscription?.current_period_end && (
               <div className="mt-1 text-[color:var(--shell-muted)]">
@@ -81,7 +84,7 @@ export default function PaywallPage({
                 Subscribe now
               </a>
             ) : (
-              billing && <p className="w-full text-sm text-[color:var(--shell-muted)]">Online subscriptions are not available yet. If your organization provides access, ask its Claritas administrator to activate your account.</p>
+              billing && <p className="w-full text-sm text-[color:var(--shell-muted)]">Ask your Claritas administrator to assign or renew a license for this account, then refresh access.</p>
             )}
             {portalURL && (
               <a

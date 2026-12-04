@@ -25,3 +25,33 @@ test("billing links require HTTPS and never accept embedded credentials or execu
     else process.env.BILLING_PORTAL_URL = previous.portal;
   }
 });
+
+test("account licenses grant access only while active and are isolated per account", async (t) => {
+  const { pool } = await import("./db");
+  const { resolveBillingAccessState, getBillingPublicUrls } = await import("./billing");
+  const names = ["ACCESS_MODE", "PAYWALL_ENABLED", "BILLING_CHECKOUT_URL"];
+  const saved = names.map(name => process.env[name]);
+  let status = "active";
+  let expires: string | null = null;
+  t.mock.method(pool, "connect", async () => ({
+    query: async (_sql: string, params: unknown[]) => ({ rows: params[0] === 7 ? [{
+      id: 1, status, provider: "manual", started_at: new Date().toISOString(), current_period_end: expires,
+      canceled_at: null, plan_id: 1, plan_code: "pro", plan_name: "Claritas", price_cents: 0, currency: "USD", interval_unit: "month",
+    }] : [] }), release() {},
+  }) as never);
+  try {
+    process.env.ACCESS_MODE = "license";
+    process.env.PAYWALL_ENABLED = "true";
+    process.env.BILLING_CHECKOUT_URL = "https://billing.example.test/checkout";
+    assert.deepEqual(getBillingPublicUrls(), { checkout_url: null, portal_url: null });
+    assert.equal((await resolveBillingAccessState({ userId: 7, roles: [] })).has_access, true);
+    assert.equal((await resolveBillingAccessState({ userId: 8, roles: [] })).has_access, false);
+    expires = new Date(Date.now() - 1000).toISOString();
+    assert.equal((await resolveBillingAccessState({ userId: 7, roles: [] })).reason, "subscription_expired");
+    expires = null;
+    status = "canceled";
+    assert.equal((await resolveBillingAccessState({ userId: 7, roles: [] })).has_access, false);
+  } finally {
+    names.forEach((name, index) => { if (saved[index] == null) delete process.env[name]; else process.env[name] = saved[index]; });
+  }
+});

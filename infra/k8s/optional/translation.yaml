@@ -1,0 +1,71 @@
+# Applied explicitly after enabling translation_host_enabled; no public ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: claritas-translation
+  namespace: claritas
+spec:
+  selector: { app: claritas-translation }
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: claritas-translation
+  namespace: claritas
+spec:
+  serviceName: claritas-translation
+  replicas: 1
+  selector:
+    matchLabels: { app: claritas-translation }
+  template:
+    metadata:
+      labels: { app: claritas-translation }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        claritas-inference: translation
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: claritas-translation
+          effect: NoSchedule
+      containers:
+        - name: translation
+          image: libretranslate/libretranslate:v1.10.0
+          ports:
+            - containerPort: 5000
+          env:
+            - { name: LT_DISABLE_WEB_UI, value: "true" }
+            - { name: LT_THREADS, value: "1" }
+            - { name: LT_CHAR_LIMIT, value: "8000" }
+            - { name: OMP_NUM_THREADS, value: "1" }
+            - { name: OPENBLAS_NUM_THREADS, value: "1" }
+          # No LT_LOAD_ONLY: retain every language supplied by the model index.
+          # This is a benchmark budget; do not cut over if mixed-language memory
+          # use exceeds it. Original reporting and cached translations survive.
+          resources:
+            requests: { cpu: "250m", memory: "2Gi" }
+            limits: { cpu: "1", memory: "2560Mi" }
+          volumeMounts:
+            - { name: models, mountPath: /home/libretranslate/.local }
+          startupProbe:
+            httpGet: { path: /health, port: 5000 }
+            periodSeconds: 30
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /health, port: 5000 }
+            periodSeconds: 15
+            timeoutSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: models
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: standard-rwo
+        resources:
+          requests:
+            storage: 50Gi

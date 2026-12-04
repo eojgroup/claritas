@@ -10,7 +10,7 @@ type Section = "health" | "ingestion" | "access";
 const sections: Array<{ id: Section; label: string; description: string; icon: typeof Activity }> = [
   { id: "health", label: "System health", description: "Signals, imagery, providers, and delivery", icon: Activity },
   { id: "ingestion", label: "Data feeds", description: "Scheduled and manual source ingestion", icon: Database },
-  { id: "access", label: "Users & access", description: "Roles, accounts, and subscriptions", icon: Users },
+  { id: "access", label: "Users & access", description: "Roles, accounts, and licenses", icon: Users },
 ];
 
 export default function AdminWorkspace({ dark }: Props) {

@@ -1,5 +1,14 @@
 # Lightweight news translation
 
+Self-hosted LibreTranslate is the new adapter default. Production explicitly
+selects the legacy free OpenRouter route until the private Google Cloud service
+has passed verification. Deployment, cutover and optional local generation are
+described in [the inference runbook](operations/self-hosted-inference.md). The
+OpenRouter guarantees below describe the explicit legacy route only; the local
+adapter has no external inference or quota calls and retains the same durable
+work limits, cache and quality checks. Local on-demand summaries are translated
+source excerpts rather than newly synthesized prose.
+
 Claritas keeps publisher content as immutable source evidence and stores AI
 presentation text separately. The current interface language is English, but
 translations are keyed by a normalized BCP 47 target language so another

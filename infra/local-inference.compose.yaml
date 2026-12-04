@@ -1,0 +1,40 @@
+# Run on a separate CPU host, not on the existing 2 GB application node.
+services:
+  translation:
+    image: libretranslate/libretranslate:v1.10.0
+    restart: unless-stopped
+    ports:
+      - "${TRANSLATION_BIND_ADDRESS:-127.0.0.1}:5000:5000"
+    environment:
+      LT_DISABLE_WEB_UI: "true"
+      LT_THREADS: "1"
+      LT_CHAR_LIMIT: "8000"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - translation-models:/home/libretranslate/.local
+    mem_limit: 3g
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD", "./venv/bin/python", "scripts/healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10m
+  briefing-model:
+    profiles: ["briefing-model"]
+    image: ollama/ollama:0.40.18
+    restart: unless-stopped
+    ports:
+      - "${LOCAL_LLM_BIND_ADDRESS:-127.0.0.1}:11434:11434"
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "1m"
+    volumes:
+      - briefing-models:/root/.ollama
+    mem_limit: 6g
+    cpus: 2
+volumes:
+  translation-models:
+  briefing-models:
