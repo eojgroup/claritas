@@ -49,10 +49,14 @@ jobs:
           set -euo pipefail
           kubectl -n "$NAMESPACE" get pods -l app=claritas-translation -o json | jq '[.items[] | {
             name:.metadata.name, node:.spec.nodeName, phase:.status.phase,
-            containers:[.status.containerStatuses[]? | {name,ready,restartCount,lastTermination:.lastState.terminated.reason}],
+            containers:[.status.containerStatuses[]? | {name,ready,restartCount,state,lastTermination:.lastState.terminated.reason}],
+            initialization:[.status.initContainerStatuses[]? | {name,ready,restartCount,state}],
             resources:[.spec.containers[] | {name,resources}]
           }]'
           kubectl -n "$NAMESPACE" top pods -l app=claritas-translation --containers || true
+          kubectl -n "$NAMESPACE" logs statefulset/claritas-translation -c install-models --tail=12 || true
+          kubectl -n "$NAMESPACE" get events --field-selector involvedObject.name=claritas-translation-0 -o json |
+            jq '[.items[] | {reason,message,lastTimestamp}] | sort_by(.lastTimestamp) | .[-8:]'
 
       - name: Collect sanitized diagnostics from every API pod
         run: |
