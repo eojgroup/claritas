@@ -22,7 +22,6 @@ export async function generateBriefingWithFallback<T>(
       /no endpoints (available|found)|APIError \((404|429|5\d\d)\)/i.test(error.message)
     )) throw error;
     const clean = (value: unknown, max = 140) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
-    const configuredDigest = error.message === "SOURCE_DIGEST_MODE";
     const reports = context.news.slice(0, 5).map((item) => {
       const title = clean(item.title);
       if (!title) return null;
@@ -38,18 +37,17 @@ export async function generateBriefingWithFallback<T>(
       output: {
         title: `Daily source digest · ${context.briefing_date}`,
         update_text: [
-          configuredDigest ? "Source digest: a summary of retained coverage, without AI synthesis or inferred connections."
-            : "Source digest: automated narrative generation is temporarily unavailable. This is a summary of retained coverage, not a synthesized assessment.",
+          "Source digest: automated narrative generation is temporarily unavailable. This is a summary of retained coverage, not a synthesized assessment.",
           coverage ? `Coverage in this briefing window: ${coverage}.` : "No source coverage was retained in this briefing window.",
           events.length ? `Investigations to review: ${events.join("; ")}.` : "No linked investigations are available in this window.",
           "Review linked evidence before drawing conclusions. Social and podcast claims remain attributed statements, not independent corroboration.",
         ].join(" "),
         key_takeaways: reports.length ? reports : ["No dated publisher reports are available in this briefing window; review source coverage."],
-        data_quality_notes: [configuredDigest ? "Configured source digest; no AI synthesis, confidence assessment or causal inference was added." : "Provider unavailable; source digest published without AI synthesis. No confidence assessment or causal inference was added."],
+        data_quality_notes: ["Provider unavailable; source digest published without AI synthesis. No confidence assessment or causal inference was added."],
       } as T,
       metadata: {
         fallback: true,
-        fallback_reason: configuredDigest ? "configured_source_digest" : "generation_provider_unavailable",
+        fallback_reason: "generation_provider_unavailable",
         provider_status: error.status ?? null,
         source_references: context.news.slice(0, 5).map(({ title, publisher, source_name, url, event_time }) => ({ title, publisher, source_name, url, event_time })),
       },

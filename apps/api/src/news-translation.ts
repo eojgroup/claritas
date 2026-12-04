@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { LocalTranslationClient, privateInferenceURL } from "./local-inference";
 import { sourceLanguageBaseSql } from "./source-language";
 import { query, withWorkerLease } from "./db";
 import { intelligenceEventExpiresAtSql } from "./intelligence/freshness";
@@ -168,7 +167,6 @@ let providerQuota: ProviderQuota | null = null;
 let quotaRequest: { keyHash: string; promise: Promise<ProviderQuota> } | null = null;
 
 function currentFreeProviderQuota(): ProviderQuota | null {
-  if ((process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate") === "libretranslate") return null;
   if (!providerQuota || providerQuota.expiresAt <= Date.now()) return null;
   const keyHash = crypto.createHash("sha256").update(process.env.OPENROUTER_API_KEY?.trim() ?? "").digest("hex");
   return providerQuota.keyHash === keyHash ? providerQuota : null;
@@ -180,9 +178,6 @@ function nextUtcDay(now = new Date()): Date {
 
 /** Checks the account-wide free allowance only when there is actual work. */
 async function refreshFreeProviderQuota(): Promise<ProviderQuota> {
-  if ((process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate") === "libretranslate") return {
-    keyHash: "self-hosted", expiresAt: Date.now() + 300_000, remaining: Number.MAX_SAFE_INTEGER, available: true,
-  };
   const key = process.env.OPENROUTER_API_KEY?.trim() ?? "";
   const keyHash = crypto.createHash("sha256").update(key).digest("hex");
   if (providerQuota?.keyHash === keyHash && providerQuota.expiresAt > Date.now()) return providerQuota;
@@ -315,9 +310,8 @@ export function newsTranslationEnabled(): boolean {
 
 export function getNewsTranslationRuntimeConfig(): NewsTranslationRuntimeConfig {
   const enabled = newsTranslationEnabled();
-  const local = (process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate") === "libretranslate";
-  const provider = process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate";
-  const model = local ? "argos-translate" : process.env.NEWS_TRANSLATION_MODEL?.trim().toLowerCase() || FREE_TRANSLATION_MODEL_DEFAULT;
+  const model = process.env.NEWS_TRANSLATION_MODEL?.trim().toLowerCase()
+    || FREE_TRANSLATION_MODEL_DEFAULT;
   const freeModel = isFreeOpenRouterModel(model);
   const keyAvailable = Boolean(process.env.OPENROUTER_API_KEY?.trim());
   const dailyRequestLimit = intFromEnv("NEWS_TRANSLATION_MAX_DAILY_REQUESTS", 30, 1, 1_000);
@@ -328,10 +322,6 @@ export function getNewsTranslationRuntimeConfig(): NewsTranslationRuntimeConfig 
   let reason: string | null = null;
   if (!enabled) {
     reason = "News translation is disabled by NEWS_TRANSLATION_ENABLED.";
-  } else if (local) {
-    try { privateInferenceURL(process.env.TRANSLATION_SERVICE_URL); } catch { reason = "A private TRANSLATION_SERVICE_URL is required for self-hosted translations."; }
-  } else if (provider !== "openrouter") {
-    reason = "Unsupported NEWS_TRANSLATION_PROVIDER.";
   } else if (!freeModel) {
     reason = "NEWS_TRANSLATION_MODEL must be openrouter/free or an explicit :free model variant.";
   } else if (!keyAvailable) {
@@ -339,7 +329,7 @@ export function getNewsTranslationRuntimeConfig(): NewsTranslationRuntimeConfig 
   }
   return {
     enabled,
-    available: enabled && reason == null,
+    available: enabled && freeModel && keyAvailable,
     model,
     reason,
     chunk_size: intFromEnv("NEWS_TRANSLATION_CHUNK_SIZE", 25, 1, 25),
@@ -369,7 +359,6 @@ export function getNewsTranslationRuntimeConfig(): NewsTranslationRuntimeConfig 
 }
 
 function createNewsTranslationClient(): LlmClient {
-  if ((process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate") === "libretranslate") return new LocalTranslationClient();
   return createFreeOpenRouterLlmClientFromEnv({
     modelEnv: "NEWS_TRANSLATION_MODEL",
     defaultModel: FREE_TRANSLATION_MODEL_DEFAULT,

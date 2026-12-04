@@ -2,7 +2,7 @@
 
 Claritas generates daily briefings by collecting news, markets, weather, podcast, leadership-reference, transport, correlated event, and Earth-observation evidence from its own data layer, sending that bounded context to an LLM backend, validating structured JSON, and saving the result in `daily_signal_briefing`.
 
-The API supports OpenCode, private Ollama inference, and optional source digests without model calls. See [CPU-only inference on Google Cloud](operations/self-hosted-inference.md) for the cost-conscious deployment and verification steps. Production retains OpenCode until a local model has passed quality and latency checks.
+The API is provider-neutral internally, with an OpenCode adapter as the first runtime backend.
 
 Scheduled generation uses a short renewable database lease rather than holding
 an advisory-lock connection while collecting data. A schedule records a

@@ -3,26 +3,10 @@ import assert from "node:assert/strict";
 import { generateBriefingWithFallback } from "./briefing-fallback";
 // Keep the client and error class in the same module instance on Node 20/tsx.
 // Mixing dynamic and static imports gives instanceof a different constructor.
-import { LlmProviderError, OpenCodeLlmClient, createLlmClientFromEnv, getLlmRuntimeConfig, type LlmClient } from "./llm";
+import { LlmProviderError, OpenCodeLlmClient, getLlmRuntimeConfig, type LlmClient } from "./llm";
 const request = { system: "system", prompt: "prompt", schema: {} };
 const context = { briefing_date: "2026-09-15", news: [{ title: "Port closure reported", publisher: "Publisher", url: "https://example.com/report", event_time: "2026-09-15T06:00:00Z" }], intelligence_events: [{ title: "Port investigation" }], counts: { news: 1, podcasts: 0 } };
 const failing = (error: Error): LlmClient => ({ async generateStructured() { throw error; } });
-test("optional source digests make no inference requests and explain their provenance", async () => {
-  const previous = process.env.BRIEFING_LLM_PROVIDER;
-  const originalFetch = globalThis.fetch;
-  process.env.BRIEFING_LLM_PROVIDER = "digest";
-  globalThis.fetch = async () => { throw new Error("Digest must not use inference"); };
-  try {
-    const result = await generateBriefingWithFallback<{ update_text: string }>(createLlmClientFromEnv(), request, context);
-    assert.equal(result.provider, "deterministic");
-    assert.equal(result.metadata.fallback_reason, "configured_source_digest");
-    assert.match(result.output.update_text, /without AI synthesis/);
-    assert.doesNotMatch(result.output.update_text, /temporarily unavailable/);
-  } finally {
-    globalThis.fetch = originalFetch;
-    if (previous == null) delete process.env.BRIEFING_LLM_PROVIDER; else process.env.BRIEFING_LLM_PROVIDER = previous;
-  }
-});
 test("embedded free router 404 publishes an attributed, clearly labelled digest", async () => {
   const result = await generateBriefingWithFallback<{ update_text: string; key_takeaways: string[] }>(failing(new LlmProviderError("OpenCode generation failed: APIError (404): No endpoints available for openrouter/free")), request, context);
   assert.equal(result.provider, "deterministic");

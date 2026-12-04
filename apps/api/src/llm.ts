@@ -1,5 +1,3 @@
-import { LocalBriefingClient } from "./local-inference";
-
 export type LlmStructuredRequest = {
   system: string;
   prompt: string;
@@ -913,20 +911,16 @@ export function createFreeOpenRouterLlmClientFromEnv(options: {
   });
 }
 
-export function createLlmClientFromEnv(scope: "briefing" | "podcast" = "briefing"): LlmClient {
-  const provider = ((scope === "podcast" ? getOptionalEnv("PODCAST_LLM_PROVIDER") : null) || getOptionalEnv("BRIEFING_LLM_PROVIDER") || getOptionalEnv("LLM_PROVIDER") || "opencode").toLowerCase();
+export function createLlmClientFromEnv(): LlmClient {
+  const provider = (getOptionalEnv("BRIEFING_LLM_PROVIDER") || getOptionalEnv("LLM_PROVIDER") || "opencode").toLowerCase();
   if (provider === "opencode") return new OpenCodeLlmClient();
-  if (provider === "ollama") return new LocalBriefingClient();
-  if (provider === "digest") return { async generateStructured() { throw new LlmProviderError("SOURCE_DIGEST_MODE", 503); } };
-  throw new LlmConfigurationError(`Unsupported BRIEFING_LLM_PROVIDER: ${provider}. Supported: opencode, ollama, digest.`);
+  throw new LlmConfigurationError(`Unsupported BRIEFING_LLM_PROVIDER: ${provider}. Currently supported: opencode.`);
 }
 
 export async function checkLlmConnectionFromEnv(): Promise<LlmConnectionCheck> {
   const provider = (getOptionalEnv("BRIEFING_LLM_PROVIDER") || getOptionalEnv("LLM_PROVIDER") || "opencode").toLowerCase();
   if (provider === "opencode") return await new OpenCodeLlmClient().checkConnection();
-  if (provider === "ollama") return await new LocalBriefingClient().checkConnection();
-  if (provider === "digest") return { provider: "deterministic", model: null, reachable: true, latency_ms: 0, metadata: { source_digest: true, external_api_cost: 0 } };
-  throw new LlmConfigurationError(`Unsupported BRIEFING_LLM_PROVIDER: ${provider}. Supported: opencode, ollama, digest.`);
+  throw new LlmConfigurationError(`Unsupported BRIEFING_LLM_PROVIDER: ${provider}. Currently supported: opencode.`);
 }
 
 export function getLlmRuntimeConfig() {
@@ -934,7 +928,6 @@ export function getLlmRuntimeConfig() {
   const model = parseOpenCodeModel();
   return {
     provider,
-    local: { configured: Boolean(getOptionalEnv("LOCAL_LLM_URL")), model: getOptionalEnv("LOCAL_LLM_MODEL"), self_hosted: provider === "ollama" },
     opencode: {
       server_url_configured: Boolean(getOptionalEnv("OPENCODE_SERVER_URL")),
       auth_configured: Boolean(getOptionalEnv("OPENCODE_SERVER_PASSWORD")),

@@ -1,4 +1,3 @@
-process.env.NEWS_TRANSLATION_PROVIDER = "openrouter";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { LlmClient } from "./llm";
@@ -36,41 +35,6 @@ async function withEnabledRuntime<T>(key: string, action: () => Promise<T>): Pro
 
 const freshBudget = { request_count: 0, automatic_request_count: 0, input_characters: 0,
   token_units_reserved: 0, next_attempt_at: null, last_status: null };
-
-test("self-hosted worker runs without an OpenRouter key or external quota requests", async () => {
-  const { getNewsTranslationRuntimeConfig, runPendingNewsHeadlineTranslations } = await subject;
-  const names = ["NEWS_TRANSLATION_PROVIDER", "NEWS_TRANSLATION_ENABLED", "TRANSLATION_SERVICE_URL", "OPENROUTER_API_KEY"];
-  const saved = names.map(name => process.env[name]);
-  const originalFetch = globalThis.fetch;
-  let requests = 0;
-  let persisted = false;
-  process.env.NEWS_TRANSLATION_PROVIDER = "libretranslate";
-  process.env.NEWS_TRANSLATION_ENABLED = "true";
-  process.env.TRANSLATION_SERVICE_URL = "http://claritas-translation:5000";
-  delete process.env.OPENROUTER_API_KEY;
-  globalThis.fetch = (async (url) => {
-    requests++;
-    assert.equal(String(url), "http://claritas-translation:5000/translate");
-    return new Response('{"translatedText":["Port closure reported"]}');
-  }) as typeof fetch;
-  try {
-    assert.equal(getNewsTranslationRuntimeConfig().available, true);
-    const result = await withMockQueries((sql) => {
-      if (sql.includes("RETURNING") && sql.includes("worker_lease")) return [{ acquired: true }];
-      if (sql.includes("SELECT id,title,summary,language_code FROM pending")) return [{ id: 1, title: "Fermeture du port signalée", summary: null, language_code: "fr" }];
-      if (sql.includes("WITH reservation")) return [{ reserved: true }];
-      if (sql.includes("INSERT INTO item_translation")) persisted = true;
-      if (sql.includes("COUNT(*)::int AS count")) return [{ count: 0 }];
-      return [{ ...freshBudget }];
-    }, () => runPendingNewsHeadlineTranslations({ targetLanguage: "en" }));
-    assert.equal(result.translated, 1);
-    assert.equal(persisted, true);
-    assert.equal(requests, 1, "one private request and no external quota check");
-  } finally {
-    globalThis.fetch = originalFetch;
-    names.forEach((name, index) => { if (saved[index] == null) delete process.env[name]; else process.env[name] = saved[index]; });
-  }
-});
 
 test("translation guards preserve numbers and reject an untranslated target script without changing source evidence", async () => {
   const { newsTranslationQualityIssue } = await subject;

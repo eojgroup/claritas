@@ -4459,7 +4459,7 @@ export default function ClaritasDashboard() {
                 <div className="live-state hidden lg:flex items-center gap-2 text-xs text-[color:var(--shell-muted)]">
                   <span className="h-2 w-2 rounded-full bg-[color:var(--signal-emerald)]" />
                   <span className="font-semibold text-[color:var(--shell-ink)]">
-                    {activeView === "dashboard" ? "Overview" : activeView === "admin" ? "Operations" : activeView === "profile" ? "Account" : "Policies"}
+                    {activeView === "dashboard" ? "Overview" : activeView === "admin" ? "Operations" : activeView === "profile" ? "Account" : activeView === "podcasts" ? "Podcasts" : "Policies"}
                   </span>
                   <span>{activeView === "dashboard" ? overview?.generated_at ? `Updated ${formatExactTimestamp(overview.generated_at)}` : "Loading…" : `Updated ${latestEventLabel}`}</span>
                 </div>

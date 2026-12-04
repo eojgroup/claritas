@@ -39,11 +39,6 @@ data:
   # license. Administrator access remains available for operations.
   PAYWALL_ENABLED: "true"
   ACCESS_MODE: "license"
-  # Preserve synthesis until a private model passes quality and latency checks.
-  # Optional zero-inference source digests: BRIEFING_LLM_PROVIDER=digest.
-  BRIEFING_LLM_PROVIDER: "opencode"
-  # Podcast extraction has its own route, independent of briefing policy.
-  PODCAST_LLM_PROVIDER: "opencode"
   PAYWALL_BYPASS_ROLES: "admin"
   # Daily briefings are text-only. Disabling OpenCode tools allows routing to
   # free/non-tool-capable models and prevents unnecessary container access.
@@ -51,9 +46,6 @@ data:
   # Non-English headlines are translated by the independent worker. Summaries stay
   # opt-in and are generated only when a user opens a story.
   NEWS_TRANSLATION_ENABLED: "true"
-  # Keep the current provider until the private translator is deployed and verified.
-  # Cutover: NEWS_TRANSLATION_PROVIDER=libretranslate and TRANSLATION_SERVICE_URL=<private origin>.
-  NEWS_TRANSLATION_PROVIDER: "openrouter"
   NEWS_TRANSLATION_TARGET_LANGUAGES: "en"
   # Candidates are loaded in a broad window, then sent in small independently
   # persisted chunks. Every provider attempt consumes one durable UTC-day
