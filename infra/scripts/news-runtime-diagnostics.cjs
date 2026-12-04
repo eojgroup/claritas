@@ -191,12 +191,18 @@ async function main() {
       max(title_generated_at) AS latest FROM item_translation GROUP BY provider,model`);
     const translationRetries = await client.query(`SELECT target_language_code,count(*)::int AS retrying,
       min(next_attempt_at) AS next_attempt FROM news_translation_retry GROUP BY target_language_code`);
+    const translationDispatch = await client.query(`SELECT target_language_code,last_status,next_attempt_at,last_reason
+      FROM news_translation_dispatch`);
+    const recentTranslationFailures = await client.query(`SELECT provider_status,last_error,count(*)::int AS count
+      FROM news_translation_retry WHERE updated_at > now()-interval '30 minutes'
+      GROUP BY provider_status,last_error ORDER BY count(*) DESC LIMIT 5`);
     const translationConfig = require(process.cwd() + "/dist/news-translation.js").getNewsTranslationRuntimeConfig();
     console.log(JSON.stringify({ translation_runtime: {
       provider: process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate",
       private_service_configured: Boolean(process.env.TRANSLATION_SERVICE_URL),
       available: translationConfig.available,
       provider_cache: translationProviders.rows, retries: translationRetries.rows,
+      dispatch: translationDispatch.rows, recent_failures: recentTranslationFailures.rows,
       enabled: process.env.NEWS_TRANSLATION_ENABLED !== "false",
       key_configured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
       model: translationConfig.model,
