@@ -61,6 +61,12 @@ jobs:
           kubectl -n "$NAMESPACE" get events --field-selector involvedObject.name=claritas-translation-0 -o json |
             jq '[.items[] | {reason,message,lastTimestamp}] | sort_by(.lastTimestamp) | .[-8:]'
 
+      - name: Inspect translation smoke-test output
+        run: |
+          if [ "$(kubectl -n "$NAMESPACE" get statefulset claritas-translation -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" = "1" ]; then
+            kubectl -n "$NAMESPACE" exec -i statefulset/claritas-translation -c translation -- ./venv/bin/python - < infra/scripts/verify-translation.py || true
+          fi
+
       - name: Collect sanitized diagnostics from every API pod
         run: |
           set -euo pipefail

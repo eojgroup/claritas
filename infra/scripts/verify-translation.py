@@ -29,7 +29,7 @@ for source, text in samples.items():
     result = call("/translate", {"q": [text], "source": source, "target": "en", "format": "text"})
     output = result["translatedText"]
     assert isinstance(output, list) and len(output) == 1 and output[0].strip(), "Empty translation"
+    print(json.dumps({"source": source, "target": "en", "seconds": round(time.monotonic() - started, 2), "translation": output[0]}), flush=True)
     assert output[0] != text and "6" in output[0], "Untranslated text or numeric evidence lost"
     assert re.search(r"[A-Za-z]{3}", output[0]), "Wrong target script"
-    print(json.dumps({"source": source, "target": "en", "seconds": round(time.monotonic() - started, 2), "translation": output[0]}), flush=True)
 print(json.dumps({"supported_languages": len(languages), "checks": "passed"}), flush=True)
