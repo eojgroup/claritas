@@ -41,6 +41,12 @@ spec:
           env:
             - name: CLARITAS_RUNTIME_ROLE
               value: api
+            - name: ACCESS_MODE
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: ACCESS_MODE, optional: true } }
+            - name: PAYWALL_ENABLED
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: PAYWALL_ENABLED, optional: true } }
+            - name: PAYWALL_BYPASS_ROLES
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: PAYWALL_BYPASS_ROLES, optional: true } }
             - name: OPENWEATHER_API_KEY
               valueFrom: { secretKeyRef: { name: claritas-openweather, key: OPENWEATHER_API_KEY, optional: true } }
             - name: COPERNICUS_CLIENT_ID
@@ -283,6 +289,10 @@ spec:
               valueFrom: { configMapKeyRef: { name: claritas-config, key: OPENCODE_DISABLE_TOOLS, optional: true } }
             - name: NEWS_TRANSLATION_ENABLED
               valueFrom: { configMapKeyRef: { name: claritas-config, key: NEWS_TRANSLATION_ENABLED, optional: true } }
+            - name: NEWS_TRANSLATION_PROVIDER
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: NEWS_TRANSLATION_PROVIDER, optional: true } }
+            - name: TRANSLATION_SERVICE_URL
+              valueFrom: { configMapKeyRef: { name: claritas-config, key: TRANSLATION_SERVICE_URL, optional: true } }
             - name: NEWS_TRANSLATION_TARGET_LANGUAGES
               valueFrom: { configMapKeyRef: { name: claritas-config, key: NEWS_TRANSLATION_TARGET_LANGUAGES, optional: true } }
             - name: NEWS_TRANSLATION_BATCH_SIZE

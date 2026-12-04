@@ -1251,6 +1251,15 @@ jobs:
           wait_rollout opencode
           wait_rollout keycloak
 
+      - name: Verify private translation through API and worker runtime settings
+        run: |
+          set -euo pipefail
+          for deployment in claritas-api claritas-worker; do
+            timeout --signal=TERM --kill-after=5s 120s \
+              kubectl -n "$NAMESPACE" exec -i deployment/"$deployment" -c "$deployment" -- node - \
+              < infra/scripts/verify-local-translation-runtime.cjs
+          done
+
       - name: 🩺 Verify ingestion and scheduler runtime configuration
         run: |
           set -euo pipefail
