@@ -55,6 +55,9 @@ jobs:
           }]'
           kubectl -n "$NAMESPACE" top pods -l app=claritas-translation --containers || true
           kubectl -n "$NAMESPACE" logs statefulset/claritas-translation -c install-models --tail=12 || true
+          kubectl -n "$NAMESPACE" exec claritas-translation-0 -c install-models -- sh -c '
+            du -sh /home/libretranslate/.local 2>/dev/null
+            find /home/libretranslate/.local/share/argos-translate/packages -name metadata.json 2>/dev/null | wc -l' || true
           kubectl -n "$NAMESPACE" get events --field-selector involvedObject.name=claritas-translation-0 -o json |
             jq '[.items[] | {reason,message,lastTimestamp}] | sort_by(.lastTimestamp) | .[-8:]'
 
