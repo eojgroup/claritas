@@ -474,6 +474,12 @@ resource "google_sql_database_instance" "pg" {
     activation_policy = "ALWAYS"
     edition           = "ENTERPRISE"
 
+    # Preserve the existing IAM database login setting during reconciliation.
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+
     backup_configuration {
       enabled                        = true
       point_in_time_recovery_enabled = true
