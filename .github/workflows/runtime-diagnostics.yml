@@ -44,6 +44,16 @@ jobs:
           location: ${{ env.REGION }}
           project_id: ${{ env.PROJECT_ID }}
           use_auth_provider: false
+      - name: Inspect private translator capacity
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" get pods -l app=claritas-translation -o json | jq '[.items[] | {
+            name:.metadata.name, node:.spec.nodeName, phase:.status.phase,
+            containers:[.status.containerStatuses[]? | {name,ready,restartCount,lastTermination:.lastState.terminated.reason}],
+            resources:[.spec.containers[] | {name,resources}]
+          }]'
+          kubectl -n "$NAMESPACE" top pods -l app=claritas-translation --containers || true
+
       - name: Collect sanitized diagnostics from every API pod
         run: |
           set -euo pipefail

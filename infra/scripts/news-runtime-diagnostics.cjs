@@ -186,10 +186,20 @@ async function main() {
       WHERE usage_date = (now() AT TIME ZONE 'UTC')::date`);
     const translationCache = await client.query(`SELECT max(title_generated_at) AS latest_translation,
       count(*)::int AS retained_translations FROM item_translation`);
+    const translationProviders = await client.query(`SELECT provider,model,count(*)::int AS retained,
+      count(*) FILTER (WHERE title_generated_at > now()-interval '1 hour')::int AS generated_last_hour,
+      max(title_generated_at) AS latest FROM item_translation GROUP BY provider,model`);
+    const translationRetries = await client.query(`SELECT target_language_code,count(*)::int AS retrying,
+      min(next_attempt_at) AS next_attempt FROM news_translation_retry GROUP BY target_language_code`);
+    const translationConfig = require(process.cwd() + "/dist/news-translation.js").getNewsTranslationRuntimeConfig();
     console.log(JSON.stringify({ translation_runtime: {
+      provider: process.env.NEWS_TRANSLATION_PROVIDER || "libretranslate",
+      private_service_configured: Boolean(process.env.TRANSLATION_SERVICE_URL),
+      available: translationConfig.available,
+      provider_cache: translationProviders.rows, retries: translationRetries.rows,
       enabled: process.env.NEWS_TRANSLATION_ENABLED !== "false",
       key_configured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
-      model: process.env.NEWS_TRANSLATION_MODEL || "openrouter/free",
+      model: translationConfig.model,
       targets: process.env.NEWS_TRANSLATION_TARGET_LANGUAGES || "en",
       cache: translationCache.rows[0], usage: translationUsage.rows[0] || null,
     } }));
