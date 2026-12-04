@@ -27,8 +27,8 @@ test("billing links require HTTPS and never accept embedded credentials or execu
 });
 
 test("account licenses grant access only while active and are isolated per account", async (t) => {
-  const { pool } = await import("./db");
-  const { resolveBillingAccessState, getBillingPublicUrls } = await import("./billing");
+  const { pool } = require("./db") as typeof import("./db");
+  const { resolveBillingAccessState, getBillingPublicUrls } = require("./billing") as typeof import("./billing");
   const names = ["ACCESS_MODE", "PAYWALL_ENABLED", "BILLING_CHECKOUT_URL"];
   const saved = names.map(name => process.env[name]);
   let status = "active";

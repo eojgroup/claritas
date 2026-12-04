@@ -1,0 +1,96 @@
+# Private CPU-only MT, isolated from the reader and acquisition node pools.
+apiVersion: v1
+kind: Service
+metadata:
+  name: claritas-translation
+  namespace: claritas
+spec:
+  selector: { app: claritas-translation }
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: claritas-translation
+  namespace: claritas
+spec:
+  serviceName: claritas-translation
+  replicas: 1
+  selector:
+    matchLabels: { app: claritas-translation }
+  template:
+    metadata:
+      labels: { app: claritas-translation }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1032
+        runAsGroup: 1032
+        fsGroup: 1032
+        fsGroupChangePolicy: OnRootMismatch
+      nodeSelector:
+        claritas-inference: translation
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: claritas-translation
+          effect: NoSchedule
+      initContainers:
+        - name: install-models
+          image: libretranslate/libretranslate:v1.10.0
+          command: ["./venv/bin/python", "scripts/install_models.py", "--update"]
+          env:
+            - { name: XDG_CACHE_HOME, value: /home/libretranslate/.local/cache }
+            - { name: OMP_NUM_THREADS, value: "1" }
+            - { name: OPENBLAS_NUM_THREADS, value: "1" }
+          resources:
+            requests: { cpu: "250m", memory: "1Gi" }
+            limits: { cpu: "1", memory: "2Gi" }
+          volumeMounts:
+            - { name: models, mountPath: /home/libretranslate/.local }
+      containers:
+        - name: translation
+          image: libretranslate/libretranslate:v1.10.0
+          # Recycle after each request so multilingual models never accumulate
+          # in one worker's RAM. Model files remain on the persistent volume.
+          command: ["./venv/bin/gunicorn"]
+          args: ["--workers", "1", "--threads", "1", "--max-requests", "1", "--timeout", "90", "--bind", "0.0.0.0:5000", "wsgi:app()"]
+          ports:
+            - containerPort: 5000
+          env:
+            - { name: XDG_CACHE_HOME, value: /home/libretranslate/.local/cache }
+            - { name: LT_DISABLE_WEB_UI, value: "true" }
+            - { name: LT_DISABLE_FILES_TRANSLATION, value: "true" }
+            - { name: LT_THREADS, value: "1" }
+            - { name: LT_CHAR_LIMIT, value: "8000" }
+            - { name: LT_BATCH_LIMIT, value: "2" }
+            - { name: ARGOS_CHUNK_TYPE, value: "MINISBD" }
+            - { name: OMP_NUM_THREADS, value: "1" }
+            - { name: OPENBLAS_NUM_THREADS, value: "1" }
+          resources:
+            requests: { cpu: "250m", memory: "2Gi" }
+            limits: { cpu: "1", memory: "2560Mi" }
+          volumeMounts:
+            - { name: models, mountPath: /home/libretranslate/.local }
+          startupProbe:
+            httpGet: { path: /health, port: 5000 }
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 20
+          readinessProbe:
+            httpGet: { path: /health, port: 5000 }
+            periodSeconds: 30
+            timeoutSeconds: 30
+            failureThreshold: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: models
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: standard-rwo
+        resources:
+          requests:
+            storage: 50Gi

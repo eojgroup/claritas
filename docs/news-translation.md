@@ -1,5 +1,12 @@
 # Lightweight news translation
 
+Production now selects private LibreTranslate/Argos machine translation in the
+existing GKE cluster. See the [deployment and cost runbook](operations/self-hosted-translation.md).
+The OpenRouter-specific limits and accounting below apply only to the explicit
+legacy rollback provider. Local translation makes no external inference or quota
+requests and retains the same source cache, quality checks and durable work limits.
+On-demand summaries translate retained source excerpts rather than synthesize new prose.
+
 Claritas keeps publisher content as immutable source evidence and stores AI
 presentation text separately. The current interface language is English, but
 translations are keyed by a normalized BCP 47 target language so another

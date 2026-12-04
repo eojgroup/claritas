@@ -386,6 +386,24 @@ jobs:
           kubectl -n "${NAMESPACE}" apply -f infra/k8s/flyway-sa.yaml
           kubectl -n "${NAMESPACE}" apply -f infra/k8s/keycloak-sa.yaml
 
+      - name: Verify private machine translation before switching providers
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" apply -f infra/k8s/translation.yaml
+          if ! kubectl -n "$NAMESPACE" rollout status statefulset/claritas-translation --timeout=3600s; then
+            kubectl -n "$NAMESPACE" get pods -l app=claritas-translation -o wide
+            kubectl -n "$NAMESPACE" describe pods -l app=claritas-translation
+            kubectl -n "$NAMESPACE" logs statefulset/claritas-translation -c install-models --tail=50 || true
+            exit 1
+          fi
+          kubectl -n "$NAMESPACE" exec -i statefulset/claritas-translation -c translation -- ./venv/bin/python - < infra/scripts/verify-translation.py
+          kubectl -n "$NAMESPACE" get pods -l app=claritas-translation -o json | node -e '
+            let text="";process.stdin.on("data",c=>text+=c);process.stdin.on("end",()=>{
+              for(const pod of JSON.parse(text).items) for(const c of pod.status.containerStatuses||[]) {
+                if(c.restartCount>0 || c.lastState?.terminated?.reason==="OOMKilled") throw Error("Translation pod restarted during verification");
+              }
+            });'
+
       - name: ⚙️ Apply ConfigMaps
         env:
           BRIEFING_LLM_PROVIDER: ${{ secrets.BRIEFING_LLM_PROVIDER }}

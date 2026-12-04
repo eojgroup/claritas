@@ -1,3 +1,4 @@
+process.env.NEWS_TRANSLATION_PROVIDER = "openrouter";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {

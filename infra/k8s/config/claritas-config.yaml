@@ -46,21 +46,23 @@ data:
   # Non-English headlines are translated by the independent worker. Summaries stay
   # opt-in and are generated only when a user opens a story.
   NEWS_TRANSLATION_ENABLED: "true"
+  NEWS_TRANSLATION_PROVIDER: "libretranslate"
+  TRANSLATION_SERVICE_URL: "http://claritas-translation:5000"
   NEWS_TRANSLATION_TARGET_LANGUAGES: "en"
   # Candidates are loaded in a broad window, then sent in small independently
-  # persisted chunks. Every provider attempt consumes one durable UTC-day
-  # reservation. The automatic sub-cap leaves capacity for reader requests.
+  # persisted chunks. CPU work retains durable UTC-day limits, independent of
+  # external API quotas. The automatic sub-cap leaves capacity for reader requests.
   NEWS_TRANSLATION_BATCH_SIZE: "100"
   NEWS_TRANSLATION_MODEL: "openrouter/free"
-  NEWS_TRANSLATION_CHUNK_SIZE: "25"
+  NEWS_TRANSLATION_CHUNK_SIZE: "10"
   NEWS_TRANSLATION_MAX_CHUNK_SOURCE_CHARACTERS: "8000"
   NEWS_TRANSLATION_MAX_RETRIES: "1"
   NEWS_TRANSLATION_MAX_OUTPUT_TOKENS: "4096"
   NEWS_TRANSLATION_POLL_SECONDS: "60"
-  NEWS_TRANSLATION_MAX_DAILY_REQUESTS: "30"
-  NEWS_TRANSLATION_MAX_AUTOMATIC_DAILY_REQUESTS: "24"
-  NEWS_TRANSLATION_MAX_DAILY_CHARACTERS: "250000"
-  NEWS_TRANSLATION_MAX_DAILY_TOKEN_UNITS: "350000"
+  NEWS_TRANSLATION_MAX_DAILY_REQUESTS: "500"
+  NEWS_TRANSLATION_MAX_AUTOMATIC_DAILY_REQUESTS: "450"
+  NEWS_TRANSLATION_MAX_DAILY_CHARACTERS: "2000000"
+  NEWS_TRANSLATION_MAX_DAILY_TOKEN_UNITS: "3000000"
   NEWS_TRANSLATION_SUMMARY_MAX_WORDS: "55"
   # Deterministic classification/ranking is local and bounded. A durable lease
   # prevents multiple API replicas from processing the same assessment batch.
