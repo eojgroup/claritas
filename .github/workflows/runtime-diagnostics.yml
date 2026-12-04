@@ -82,4 +82,10 @@ jobs:
               echo "::warning::Logs unavailable for pod/$pod; continuing to durable run diagnostics."
             fi
           done
+          for worker in $(kubectl -n "$NAMESPACE" get pods -l app=claritas-worker -o jsonpath='{.items[*].metadata.name}'); do
+            kubectl -n "$NAMESPACE" exec "$worker" -c claritas-worker -- node -e '
+              const cfg=require("./dist/news-translation.js").getNewsTranslationRuntimeConfig();
+              console.log(JSON.stringify({worker_translation:{role:process.env.CLARITAS_RUNTIME_ROLE,provider:process.env.NEWS_TRANSLATION_PROVIDER,private_service_configured:Boolean(process.env.TRANSLATION_SERVICE_URL),available:cfg.available}}));'
+            kubectl -n "$NAMESPACE" logs "$worker" -c claritas-worker --since=15m --tail=2000 | node infra/scripts/news-runtime-diagnostics.cjs --logs
+          done
           kubectl -n "$NAMESPACE" exec -i "${pods[0]}" -c claritas-api -- node - "$RUN_ID" < infra/scripts/news-runtime-diagnostics.cjs

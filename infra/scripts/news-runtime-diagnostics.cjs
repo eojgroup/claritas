@@ -69,7 +69,7 @@ function classifyError(value) {
 function counters(value = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const output = {};
-  for (const key of ["fetched", "accepted", "selected", "inserted", "updated", "unchanged", "skipped", "candidates", "budget", "gkg_sampled", "gkg_archives_scanned", "gkg_canonical_country_url_probes", "persistence_failures", "alias_synchronization_failures", "duration_ms", "assessed", "feed_candidates", "minutes_scanned", "minutes_missing", "known_urls", "quota_omitted", "skipped_backlog_minutes", "expired_retry_minutes"]) {
+  for (const key of ["fetched", "accepted", "selected", "inserted", "updated", "unchanged", "skipped", "candidates", "budget", "gkg_sampled", "gkg_archives_scanned", "gkg_canonical_country_url_probes", "persistence_failures", "alias_synchronization_failures", "duration_ms", "assessed", "feed_candidates", "minutes_scanned", "minutes_missing", "known_urls", "quota_omitted", "skipped_backlog_minutes", "expired_retry_minutes", "requested", "translated", "failed", "remaining", "requests_reserved", "summaries_generated", "summaries_insufficient"]) {
     if (typeof value[key] === "number" && Number.isFinite(value[key])) output[key] = value[key];
   }
   for (const key of ["quality_rejections", "persistence_failure_classes"]) {
