@@ -26,7 +26,7 @@ samples = {
 for source, text in samples.items():
     assert "en" in supported.get(source, []), f"Missing {source}->en model"
     started = time.monotonic()
-    result = call("/translate", {"q": [text], "source": source, "target": "en", "format": "text"})
+    result = call("/translate", {"q": [text], "source": source, "target": "en", "format": "text", "glossary": {"6": "6"}})
     output = result["translatedText"]
     assert isinstance(output, list) and len(output) == 1 and output[0].strip(), "Empty translation"
     print(json.dumps({"source": source, "target": "en", "seconds": round(time.monotonic() - started, 2), "translation": output[0]}), flush=True)

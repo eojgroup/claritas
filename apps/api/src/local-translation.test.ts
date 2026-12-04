@@ -16,11 +16,12 @@ test("machine translation sends source text as data to the private service and p
     return new Response(JSON.stringify({ translatedText: ["Port closure reported", "Source description translated faithfully."] }));
   }) as typeof fetch;
   try {
-    const response = await new LocalTranslationClient().generateStructured<{ translations: any[] }>({ system: "Unused by the translation engine", schema: {}, prompt: JSON.stringify({ target_language_code: "en", items: [{ item_id: 4, source_language_code: "fr", source_title: "Fermeture du port signalée", source_summary_excerpt: "Description de la source." }] }) });
+    const response = await new LocalTranslationClient().generateStructured<{ translations: any[] }>({ system: "Unused by the translation engine", schema: {}, prompt: JSON.stringify({ target_language_code: "en", items: [{ item_id: 4, source_language_code: "fr", source_title: "Fermeture du port après un séisme de magnitude 6,2", source_summary_excerpt: "Description de la source." }] }) });
     assert.equal(requests[0].url, "http://claritas-translation:5000/translate");
-    assert.deepEqual(requests[0].body.q, ["Fermeture du port signalée", "Description de la source."]);
+    assert.deepEqual(requests[0].body.q, ["Fermeture du port après un séisme de magnitude 6,2", "Description de la source."]);
     assert.equal(requests[0].body.source, "fr");
     assert.equal(requests[0].body.target, "en");
+    assert.deepEqual(requests[0].body.glossary, { "6,2": "6,2" });
     assert.equal(response.output.translations[0].item_id, 4);
     assert.equal(response.provider, "libretranslate");
     assert.equal(response.metadata.external_api_cost, 0);
@@ -41,7 +42,7 @@ test("unsupported translation languages do not discard successful items or trigg
   try {
     const response = await new LocalTranslationClient().generateStructured<{ translations: Array<{ item_id: number }> }>({ system: "", schema: {}, prompt: JSON.stringify({ target_language_code: "en", items: [
       { item_id: 1, source_language_code: "xyz", source_title: "Unsupported" },
-      { item_id: 2, source_language_code: "fr", source_title: "Fermeture du port signalée" },
+      { item_id: 2, source_language_code: "fr", source_title: "Fermeture du port après un séisme de magnitude 6,2" },
     ] }) });
     assert.deepEqual(response.output.translations.map(item => item.item_id), [2]);
     assert.equal(calls, 2);

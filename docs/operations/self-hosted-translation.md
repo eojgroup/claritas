@@ -32,7 +32,9 @@ release applies `infra/k8s/translation.yaml`, installs all models supplied by
 the model index to the persistent volume, waits for readiness, and runs
 `infra/scripts/verify-translation.py` inside the cluster. The check covers French,
 Spanish, Arabic, Russian, Chinese and German to English, including numeric
-preservation, target script and empty/unchanged-output checks. It prints timings
+preservation, target script and empty/unchanged-output checks. Numeric terms
+are supplied as identity glossary entries so a model cannot spell out or
+substitute source quantities before the strict numeric-evidence checks. It prints timings
 and translated samples for review. The release rejects container restarts/OOM
 before applying the application ConfigMap that selects local translation.
 

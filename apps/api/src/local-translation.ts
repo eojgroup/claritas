@@ -46,8 +46,12 @@ export class LocalTranslationClient implements LlmClient {
       const q = [item.source_title, ...(item.source_summary_excerpt ? [item.source_summary_excerpt] : [])];
       if (Date.now() >= deadline) { firstFailure ??= new LlmProviderError("Translation batch deadline exceeded.", 504); break; }
       try {
+        // MT can spell digits out (for example 6 -> six). Preserve source
+        // quantities verbatim so downstream numeric-evidence checks stay strict.
+        const numericTerms = [...new Set(q.flatMap(text => text.match(/\p{Decimal_Number}+(?:[.,]\p{Decimal_Number}+)*/gu) ?? []))].slice(0, 200);
+        const glossary = Object.fromEntries(numericTerms.map(term => [term, term]));
         const result = await localJSON(`${this.baseURL}/translate`, { q, source: source === "und" ? "auto" : source,
-          target: language(input.target_language_code), format: "text" }, Math.max(1, deadline - Date.now()));
+          target: language(input.target_language_code), format: "text", glossary }, Math.max(1, deadline - Date.now()));
         if (!Array.isArray(result.translatedText) || result.translatedText.length !== q.length || result.translatedText.some((s: unknown) => typeof s !== "string" || !s.trim())) throw new LlmProviderError("Translation service returned an incomplete batch.");
         translations.push({ item_id: item.item_id, translated_title: result.translatedText[0], summary: result.translatedText[1] ?? null });
       } catch (error) { firstFailure ??= error; }
