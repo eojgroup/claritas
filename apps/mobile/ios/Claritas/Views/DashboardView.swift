@@ -5669,6 +5669,7 @@ private struct SignalMapInteractionKey: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            DisclosureGroup(isExpanded: $expanded) {
             Text("Map images: satellite captures from the past 7 days first, then reporting photos. Zoom to reveal more.")
                 .font(.caption2).foregroundStyle(.secondary)
             if overviewOnly, model.intelligenceOverview?.filters.bucket == model.overviewBucket,
@@ -5682,7 +5683,6 @@ private struct SignalMapInteractionKey: View {
                         .font(.caption2).frame(minHeight: 44, alignment: .leading)
                 }.buttonStyle(.plain).accessibilityLabel("Open mapped development: \(event.title)")
             }
-            DisclosureGroup(isExpanded: $expanded) {
                 Text((overviewOnly ? "Country colours show signal relevance: importance, high-priority share and unusual increases. This is not a danger rating. " : "Country shading shows \(mode.legend.lowercased()). ") + "Tap a country for its profile. Event pins mark mapped locations; tap a pin to open the story. Red/orange event pins have critical/high reported severity, beige medium and grey low. A number groups nearby events. A beige ring or photo indicates imagery linked to that event. Reports with only a country still contribute to overview country shading.")
                     .font(.caption2).foregroundStyle(.secondary)
             } label: {

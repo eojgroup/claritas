@@ -14,6 +14,23 @@ final class OverviewMapPinTests: XCTestCase {
         XCTAssertEqual(result.first?.domains, ["news", "social"])
     }
 
+    func testCountryRegionKeepsTheMiddleEastOutOfTheAfricaSlot() {
+        var iraq = pin("IQ", 33, 44, 100)
+        iraq.mapRegion = "Asia"
+        var japan = pin("JP", 36, 138, 90)
+        japan.mapRegion = "Asia"
+        var ghana = pin("GH", 8, -1, 60)
+        ghana.mapRegion = "Africa"
+        XCTAssertEqual(OverviewMapPin.select([iraq, japan, ghana], limit: 2).map(\.id), ["IQ", "GH"])
+    }
+
+    func testPreviousSnapshotsRemainReadableWithoutRegionMetadata() throws {
+        let data = Data(#"{"id":"one","latitude":50,"longitude":10,"title":"Port update","country":"DE","domains":["news"],"priority":0.8}"#.utf8)
+        let value = try JSONDecoder().decode(OverviewMapPin.self, from: data)
+        XCTAssertNil(value.mapRegion)
+        XCTAssertEqual(OverviewMapPin.select([value]).first?.id, "one")
+    }
+
     func testInvalidCoordinatesDuplicatesAndEmptyDataDoNotCreateMarkers() {
         let valid = pin("one", 50, 10, 50)
         let result = OverviewMapPin.select([valid, valid, pin("bad", .nan, 10, 1), pin("ocean", 100, 20, 1), pin("infinity", 0, 0, .infinity)])

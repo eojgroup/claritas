@@ -161,10 +161,10 @@ enum WidgetSnapshotStore {
                 guard let lat = event.latitude, let lon = event.longitude else { return nil }
                 return OverviewMapPin(id: event.id, latitude: lat, longitude: lon, title: event.title,
                     country: event.primary_country_iso2, domains: event.signal_domains ?? [event.origin_domain ?? "news"],
-                    priority: event.priority_score ?? event.relevance_score)
+                    priority: event.priority_score ?? event.relevance_score, mapRegion: event.map_region)
             }).map { pin in
                 ["id": pin.id, "latitude": pin.latitude, "longitude": pin.longitude, "title": pin.title,
-                 "country": pin.country ?? "", "domains": pin.domains, "priority": pin.priority] as [String: Any]
+                 "country": pin.country ?? "", "domains": pin.domains, "priority": pin.priority, "mapRegion": pin.mapRegion ?? ""] as [String: Any]
             },
             "briefingTitle": bounded(briefing?.title, fallback: "Global intelligence overview", limit: 100),
             "briefingText": bounded(

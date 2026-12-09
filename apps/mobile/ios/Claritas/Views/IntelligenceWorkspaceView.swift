@@ -359,9 +359,6 @@ struct IntelligenceWorkspaceView: View {
                     )
                     if let summary = essentialText(detail.understanding?.what_happened ?? detail.event.summary) {
                         Text(summary).font(.subheadline).lineLimit(5)
-                        if detail.event.summary_translation_status == "translated" {
-                            Text("Translated").font(.caption2).foregroundStyle(.secondary)
-                        }
                     }
                     if let location = essentialText(detail.understanding?.location ?? detail.event.location_name
                         ?? detail.event.primary_country_iso2.flatMap { Locale.current.localizedString(forRegionCode: $0) }) {
