@@ -516,7 +516,7 @@ private struct WatchSignalGlanceView: View {
                         if let selectedCountry { WatchCountryContextView(country: selectedCountry) }
                         Text("Country markers show relevance. Each development brings its sources together.")
                             .font(.system(size: 9)).foregroundStyle(.secondary)
-                    }.font(.caption2)
+                    }
 
                     HStack {
                         Button {
