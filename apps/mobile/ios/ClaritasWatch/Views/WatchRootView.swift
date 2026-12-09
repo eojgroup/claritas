@@ -407,6 +407,7 @@ private struct WatchSignalGlanceView: View {
     @State private var layer: WatchMapLayer = .signals
     @State private var region: WatchMapRegion = .global
     @State private var selectedCountry: String?
+    @State private var showsRegionalContext = false
 
     private var points: [WatchMapPoint] {
         if layer == .signals {
@@ -501,7 +502,15 @@ private struct WatchSignalGlanceView: View {
                     }
 
                     WatchOverviewPulseCard()
-                    DisclosureGroup("Regional context") {
+                    Button { showsRegionalContext.toggle() } label: {
+                        HStack {
+                            Text("Regional context")
+                            Spacer()
+                            Image(systemName: showsRegionalContext ? "chevron.up" : "chevron.down")
+                        }.font(.caption2).frame(minHeight: 44)
+                    }.buttonStyle(.bordered)
+                    .accessibilityValue(showsRegionalContext ? "Expanded" : "Collapsed")
+                    if showsRegionalContext {
                         WatchScopeMarketsGlance(country: selectedCountry)
                         NavigationLink { WatchScopedTransportBrowser(country: selectedCountry) } label: { Label("Transport", systemImage: "ferry") }.font(.caption2)
                         if let selectedCountry { WatchCountryContextView(country: selectedCountry) }

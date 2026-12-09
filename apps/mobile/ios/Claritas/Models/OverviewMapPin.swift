@@ -31,4 +31,3 @@ struct OverviewMapPin: Codable, Identifiable {
         return Array((leaders + ranked.filter { !leaderIDs.contains($0.id) }).prefix(limit))
     }
 }
-

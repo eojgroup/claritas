@@ -63,17 +63,17 @@ embedded WidgetKit extension targets:
 
 ## Widget configuration and data contract
 
-- On iOS/iPadOS 17 or newer, add **Claritas scoped intelligence**, long-press it,
-  and choose a country plus one of Overview, News, Markets, Weather, or
-  Transport. **Claritas global overview** remains available on iOS/iPadOS 16
-  and newer as a zero-configuration overview.
-- On watchOS 10 or newer, edit the Claritas complication/widget to choose the
-  same country and domain. Inline, circular, and rectangular accessory families
-  use the same scope and freshness state.
+- Add the Claritas overview widget on iPhone or iPad. It shows a shared world
+  map with saved priority developments and their source types. Small, medium,
+  large and iPad extra-large sizes use the same presentation snapshot. Choose a
+  country in the configurable version; installed legacy widgets remain valid.
+- Watch rectangular and circular widgets use the same lightweight map renderer;
+  the inline complication keeps its compact text summary. Country scope and
+  freshness remain visible, including when data is stale.
 - Widgets read a bounded presentation snapshot from the configured App Group;
   they never store an auth token or make an authenticated API request. Open the
   containing app after first install/sign-in so it can populate the snapshot.
-- The snapshot refreshes after news, market, weather, and transport updates.
+- The snapshot refreshes after development, news, market, weather, and transport updates.
   News search, archive and category filters preserve the last unfiltered recent
   widget snapshot and its original freshness time.
   A visible stale state is shown after two hours instead of presenting old data

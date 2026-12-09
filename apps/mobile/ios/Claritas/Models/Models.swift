@@ -4431,4 +4431,3 @@ struct TranslationAdminSnapshot: Decodable {
     }
     let runtime: Runtime; let service: Service; let totals: Totals; let usage: Usage; let queue: [QueueItem]
 }
-
