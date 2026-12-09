@@ -18,15 +18,15 @@ private enum ClaritasWidgetPalette {
                            blue: CGFloat(value & 255) / 255, alpha: 1)
         })
     }
-    static let backgroundTop = adaptive(0xFFFAF0, 0x10261C)
-    static let backgroundBottom = adaptive(0xF2EBDD, 0x0B1B28)
-    static let primary = adaptive(0x19382A, 0xF2EBDD)
-    static let secondary = adaptive(0x596B5A, 0xB7C0AF)
-    static let gold = adaptive(0x946326, 0xD7BE88)
-    static let cyan = adaptive(0x31566D, 0x91B1C4)
-    static let green = adaptive(0x2D6045, 0x9FC1A5)
+    static let backgroundTop = adaptive(0xFCF8F1, 0x252321)
+    static let backgroundBottom = adaptive(0xEEE6DB, 0x1C1B1A)
+    static let primary = adaptive(0x302C28, 0xEEE6DB)
+    static let secondary = adaptive(0x6E655B, 0xC2B8AC)
+    static let gold = adaptive(0xA04B1D, 0xF3AB70)
+    static let cyan = adaptive(0x71675C, 0xC5B9AA)
+    static let green = adaptive(0x776453, 0xC5B9AA)
     static let orange = adaptive(0xA74720, 0xECA168)
-    static let card = adaptive(0xEAE2D1, 0x1E392D)
+    static let card = adaptive(0xEDE5D9, 0x35312D)
 
     static var background: LinearGradient {
         LinearGradient(
@@ -166,10 +166,9 @@ struct ClaritasWidgetCountryQuery: EntityStringQuery {
 @available(iOS 17.0, *)
 struct ClaritasWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Claritas overview"
-    static var description = IntentDescription("Choose a country and the signal domain that is most useful at a glance.")
+    static var description = IntentDescription("A map of priority developments, with their sources together. Choose a country to focus.")
 
-    @Parameter(title: "Domain", default: .overview)
-    var domain: ClaritasWidgetDomain
+    var domain: ClaritasWidgetDomain = .overview
 
     @Parameter(title: "Country")
     var country: ClaritasWidgetCountry?
@@ -237,6 +236,7 @@ private struct ClaritasWidgetSnapshot {
     let global: ClaritasScopeSnapshot
     let countries: [ClaritasScopeSnapshot]
     let freshness: ClaritasWidgetFreshness
+    var mapPins: [OverviewMapPin] = []
 
     static let placeholder = ClaritasWidgetSnapshot(
         briefingTitle: "Global intelligence overview",
@@ -326,7 +326,10 @@ private enum ClaritasWidgetSnapshotLoader {
                 defaultCountry: string(values["defaultCountry"])?.uppercased() ?? "GLOBAL",
                 global: global,
                 countries: countries,
-                freshness: freshness
+                freshness: freshness,
+                mapPins: (values["mapPins"] as? [[String: Any]]).flatMap { rows in
+                    (try? JSONSerialization.data(withJSONObject: rows)).flatMap { try? JSONDecoder().decode([OverviewMapPin].self, from: $0) }
+                } ?? []
             )
         }
 
@@ -555,7 +558,7 @@ private struct ClaritasConfigurableBriefingWidget: Widget {
         }
         .configurationDisplayName("Claritas scoped intelligence")
         .description("A country-scoped overview of news, markets, weather or transport signals.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
         .contentMarginsDisabled()
     }
 }
@@ -567,7 +570,7 @@ private struct ClaritasLegacyBriefingWidget: Widget {
         }
         .configurationDisplayName("Claritas global overview")
         .description("A concise overview of current cross-domain signals.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     }
 }
 
@@ -578,7 +581,9 @@ private struct ClaritasWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
             header
-            if family == .systemSmall {
+            if entry.domain == .overview {
+                mapOverview
+            } else if family == .systemSmall {
                 compactContent
             } else if family == .systemMedium {
                 mediumContent
@@ -594,6 +599,41 @@ private struct ClaritasWidgetView: View {
         .widgetURL(entry.destination)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Claritas \(entry.domain.compactTitle), \(entry.scope.name)")
+    }
+
+    private var overviewPins: [OverviewMapPin] {
+        entry.snapshot.mapPins.filter { entry.scope.code == "GLOBAL" || $0.country == entry.scope.code }
+    }
+
+    private var mapOverview: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if family == .systemMedium {
+                HStack(spacing: 12) {
+                    OverviewMapVisual(pins: overviewPins).frame(maxWidth: .infinity)
+                    overviewHeadline.frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(maxHeight: .infinity)
+            } else {
+                OverviewMapVisual(pins: overviewPins).frame(maxHeight: .infinity)
+                overviewHeadline
+            }
+        }
+    }
+
+    private var overviewHeadline: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(overviewPins.first?.title ?? entry.scope.headline ?? "Open Claritas for developments")
+                .font(family == .systemSmall ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
+                .lineLimit(family == .systemLarge ? 3 : 2)
+            if let pin = overviewPins.first {
+                Text(pin.domains.map { $0.replacingOccurrences(of: "_", with: " ").capitalized }.joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(ClaritasWidgetPalette.secondary).lineLimit(1)
+            }
+            if family == .systemLarge {
+                ForEach(Array(overviewPins.dropFirst().prefix(2))) { pin in
+                    Text("• " + pin.title).font(.caption).lineLimit(2)
+                }
+            }
+        }
     }
 
     private var header: some View {

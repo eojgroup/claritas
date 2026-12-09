@@ -141,9 +141,9 @@ it("uses cached timeline and source headlines while preserving untranslated rows
   expect(screen.getByRole("button", { name: "New translated development" })).toBeTruthy();
   fireEvent.click(screen.getAllByText("1 source")[0]);
   expect(screen.getByRole("link", { name: "Translated source headline" })).toBeTruthy();
-  expect(screen.getAllByText("Original headline")).toHaveLength(2);
+  expect(screen.getAllByText("Translated")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Informe original en español" })).toBeTruthy();
-  expect(screen.getByText("Translation allowance reached")).toBeTruthy();
+  expect(screen.getByText("Original")).toBeTruthy();
 });
 
 it("shows warming as preparation, without zero activity or repeated absence rows", () => {

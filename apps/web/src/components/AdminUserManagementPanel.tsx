@@ -617,7 +617,7 @@ export default function AdminUserManagementPanel() {
                       type="button"
                       onClick={() => void saveUserSubscription(user)}
                       disabled={isSavingSubscription || billingPlanOptions.length === 0}
-                      className="w-full rounded-full border border-sky-600 bg-sky-900/40 px-3 py-2 text-sm font-semibold uppercase tracking-[0.16em] text-sky-100 disabled:opacity-40 sm:w-auto sm:py-1 sm:text-xs"
+                      className="w-full rounded-full border border-[color:var(--shell-strong)] bg-[color:var(--shell-strong)] px-3 py-2 text-sm font-semibold uppercase tracking-[0.16em] text-[color:var(--shell-on-strong)] disabled:opacity-40 sm:w-auto sm:py-1 sm:text-xs"
                     >
                       {isSavingSubscription ? "Saving license…" : "Save license"}
                     </button>

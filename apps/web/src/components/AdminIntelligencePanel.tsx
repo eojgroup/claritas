@@ -109,7 +109,7 @@ export default function AdminIntelligencePanel() {
           { label: "Needs attention", value: attention, detail: "Provider, job, or dead-letter issues", warn: attention > 0 },
         ].map((metric) => (
           <div key={metric.label} className={`rounded-lg border p-3 ${metric.warn ? "border-amber-300 bg-amber-50/70" : "border-[color:var(--shell-border)]"}`}>
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[color:var(--shell-muted)]">{metric.warn ? <AlertTriangle className="h-3 w-3 text-amber-600" /> : <CheckCircle2 className="h-3 w-3 text-emerald-600" />}{metric.label}</div>
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[color:var(--shell-muted)]">{metric.warn ? <AlertTriangle className="h-3 w-3 text-amber-600" /> : <CheckCircle2 className="h-3 w-3 text-[color:var(--shell-positive)]" />}{metric.label}</div>
             <div className="mt-1 text-2xl font-semibold text-[color:var(--shell-ink)]">{metric.value}</div>
             <div className="mt-1 text-[10px] text-[color:var(--shell-muted)]">{metric.detail}</div>
           </div>
@@ -123,7 +123,7 @@ export default function AdminIntelligencePanel() {
             <div key={provider.provider} className="rounded-lg border border-[color:var(--shell-border)] p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[color:var(--shell-ink)]">{providerLabel(provider.provider)}</span>
-                <span className={`rounded-full px-2 py-1 text-[9px] font-semibold uppercase ${provider.state === "ready" ? "bg-emerald-100 text-emerald-700" : provider.state === "disabled" ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-800"}`}>{provider.state.replace(/_/g, " ")}</span>
+                <span className={`rounded-full px-2 py-1 text-[9px] font-semibold uppercase ${provider.state === "ready" ? "bg-[color:var(--signal-emerald-soft)] text-[color:var(--shell-positive)]" : provider.state === "disabled" ? "bg-slate-100 text-slate-600" : "bg-amber-100 text-amber-800"}`}>{provider.state.replace(/_/g, " ")}</span>
               </div>
               <p className="mt-2 line-clamp-3 text-xs leading-5 text-[color:var(--shell-muted)]">{provider.last_error || provider.reason || provider.attribution}</p>
               <div className="mt-2 text-[10px] text-[color:var(--shell-muted)]">{provider.last_success_at ? `Last success ${new Date(provider.last_success_at).toLocaleString()}` : "No successful operation recorded"}</div>
@@ -138,7 +138,7 @@ export default function AdminIntelligencePanel() {
             <div className="text-sm font-semibold text-[color:var(--shell-ink)]">Apple push delivery</div>
             <div className="mt-1 text-xs text-[color:var(--shell-muted)]">{status.apns.devices.active} active devices · {pushAccepted} accepted requests · {status.apns.reason || status.apns.semantics}</div>
           </div>
-          <span className={`rounded-full px-2 py-1 text-[10px] font-semibold uppercase ${status.apns.state === "ready" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{status.apns.state.replace(/_/g, " ")}</span>
+          <span className={`rounded-full px-2 py-1 text-[10px] font-semibold uppercase ${status.apns.state === "ready" ? "bg-[color:var(--signal-emerald-soft)] text-[color:var(--shell-positive)]" : "bg-amber-100 text-amber-800"}`}>{status.apns.state.replace(/_/g, " ")}</span>
         </div>
       )}
 

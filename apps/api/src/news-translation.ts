@@ -96,6 +96,7 @@ type TranslationGeneration = {
   model: string | null;
   metadata: Record<string, unknown>;
   translations: TranslationModelItem[];
+  failures: Record<number, string>;
 };
 
 type TranslationProcessResult = {
@@ -109,6 +110,7 @@ type TranslationProcessResult = {
   attemptedIds: number[];
   providerStatus: number | null;
   providerFailure: string | null;
+  failureReasons: Record<number, string>;
 };
 
 type TranslationStoreResult = {
@@ -330,6 +332,8 @@ export function getNewsTranslationRuntimeConfig(): NewsTranslationRuntimeConfig 
     reason = "News translation is disabled by NEWS_TRANSLATION_ENABLED.";
   } else if (local) {
     try { privateInferenceURL(process.env.TRANSLATION_SERVICE_URL); } catch { reason = "A private TRANSLATION_SERVICE_URL is required for self-hosted translations."; }
+  } else if (process.env.NODE_ENV === "production") {
+    reason = "Production translations use the private machine translator; OpenRouter is reserved for analysis.";
   } else if (provider !== "openrouter") {
     reason = "Unsupported NEWS_TRANSLATION_PROVIDER.";
   } else if (!freeModel) {
@@ -710,6 +714,12 @@ async function generateTranslations(
   const response = await llmClient.generateStructured<TranslationModelOutput>(requestPlan.request);
 
   const seen = new Set<number>();
+  const failures: Record<number, string> = {};
+  const providerFailures = response.metadata?.failed_items;
+  if (Array.isArray(providerFailures)) for (const failure of providerFailures) {
+    if (failure && candidatesById.has(Number(failure.item_id)) && typeof failure.code === "string" &&
+      ["unsupported_language", "timeout", "service_unavailable", "invalid_response", "batch_deadline"].includes(failure.code)) failures[Number(failure.item_id)] = failure.code;
+  }
   const translations = (Array.isArray(response.output?.translations)
     ? response.output.translations
     : [])
@@ -720,7 +730,10 @@ async function generateTranslations(
         return [];
       }
       const candidate = candidatesById.get(itemId)!;
-      if (newsTranslationQualityIssue(candidate, translatedTitle, targetLanguage)) return [];
+      const issue = newsTranslationQualityIssue(candidate, translatedTitle, targetLanguage)
+        || (candidate.language_code !== "und" && !newsLanguageMatchesTarget(candidate.language_code, targetLanguage)
+          && candidate.title.trim() === translatedTitle.trim() && candidate.title.trim().split(/\s+/).length >= 4 ? "unchanged_output" : null);
+      if (issue) { failures[itemId] = issue; return []; }
       seen.add(itemId);
       return [{
         item_id: itemId,
@@ -733,6 +746,7 @@ async function generateTranslations(
     model: response.model,
     metadata: response.metadata,
     translations,
+    failures,
   };
 }
 
@@ -819,7 +833,7 @@ async function storeTranslations(
     } catch (error) {
       failedIds.push(output.item_id);
       errors.push(
-        `Could not persist translation for item ${output.item_id}: ${error instanceof Error ? error.message : String(error)}`,
+        `Could not persist translation for item ${output.item_id}; original source retained.`,
       );
     }
   }
@@ -902,19 +916,20 @@ async function recordTranslationAttempts(candidates: NewsTranslationCandidate[],
     await query(
       `INSERT INTO news_translation_retry(item_id,target_language_code,source_title_hash,source_summary_hash,
          attempts,next_attempt_at,last_error,provider_status)
-       VALUES($1,$2,$3,$4,1,now()+interval '5 minutes',$5,$6)
+       VALUES($1,$2,$3,$4,1,now()+CASE WHEN $5 LIKE '[unsupported_language]%' THEN interval '24 hours' ELSE interval '5 minutes' END,$5,$6)
        ON CONFLICT(item_id,target_language_code) DO UPDATE SET
          attempts=CASE WHEN news_translation_retry.source_title_hash=EXCLUDED.source_title_hash
            AND news_translation_retry.source_summary_hash IS NOT DISTINCT FROM EXCLUDED.source_summary_hash
            THEN LEAST(news_translation_retry.attempts+1,20) ELSE 1 END,
          next_attempt_at=now()+make_interval(secs=>CASE
+           WHEN EXCLUDED.last_error LIKE '[unsupported_language]%' THEN 86400
            WHEN news_translation_retry.source_title_hash=EXCLUDED.source_title_hash
             AND news_translation_retry.source_summary_hash IS NOT DISTINCT FROM EXCLUDED.source_summary_hash
            THEN LEAST(21600,300*power(2,LEAST(news_translation_retry.attempts,7)))::int ELSE 300 END),
          source_title_hash=EXCLUDED.source_title_hash,source_summary_hash=EXCLUDED.source_summary_hash,
          last_error=EXCLUDED.last_error,provider_status=EXCLUDED.provider_status,updated_at=now()`,
       [candidate.id, targetLanguage, md5(candidate.title), md5(candidate.summary),
-        processed.providerFailure ?? "The provider response omitted or failed validation for this translation; original source retained.", processed.providerStatus],
+        processed.failureReasons[candidate.id] ? `[${processed.failureReasons[candidate.id]}] Original source retained.` : processed.providerFailure ?? "The provider response omitted or failed validation for this translation; original source retained.", processed.failureReasons[candidate.id] === "unsupported_language" ? 400 : processed.providerStatus],
     );
   }
 }
@@ -964,6 +979,7 @@ export async function processNewsTranslationCandidates(options: {
     attemptedIds: [],
     providerStatus: null,
     providerFailure: null,
+    failureReasons: {},
   };
   const failedIds = new Set<number>();
   const attemptedIds = new Set<number>();
@@ -1001,6 +1017,7 @@ export async function processNewsTranslationCandidates(options: {
           requestPlan,
           options.targetLanguage,
         );
+        Object.assign(result.failureReasons, generated.failures);
         let completedIds = new Set<number>();
         if (generated.translations.length > 0) {
           const stored = await dependencies.store(
@@ -1014,14 +1031,20 @@ export async function processNewsTranslationCandidates(options: {
           result.summariesInsufficient += stored.summariesInsufficient;
           result.errors.push(...stored.errors);
           completedIds = new Set(stored.storedIds);
+          for (const id of stored.failedIds) result.failureReasons[id] = "persistence_error";
+          for (const id of stored.storedIds) delete result.failureReasons[id];
         }
-        pending = pending.filter((candidate) => !completedIds.has(candidate.id));
+        for (const candidate of pending) if (generated.failures[candidate.id] === "unsupported_language") failedIds.add(candidate.id);
+        pending = pending.filter((candidate) => !completedIds.has(candidate.id) && generated.failures[candidate.id] !== "unsupported_language");
         if (pending.length === 0) break;
         result.errors.push(
           `Translation response omitted ${pending.length} item(s) from chunk ${chunkIndex + 1}.`,
         );
       } catch (error) {
         result.providerFailure = newsTranslationProviderFailure(error);
+        if (error && typeof error === "object" && "code" in error && ["unsupported_language", "timeout", "service_unavailable", "invalid_response", "batch_deadline"].includes(String(error.code))) {
+          for (const candidate of pending) result.failureReasons[candidate.id] = String(error.code);
+        }
         result.errors.push(result.providerFailure);
         const providerStatus =
           typeof error === "object" && error !== null && "status" in error
@@ -1236,10 +1259,10 @@ async function runNewsTranslationWorkerCycle(): Promise<void> {
       try {
         const result = await runPendingNewsHeadlineTranslations({ targetLanguage });
         console.log(JSON.stringify({ event: "news_translation_cycle", ...result }));
-      } catch {
+      } catch (error) {
         await updateTranslationDispatch(targetLanguage, "unavailable", new Date(Date.now() + 5 * 60_000),
           "The translation worker is temporarily unavailable; original source retained.").catch(() => {});
-        console.warn(JSON.stringify({ event: "news_translation_cycle_failed", target_language_code: targetLanguage }));
+        console.warn(JSON.stringify({ event: "news_translation_cycle_failed", target_language_code: targetLanguage, sqlstate: error && typeof error === "object" && "code" in error && /^[0-9A-Z]{5}$/.test(String(error.code)) ? error.code : null }));
       }
     }
   } finally { translationWorkerRunning = false; }
@@ -1310,8 +1333,12 @@ async function ensureNewsSummaryTranslationInternal(options: {
       "The persistent UTC-day free translation budget is exhausted; try again after 00:00 UTC.",
     );
   }
+  const failure = processed.failureReasons[options.itemId];
   throw new NewsTranslationUnavailableError(
-    processed.errors[0] || "The free translation provider did not return this item.",
+    failure === "unsupported_language" ? "No installed model route supports this source and target language; original publisher text remains available."
+      : failure === "numeric_evidence_lost" ? "Translation was rejected because a source quantity was missing; original publisher text remains available."
+      : failure === "wrong_target_script" || failure === "unchanged_output" ? "The translator did not return a usable target-language result; original publisher text remains available."
+      : processed.errors[0] || "The translation service did not return this item; original publisher text remains available.",
   );
 }
 

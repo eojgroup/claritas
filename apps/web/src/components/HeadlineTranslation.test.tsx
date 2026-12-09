@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import HeadlineTranslation from "./HeadlineTranslation";
 import { displayHeadline } from "../lib/headlineTranslation";
@@ -13,24 +13,20 @@ const translated: HeadlineTranslationPresentation = {
   translation: { target_language_code: "en", provider: "openrouter", summary_status: "not_requested" },
 };
 
-it("labels cached translations and keeps the publisher headline accessible with its language", () => {
-  render(<HeadlineTranslation value={translated} showSummaryNotice />);
-  expect(screen.getByText("AI translation")).toBeTruthy();
-  expect(screen.getByText("Source excerpt in original language")).toBeTruthy();
-  fireEvent.click(screen.getByText("Original headline"));
-  const original = screen.getByText(translated.original_title!);
-  expect(original.getAttribute("lang")).toBe("he");
-  expect(original.getAttribute("dir")).toBe("auto");
-  expect(original.closest("details")?.open).toBe(true);
+it("keeps translation provenance to a tag without adding reading blocks", () => {
+  render(<HeadlineTranslation value={translated} showSummaryNotice showOriginal />);
+  expect(screen.getByText("Translated").getAttribute("title")).toBe(translated.original_title);
+  expect(screen.queryByText("Original headline")).toBeNull();
+  expect(screen.queryByText("Source excerpt in original language")).toBeNull();
 });
 
-it("explains a quota pause without removing the original article or claiming translation is complete", () => {
+it("keeps pending source text readable with one original-language tag", () => {
   const value: HeadlineTranslationPresentation = { translation_status: "pending", translation_availability: {
     status: "quota_limited", reason: "The shared free provider allowance is exhausted.",
   } };
   render(<HeadlineTranslation value={value} />);
-  expect(screen.getByText("Translation allowance reached").getAttribute("title")).toContain("shared free provider");
-  expect(screen.queryByText("AI translation")).toBeNull();
+  expect(screen.getByText("Original")).toBeTruthy();
+  expect(screen.queryByText(/allowance/)).toBeNull();
   expect(displayHeadline({ ...value, translated_title: "Unverified cache" }, "Original article")).toBe("Original article");
 });
 

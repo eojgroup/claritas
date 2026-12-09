@@ -1144,12 +1144,14 @@ struct AdminWorkspaceView: View {
     enum Panel: String, CaseIterable, Identifiable {
         case ingestion
         case intelligence
+        case translations
         case users
 
         var id: String { rawValue }
         var title: String {
             switch self {
             case .ingestion: return "Ingestion"
+            case .translations: return "Translations"
             case .intelligence: return "Events & EO"
             case .users: return "Users & Roles"
             }
@@ -1181,7 +1183,7 @@ struct AdminWorkspaceView: View {
                                 Text(panel.title).tag(panel)
                             }
                         }
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .padding(6)
                         .background(
                             ClaritasPalette.shellSurface(for: colorScheme),
@@ -1197,6 +1199,8 @@ struct AdminWorkspaceView: View {
                             AdminIngestionPanelView()
                         case .intelligence:
                             AdminIntelligenceOperationsView()
+                        case .translations:
+                            TranslationAdminView()
                         case .users:
                             AdminUserManagementPanelView()
                         }
@@ -2376,8 +2380,8 @@ private struct AdminUserManagementPanelView: View {
                                             .font(.caption.weight(.semibold))
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4)
-                                            .background((user.is_active ? Color.green : Color.gray).opacity(0.16), in: Capsule())
-                                            .foregroundStyle(user.is_active ? Color.green : Color.secondary)
+                                            .background((user.is_active ? ClaritasPalette.positive : Color.gray).opacity(0.16), in: Capsule())
+                                            .foregroundStyle(user.is_active ? ClaritasPalette.positive : Color.secondary)
 
                                         Text(subscriptionStatus)
                                             .font(.caption2.weight(.semibold))
@@ -2479,14 +2483,14 @@ private struct AdminUserManagementPanelView: View {
                                         Text(pendingSubscriptionSave.contains(user.id) ? "Saving license…" : "Save license")
                                     }
                                     .buttonStyle(.borderedProminent)
-                                    .tint(.blue)
+                                    .tint(ClaritasPalette.darkBlue)
                                     .disabled(pendingSubscriptionSave.contains(user.id) || billingPlans.isEmpty)
 
                                     Button(action: { Task { await toggleStatus(for: user) } }) {
                                         Text(pendingStatusSave.contains(user.id) ? "Updating…" : (user.is_active ? "Deactivate" : "Activate"))
                                     }
                                     .buttonStyle(.borderedProminent)
-                                    .tint(user.is_active ? .orange : .green)
+                                    .tint(user.is_active ? ClaritasPalette.orangeStrong : ClaritasPalette.darkBlue)
                                     .disabled(pendingStatusSave.contains(user.id))
 
                                     Spacer()
@@ -2558,7 +2562,7 @@ private struct AdminUserManagementPanelView: View {
     private func subscriptionBadgeColor(for status: String) -> Color {
         switch status {
         case "active", "trialing", "grace_period":
-            return .green
+            return ClaritasPalette.positive
         default:
             return .orange
         }
@@ -2770,10 +2774,10 @@ private struct AdminNoticeText: View {
     var body: some View {
         Text(message)
             .font(.footnote)
-            .foregroundStyle(Color.green)
+            .foregroundStyle(ClaritasPalette.positive)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            .background(ClaritasPalette.positive.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -2803,9 +2807,9 @@ private extension IngestionRunStatus {
 
     var badgeColor: Color {
         switch self {
-        case .success: return .green
+        case .success: return ClaritasPalette.positive
         case .failed: return .red
-        case .running: return .blue
+        case .running: return ClaritasPalette.positive
         case .queued: return .orange
         case .unknown: return .secondary
         }

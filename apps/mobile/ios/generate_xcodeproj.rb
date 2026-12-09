@@ -300,6 +300,14 @@ def write_app_scheme(project_path, target)
   XML
 end
 
+# One map renderer and lightweight Natural Earth outline for every Apple surface.
+shared_group = project.main_group.new_group("Shared", "../Shared")
+shared_refs = add_files(shared_group, File.join(ROOT, "Shared"), ["OverviewMap.swift", "OverviewLand.json"])
+[ios_target, watch_target, widget_target, watch_widget_target].each do |target|
+  target.source_build_phase.add_file_reference(shared_refs.fetch("OverviewMap.swift"))
+  target.resources_build_phase.add_file_reference(shared_refs.fetch("OverviewLand.json"))
+end
+
 ios_swift_paths = Dir.chdir(IOS_SOURCE_ROOT) { Dir.glob("**/*.swift").sort }
 ios_resource_paths = ["Assets.xcassets", "Config.plist", "Resources/WorldCountries.geojson"]
 ios_refs = add_files(ios_group, IOS_SOURCE_ROOT, ios_swift_paths + ios_resource_paths + ["Info.plist"])
@@ -316,10 +324,13 @@ ios_swift_paths.each { |path| ios_target.source_build_phase.add_file_reference(i
 ios_resource_paths.each { |path| ios_target.resources_build_phase.add_file_reference(ios_refs.fetch(path)) }
 
 watch_swift_paths.each { |path| watch_target.source_build_phase.add_file_reference(watch_refs.fetch(path)) }
-["Models/Models.swift", "Services/APIClient.swift"].each do |path|
+["Models/Models.swift", "Models/OverviewMapPin.swift", "Services/APIClient.swift"].each do |path|
   watch_target.source_build_phase.add_file_reference(ios_refs.fetch(path))
 end
 watch_resource_paths.each { |path| watch_target.resources_build_phase.add_file_reference(watch_refs.fetch(path)) }
+[widget_target, watch_widget_target].each do |target|
+  target.source_build_phase.add_file_reference(ios_refs.fetch("Models/OverviewMapPin.swift"))
+end
 widget_swift_paths.each { |path| widget_target.source_build_phase.add_file_reference(widget_refs.fetch(path)) }
 watch_widget_swift_paths.each { |path| watch_widget_target.source_build_phase.add_file_reference(watch_widget_refs.fetch(path)) }
 

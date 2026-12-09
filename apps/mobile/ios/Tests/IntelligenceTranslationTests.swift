@@ -10,7 +10,7 @@ final class IntelligenceTranslationTests: XCTestCase {
             let event = try decode(IntelligenceEvent.self, raw)
             XCTAssertEqual(event.title, "Port news")
             XCTAssertEqual(event.original_title, original)
-            XCTAssertEqual(event.headlineTranslationDisclosure, "AI translated headline · \(language.uppercased())→EN")
+            XCTAssertEqual(event.headlineTranslationDisclosure, "Translated")
             XCTAssertEqual(event.translation?.provider, "openrouter")
             XCTAssertEqual(event.translation?.source_content_preserved, true)
             XCTAssertEqual(IntelligenceTranslationPresentation.original(event.original_title, display: event.title), original)
@@ -28,9 +28,9 @@ final class IntelligenceTranslationTests: XCTestCase {
         let limited = try decode(IntelligenceEvent.self, raw)
         XCTAssertEqual(limited.title, "أخبار الميناء")
         XCTAssertNil(limited.translation)
-        XCTAssertEqual(limited.headlineTranslationDisclosure, "Original language · translation allowance reached")
+        XCTAssertEqual(limited.headlineTranslationDisclosure, "Original")
         raw["translation_availability"] = ["status": "pending"]
-        XCTAssertEqual(try decode(IntelligenceEvent.self, raw).headlineTranslationDisclosure, "Original language · translation pending")
+        XCTAssertEqual(try decode(IntelligenceEvent.self, raw).headlineTranslationDisclosure, "Original")
     }
 
     func testEnglishAndLegacyEventsDoNotInventTranslationMetadata() throws {
@@ -58,7 +58,7 @@ final class IntelligenceTranslationTests: XCTestCase {
         XCTAssertEqual(entry.original_title, "חדשות הנמל")
         XCTAssertEqual(entry.source_refs.first?.original_title, "חדשות הנמל")
         XCTAssertEqual(entry.source_refs.first?.url, "https://publisher.example/report")
-        XCTAssertEqual(entry.headlineTranslationDisclosure, "AI translated headline · HE→EN")
+        XCTAssertEqual(entry.headlineTranslationDisclosure, "Translated")
     }
 
     func testEvidenceAndLinkedNewsDecodeHeadlineOnlyMetadataWithoutSummaryStatus() throws {
@@ -69,7 +69,7 @@ final class IntelligenceTranslationTests: XCTestCase {
         let decoded = try decode(IntelligenceEvidence.self, evidence)
         XCTAssertEqual(decoded.source_summary, "Texto original")
         XCTAssertEqual(decoded.original_title, "Noticias del puerto")
-        XCTAssertEqual(decoded.headlineTranslationDisclosure, "AI translated headline · ES→EN")
+        XCTAssertEqual(decoded.headlineTranslationDisclosure, "Translated")
         evidence["title"] = "Port news"
         let linked = try decode(IntelligenceLinkedNews.self, evidence)
         XCTAssertEqual(linked.translation?.provider, "openrouter")

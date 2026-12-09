@@ -124,10 +124,9 @@ struct ClaritasWatchWidgetCountryQuery: EntityStringQuery {
 
 struct ClaritasWatchWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Claritas intelligence"
-    static var description = IntentDescription("Choose a signal domain and country scope.")
+    static var description = IntentDescription("A map of priority developments. Choose a country to focus.")
 
-    @Parameter(title: "Domain", default: .overview)
-    var domain: ClaritasWatchWidgetDomain
+    var domain: ClaritasWatchWidgetDomain = .overview
 
     @Parameter(title: "Country")
     var country: ClaritasWatchWidgetCountry?
@@ -167,6 +166,7 @@ private struct ClaritasWatchEntry: TimelineEntry {
     let domain: ClaritasWatchWidgetDomain
     let country: String
     let signal: ClaritasWatchDomainValue
+    var mapPins: [OverviewMapPin] = []
 
     var scopeLabel: String { country.isEmpty ? "Global" : country }
 
@@ -265,7 +265,8 @@ private struct ClaritasWatchProvider: AppIntentTimelineProvider {
                 ?? (scope.updatedAt > 0 ? Date(timeIntervalSince1970: scope.updatedAt) : nil),
             domain: configuration.domain,
             country: country,
-            signal: scope.value(for: configuration.domain)
+            signal: scope.value(for: configuration.domain),
+            mapPins: (payload.mapPins ?? []).filter { country.isEmpty || $0.country == country }
         )
     }
 }
@@ -303,7 +304,8 @@ private struct ClaritasLegacyWatchProvider: TimelineProvider {
                 ?? (scope.updatedAt > 0 ? Date(timeIntervalSince1970: scope.updatedAt) : nil),
             domain: .overview,
             country: country,
-            signal: scope.overview
+            signal: scope.overview,
+            mapPins: (payload.mapPins ?? []).filter { country.isEmpty || $0.country == country }
         )
     }
 }
@@ -322,7 +324,7 @@ struct ClaritasWatchWidget: Widget {
                 .widgetURL(entry.deepLink)
         }
         .configurationDisplayName("Claritas intelligence")
-        .description("A configurable overview of news, markets, weather, and transport.")
+        .description("A map of priority developments and their source context.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -378,6 +380,7 @@ private struct ClaritasWatchWidgetView: View {
     private var circularView: some View {
         ZStack {
             AccessoryWidgetBackground()
+            OverviewMapVisual(pins: entry.mapPins, monochrome: true).opacity(0.35).padding(2)
             VStack(spacing: 1) {
                 HStack(spacing: 3) {
                     Image(systemName: entry.domain.systemImage)
@@ -427,10 +430,11 @@ private struct ClaritasWatchWidgetView: View {
                     )
             }
 
-            Text(entry.signal.title)
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .foregroundStyle(.white)
+            HStack(spacing: 6) {
+                OverviewMapVisual(pins: entry.mapPins, monochrome: true).frame(width: 60, height: 28)
+                Text(entry.mapPins.first?.title ?? entry.signal.title)
+                    .font(.caption2.weight(.semibold)).lineLimit(2).foregroundStyle(.white)
+            }
 
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(entry.signal.detail)
@@ -466,10 +470,10 @@ private struct ClaritasWatchWidgetView: View {
 }
 
 private enum ClaritasWatchWidgetPalette {
-    static let background = Color(red: 11.0 / 255.0, green: 27.0 / 255.0, blue: 40.0 / 255.0)
+    static let background = Color(red: 28.0 / 255.0, green: 27.0 / 255.0, blue: 26.0 / 255.0)
     static let cream = Color(red: 242.0 / 255.0, green: 235.0 / 255.0, blue: 221.0 / 255.0)
-    static let sage = Color(red: 159.0 / 255.0, green: 183.0 / 255.0, blue: 163.0 / 255.0)
-    static let positive = Color(red: 159.0 / 255.0, green: 193.0 / 255.0, blue: 165.0 / 255.0)
+    static let sage = Color(red: 197.0 / 255.0, green: 185.0 / 255.0, blue: 170.0 / 255.0)
+    static let positive = Color(red: 243.0 / 255.0, green: 171.0 / 255.0, blue: 112.0 / 255.0)
     static let warning = Color(red: 236.0 / 255.0, green: 161.0 / 255.0, blue: 104.0 / 255.0)
     static let muted = Color.white.opacity(0.55)
 }
@@ -506,6 +510,7 @@ private struct ClaritasWatchSnapshot: Codable {
     let freshness: ClaritasWatchFreshness?
     let availableCountries: [String]
     let scopes: [ClaritasWatchScope]
+    var mapPins: [OverviewMapPin]? = nil
 
     func scope(for country: String) -> ClaritasWatchScope {
         scopes.first { $0.country == country } ?? .empty(country: country, updatedAt: updatedAt)

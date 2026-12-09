@@ -236,8 +236,8 @@ function markerPalette(
       ? { fill: "#eaa36c", stroke: "#ffd6b3", halo: "rgba(234,163,108,0.22)" }
       : { fill: "#df8f55", stroke: "#7c3613", halo: "rgba(223,143,85,0.2)" },
     "weather-cold": isDark
-      ? { fill: "#77a8ba", stroke: "#d1e9f1", halo: "rgba(119,168,186,0.22)" }
-      : { fill: "#3e6a80", stroke: "#172f42", halo: "rgba(62,106,128,0.18)" },
+      ? { fill: "#bab3aa", stroke: "#f1e9dd", halo: "rgba(186,179,170,0.22)" }
+      : { fill: "#807c75", stroke: "#42403c", halo: "rgba(128,124,117,0.18)" },
     "weather-mild": isDark
       ? { fill: "#c99b74", stroke: "#f3d4ba", halo: "rgba(201,155,116,0.2)" }
       : { fill: "#b9855b", stroke: "#704225", halo: "rgba(185,133,91,0.17)" },
@@ -245,14 +245,14 @@ function markerPalette(
       ? { fill: "#ef9a67", stroke: "#ffe0c5", halo: "rgba(239,154,103,0.22)" }
       : { fill: "#a94c24", stroke: "#612e12", halo: "rgba(169,76,36,0.18)" },
     positive: isDark
-      ? { fill: "#73b6aa", stroke: "#d2f0ea", halo: "rgba(115,182,170,0.2)" }
-      : { fill: "#317d70", stroke: "#17473f", halo: "rgba(49,125,112,0.17)" },
+      ? { fill: "#b6b0a7", stroke: "#f0e8dc", halo: "rgba(182,176,167,0.2)" }
+      : { fill: "#7d7972", stroke: "#474541", halo: "rgba(125,121,114,0.17)" },
     negative: isDark
       ? { fill: "#d96b62", stroke: "#ffd0cc", halo: "rgba(217,107,98,0.2)" }
       : { fill: "#a73b32", stroke: "#702721", halo: "rgba(167,59,50,0.16)" },
     neutral: isDark
       ? { fill: "#a99d8c", stroke: "#eee0cb", halo: "rgba(169,157,140,0.18)" }
-      : { fill: "#687780", stroke: "#344b59", halo: "rgba(104,119,128,0.15)" },
+      : { fill: "#807c75", stroke: "#595651", halo: "rgba(128,124,117,0.15)" },
   } as const;
   return paletteMap[tone ?? "news"] ?? paletteMap.news;
 }
@@ -262,8 +262,8 @@ function eventPointColor(
   isDark: boolean,
 ) {
   const colors = isDark
-    ? { low: "#9abca8", medium: "#e0b86e", high: "#ee9463", critical: "#ef625c" }
-    : { low: "#3f6e58", medium: "#9c7429", high: "#b9572f", critical: "#ad302e" };
+    ? { low: "#bcb5ac", medium: "#e0b86e", high: "#ee9463", critical: "#ef625c" }
+    : { low: "#6e6a65", medium: "#9c7429", high: "#b9572f", critical: "#ad302e" };
   return colors[severity ?? "low"];
 }
 
@@ -326,22 +326,22 @@ function choroplethColor(
   if (mode === "temperature") {
     const ratio = (value - min) / Math.max(max - min, 0.0001);
     if (ratio < 0.5) {
-      return interpolateRgb(dark ? [43, 91, 135] : [55, 113, 166], dark ? [211, 190, 126] : [239, 209, 126], ratio * 2);
+      return interpolateRgb(dark ? [130, 126, 120] : [108, 104, 98], dark ? [211, 190, 126] : [239, 209, 126], ratio * 2);
     }
     return interpolateRgb(dark ? [211, 190, 126] : [239, 209, 126], dark ? [189, 65, 54] : [191, 54, 45], (ratio - 0.5) * 2);
   }
   if (mode === "sequential") {
     const ratio = (value - min) / Math.max(max - min, 0.0001);
     return interpolateRgb(
-      dark ? [32, 55, 44] : [226, 229, 210],
-      dark ? [143, 171, 139] : [50, 101, 66],
+      dark ? [55, 52, 48] : [231, 221, 207],
+      dark ? [236, 161, 104] : [167, 71, 32],
       ratio
     );
   }
   if (mode === "relevance") {
     const ratio = logarithmic ? value > 0 && max > 0 ? 0.18 + 0.82 * clamp(Math.log1p(value) / Math.log1p(max),0,1) : 0 : clamp((value - min) / Math.max(max - min, 0.0001), 0, 1);
-    const low: [number, number, number] = dark ? [32, 55, 44] : [226, 229, 210];
-    const middle: [number, number, number] = dark ? [74, 110, 82] : [133, 162, 128];
+    const low: [number, number, number] = dark ? [55, 52, 48] : [231, 221, 207];
+    const middle: [number, number, number] = dark ? [145, 131, 109] : [177, 154, 120];
     const high: [number, number, number] = dark ? [213, 126, 70] : [182, 82, 39];
     return ratio < 0.55
       ? interpolateRgb(low, middle, ratio / 0.55)
@@ -352,7 +352,7 @@ function choroplethColor(
   const neutral: [number, number, number] = dark ? [111, 105, 92] : [189, 181, 164];
   return normalized < 0
     ? interpolateRgb(neutral, dark ? [185, 63, 68] : [166, 48, 55], -normalized)
-    : interpolateRgb(neutral, dark ? [45, 139, 117] : [39, 121, 101], normalized);
+    : interpolateRgb(neutral, dark ? [222, 169, 116] : [157, 98, 56], normalized);
 }
 
 export default memo(function WorldMapBubbles({
@@ -891,7 +891,7 @@ export default memo(function WorldMapBubbles({
   const featuredMarker = !transportLayer && featuredIso
     ? markerByCountry.get(featuredIso)
     : undefined;
-  const labelColor = isDark ? "#f2ebdd" : "#19382a";
+  const labelColor = isDark ? "#f2ebdd" : "#383633";
   const photoWidth = Math.min(isCompact ? 112 : 140,72+Math.max(0,view.scale-1)*18);
   const photoHeight = Math.round(photoWidth*.68);
   const mapPhotoIds = useMemo(()=>{
@@ -966,7 +966,7 @@ export default memo(function WorldMapBubbles({
         <rect
           width={size.width}
           height={size.height}
-          fill={isDark ? "#0b1b28" : "#f2ebdd"}
+          fill={isDark ? "#282725" : "#f2ebdd"}
         />
         <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
           {WORLD_GEOMETRY.collection.features.map((countryFeature) => {
@@ -985,19 +985,19 @@ export default memo(function WorldMapBubbles({
                   : "#c96735"
                 : isSecondary
                   ? isDark
-                    ? "#7d9e79"
-                    : "#6e946c"
+                    ? "#9e9891"
+                    : "#948f87"
                   : isFeatured
                     ? isDark
-                      ? "#7e8d73"
-                      : "#a6b698"
+                      ? "#8d8881"
+                      : "#b6b0a7"
                     : marker
                       ? isDark
-                        ? "#42674f"
-                        : "#91ac8b"
+                        ? "#67635e"
+                        : "#aca69d"
                       : isDark
-                        ? "#20372c"
-                        : "#e2e5d2";
+                        ? "#373532"
+                        : "#e7ddcf";
             const opacity = isPrimary
               ? 0.95
               : isSecondary
@@ -1015,10 +1015,10 @@ export default memo(function WorldMapBubbles({
                 : isPrimary || isSecondary || isHovered
                   ? isDark
                     ? "#e6f2f5"
-                    : "#284b5a"
+                    : "#5a5752"
                 : isDark
-                  ? "#6b896b"
-                  : "#98aa8d";
+                  ? "#89847d"
+                  : "#aaa49c";
             return (
               <path
                 key={iso}
@@ -1059,7 +1059,7 @@ export default memo(function WorldMapBubbles({
           {corridors.map((route) => {
             const from = WORLD_GEOMETRY.centroidByIso.get(route.origin), to = WORLD_GEOMETRY.centroidByIso.get(route.destination);
             const a = from && projection(from), b = to && projection(to); if (!a || !b) return null;
-            return <path key={`${route.origin}:${route.destination}:${route.label}`} d={`M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${Math.min(a[1],b[1])-Math.min(80,Math.abs(a[0]-b[0])/4)} ${b[0]},${b[1]}`} fill="none" stroke={route.mode === "aviation" ? "var(--signal-sky,#77a8ba)" : "var(--shell-accent)"} strokeWidth={1.5 / view.scale} strokeDasharray={route.proxy ? `${4/view.scale} ${4/view.scale}` : undefined} opacity="0.55" role="button" tabIndex={0} aria-label={route.label} onClick={(e)=>{e.stopPropagation();onSelect?.(route.destination);}} onKeyDown={(e)=>{if(e.key==='Enter')onSelect?.(route.destination);}}><title>{route.label}</title></path>;
+            return <path key={`${route.origin}:${route.destination}:${route.label}`} d={`M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${Math.min(a[1],b[1])-Math.min(80,Math.abs(a[0]-b[0])/4)} ${b[0]},${b[1]}`} fill="none" stroke={route.mode === "aviation" ? "var(--signal-sky,#bab3aa)" : "var(--shell-accent)"} strokeWidth={1.5 / view.scale} strokeDasharray={route.proxy ? `${4/view.scale} ${4/view.scale}` : undefined} opacity="0.55" role="button" tabIndex={0} aria-label={route.label} onClick={(e)=>{e.stopPropagation();onSelect?.(route.destination);}} onKeyDown={(e)=>{if(e.key==='Enter')onSelect?.(route.destination);}}><title>{route.label}</title></path>;
           })}
           {!showBubbles && featuredMarker && (() => {
             const point = projection(featuredMarker.coordinate);
@@ -1087,7 +1087,7 @@ export default memo(function WorldMapBubbles({
                   y={-16 / view.scale}
                   textAnchor="middle"
                   fill={labelColor}
-                  stroke={isDark ? "#0b1b28" : "#f2ebdd"}
+                  stroke={isDark ? "#282725" : "#f2ebdd"}
                   strokeWidth={3 / view.scale}
                   paintOrder="stroke"
                   fontSize={10 / view.scale}
@@ -1161,8 +1161,8 @@ export default memo(function WorldMapBubbles({
                     stroke={
                       isSecondary
                         ? isDark
-                          ? "#d1e9f1"
-                          : "#244a5c"
+                          ? "#f1e9dd"
+                          : "#5c5954"
                         : isDark
                           ? "#ffe0c5"
                           : "#7c3613"
@@ -1187,7 +1187,7 @@ export default memo(function WorldMapBubbles({
                     y={-(radius + 6 / view.scale)}
                     textAnchor="middle"
                     fill={labelColor}
-                    stroke={isDark ? "#0b1b28" : "#f2ebdd"}
+                    stroke={isDark ? "#282725" : "#f2ebdd"}
                     strokeWidth={3 / view.scale}
                     paintOrder="stroke"
                     fontSize={(isCompact ? 10 : 11) / view.scale}
@@ -1203,7 +1203,7 @@ export default memo(function WorldMapBubbles({
                     x={radius + 5 / view.scale}
                     y={radius + 7 / view.scale}
                     fill={labelColor}
-                    stroke={isDark ? "#0b1b28" : "#f2ebdd"}
+                    stroke={isDark ? "#282725" : "#f2ebdd"}
                     strokeWidth={3 / view.scale}
                     paintOrder="stroke"
                     fontSize={9 / view.scale}
@@ -1220,7 +1220,7 @@ export default memo(function WorldMapBubbles({
           {eventPoints.map((eventPoint) => {
             const point = projection([eventPoint.longitude, eventPoint.latitude]);
             if (!point) return null;
-            const color = eventPoint.vehicleMode ? eventPoint.vehicleMode === "aviation" ? "#77a8ba" : "#eda36a" : eventPointColor(eventPoint.severity, isDark);
+            const color = eventPoint.vehicleMode ? eventPoint.vehicleMode === "aviation" ? "#bab3aa" : "#eda36a" : eventPointColor(eventPoint.severity, isDark);
             const radius = 8 / view.scale;
             const EventIcon = eventPoint.satellite ? Satellite : eventPoint.portName ? Anchor : eventPoint.vehicleMode === "aviation" ? Plane : eventPoint.vehicleMode === "maritime" ? Ship : MAP_EVENT_KINDS[eventPoint.kind ?? "news"].icon;
             const hasImage = mapPhotoIds.has(eventPoint.id);
@@ -1259,7 +1259,7 @@ export default memo(function WorldMapBubbles({
                   <circle
                     r={radius + 4 / view.scale}
                     fill="none"
-                    stroke={isDark ? "#a4cbb0" : "#2d6045"}
+                    stroke={isDark ? "#cbc4ba" : "#605d58"}
                     strokeWidth={1.75 / view.scale}
                     strokeDasharray={`${2.4 / view.scale} ${1.8 / view.scale}`}
                   />
@@ -1273,7 +1273,7 @@ export default memo(function WorldMapBubbles({
                   />
                 )}
                 {eventPoint.vehicleMode ? <g data-vehicle-mode={eventPoint.vehicleMode} transform={`rotate(${eventPoint.vehicleMode === "aviation" ? (eventPoint.vehicleHeading??0)-45 : 0}) scale(${1/view.scale})`}>{eventPoint.vehicleMode === "aviation" ? <Plane x={-7} y={-7} width={14} height={14} stroke={color} strokeWidth={2} aria-hidden="true"/> : <Ship x={-7} y={-7} width={14} height={14} stroke={color} strokeWidth={2} aria-hidden="true"/>}</g> : <>
-                  <EventIcon aria-hidden="true" x={-8/view.scale} y={-8/view.scale} width={16/view.scale} height={16/view.scale} stroke={isDark?"#0b1b28":"#ffffff"} strokeWidth={4} pointerEvents="none"/>
+                  <EventIcon aria-hidden="true" x={-8/view.scale} y={-8/view.scale} width={16/view.scale} height={16/view.scale} stroke={isDark?"#282725":"#ffffff"} strokeWidth={4} pointerEvents="none"/>
                   <EventIcon aria-hidden="true" x={-8/view.scale} y={-8/view.scale} width={16/view.scale} height={16/view.scale} stroke={color} strokeWidth={1.8} pointerEvents="none"/>
                 </>}
                 {hasImage && <g role="button" tabIndex={0} aria-label={`Preview image: ${eventPoint.title}`} aria-expanded={imagePreviewId===eventPoint.id} aria-controls={imagePreviewId===eventPoint.id?imagePreviewDialogId:undefined} onClick={event=>{event.stopPropagation();if(!gestureClickIsSuppressed())setImagePreviewId(eventPoint.id);}} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();setImagePreviewId(eventPoint.id);}}}>
@@ -1286,7 +1286,7 @@ export default memo(function WorldMapBubbles({
                     y={hasImage ? -(photoHeight+26)/view.scale : -(radius+6/view.scale)}
                     textAnchor="middle"
                     fill={labelColor}
-                    stroke={isDark ? "#0b1b28" : "#f2ebdd"}
+                    stroke={isDark ? "#282725" : "#f2ebdd"}
                     strokeWidth={2.5 / view.scale}
                     paintOrder="stroke"
                     fontSize={10.5 / view.scale}
@@ -1408,10 +1408,10 @@ export default memo(function WorldMapBubbles({
           className="map-data-legend absolute bottom-3 left-3 rounded-xl border px-3 py-2 text-[11px] shadow-sm"
           style={{
             background: isDark
-              ? "rgba(13,27,22,0.95)"
+              ? "rgba(27,26,25,0.95)"
               : "rgba(255,250,240,0.96)",
             color: labelColor,
-            borderColor: isDark ? "#6b896b" : "#a8b49b",
+            borderColor: isDark ? "#89847d" : "#b4aea5",
             backdropFilter: "blur(14px)",
           }}
         >
@@ -1440,12 +1440,12 @@ export default memo(function WorldMapBubbles({
               className="h-2.5 w-40 rounded-full border border-current/20"
               style={{
                 background: fillMode === "temperature"
-                  ? "linear-gradient(90deg, rgb(55,113,166), rgb(239,209,126), rgb(191,54,45))"
+                  ? "linear-gradient(90deg, rgb(108,104,98), rgb(239,209,126), rgb(191,54,45))"
                   : fillMode === "sequential"
-                    ? isDark ? "linear-gradient(90deg, rgb(32,55,44), rgb(143,171,139))" : "linear-gradient(90deg, rgb(226,229,210), rgb(50,101,66))"
+                    ? isDark ? "linear-gradient(90deg, rgb(55,52,48), rgb(236,161,104))" : "linear-gradient(90deg, rgb(231,221,207), rgb(167,71,32))"
                     : fillMode === "relevance"
-                      ? isDark ? "linear-gradient(90deg, rgb(32,55,44), rgb(74,110,82) 55%, rgb(213,126,70))" : "linear-gradient(90deg, rgb(226,229,210), rgb(133,162,128) 55%, rgb(182,82,39))"
-                    : "linear-gradient(90deg, rgb(166,48,55), rgb(189,181,164), rgb(39,121,101))",
+                      ? isDark ? "linear-gradient(90deg, rgb(55,52,48), rgb(145,131,109) 55%, rgb(213,126,70))" : "linear-gradient(90deg, rgb(231,221,207), rgb(177,154,120) 55%, rgb(182,82,39))"
+                    : "linear-gradient(90deg, rgb(166,48,55), rgb(189,181,164), rgb(157,98,56))",
               }}
             />
             <div className="mt-1 flex justify-between gap-4 text-[10px]">
@@ -1461,7 +1461,7 @@ export default memo(function WorldMapBubbles({
             {markers.length} mapped · select country for profile
           </div>
           {legendDescription && <p className="map-key-note">{legendDescription}</p>}
-          {transportLayer && <div className="map-visible-event-key"><strong>Live transport</strong><div className="map-event-types" aria-label="Transport symbols"><span><Ship size={14} color="#eda36a" aria-hidden="true"/>Vessels</span><span><Plane size={14} color="#77a8ba" aria-hidden="true"/>Aircraft</span><span><Anchor size={14} aria-hidden="true"/>Ports</span></div><p className="map-key-note">Country colour = linked activity, not disruption.</p></div>}
+          {transportLayer && <div className="map-visible-event-key"><strong>Live transport</strong><div className="map-event-types" aria-label="Transport symbols"><span><Ship size={14} color="#eda36a" aria-hidden="true"/>Vessels</span><span><Plane size={14} color="#bab3aa" aria-hidden="true"/>Aircraft</span><span><Anchor size={14} aria-hidden="true"/>Ports</span></div><p className="map-key-note">Country colour = linked activity, not disruption.</p></div>}
           {!transportLayer && eventPoints.length > 0 && <div className="map-visible-event-key" aria-label="Map event types">
             <strong>Events · tap for the story</strong>
             <div className="map-event-types">{[...new Set(eventPoints.map((point) => point.kind ?? "news"))].map((kind) => {
@@ -1485,10 +1485,10 @@ export default memo(function WorldMapBubbles({
             left: tip.x,
             top: tip.y,
             background: isDark
-              ? "rgba(13,27,22,0.97)"
+              ? "rgba(27,26,25,0.97)"
               : "rgba(255,250,240,0.98)",
             color: labelColor,
-            borderColor: isDark ? "#6b896b" : "#a8b49b",
+            borderColor: isDark ? "#89847d" : "#b4aea5",
             maxWidth: 240,
             backdropFilter: "blur(14px)",
           }}
@@ -1501,13 +1501,13 @@ export default memo(function WorldMapBubbles({
             {tip.meta?.subtitle ??
               `${tip.value} ${tip.value === 1 ? "item" : "items"}`}
           </div>
-          <div style={{ color: isDark ? "#b7c0af" : "#596b5a" }}>
+          <div style={{ color: isDark ? "#c0b9b0" : "#6b6762" }}>
             Rank {tip.rank} of {markers.length} in this view
           </div>
           {tip.meta?.lines?.map((line, index) => (
             <div
               key={`${tip.country}-${index}`}
-              style={{ color: isDark ? "#b7c0af" : "#596b5a" }}
+              style={{ color: isDark ? "#c0b9b0" : "#6b6762" }}
             >
               {line}
             </div>

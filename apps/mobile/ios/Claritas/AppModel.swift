@@ -774,6 +774,8 @@ final class AppModel: ObservableObject {
             intelligenceOverview = overview
             overviewLoadedScope = scope
             overviewLoadedAt = Date()
+            widgetFreshness.overview = Date()
+            updateWidgetSnapshot()
         } catch {
             guard !Task.isCancelled, dataGeneration == generation, overviewRequestID == requestID,
                   overviewScope == scope else { return }
@@ -1402,6 +1404,7 @@ final class AppModel: ObservableObject {
     private func updateWidgetSnapshot() {
         WidgetSnapshotStore.save(
             news: widgetNews,
+            intelligenceEvents: intelligenceOverview?.map_events ?? intelligenceOverview?.events ?? [],
             newsTotal: widgetNewsTotal,
             newsScopeCountry: widgetNewsCountry,
             countryStats: countryStats,

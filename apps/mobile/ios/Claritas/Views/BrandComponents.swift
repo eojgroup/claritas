@@ -1,25 +1,26 @@
 import SwiftUI
 
 enum ClaritasPalette {
-    // Forest green and navy structure, warm beige surfaces and orange accents.
-    static let darkBlue = Color(hex: "#152B3C")
-    static let darkGreen = Color(hex: "#234E36")
-    static let lightGreen = Color(hex: "#DCE5D6")
-    static let sage = Color(hex: "#8FA58D")
-    static let orange = Color(hex: "#ECA168")
-    static let orangeStrong = Color(hex: "#A74720")
-    static let grey = Color(hex: "#596B5A")
+    // Orange directs attention; warm beige and grey provide structure in both modes.
+    // Legacy colour names remain aliases for compatibility with existing views.
+    static let darkBlue = Color(hex: "#3c3a37")
+    static let darkGreen = Color(hex: "#4e4b47")
+    static let lightGreen = Color(hex: "#E7DDCF")
+    static let sage = Color(hex: "#a59f97")
+    static let orange = Color("AccentColor")
+    static let orangeStrong = Color(hex: "#9D401D")
+    static let grey = Color(hex: "#625F5A")
     static let beige = Color(hex: "#D7C7A6")
     static let brown = orangeStrong
     static let offWhite = Color(hex: "#FFFAF0")
-    static let text = Color(hex: "#19382A")
+    static let text = Color(hex: "#383633")
 
-    static let positive = darkGreen
+    static let positive = Color.primary
     static let negative = Color(hex: "#A73B32")
 
     static func eventSeverity(_ severity: IntelligenceSeverity, for scheme: ColorScheme) -> Color {
         switch severity {
-        case .low: return Color(hex: scheme == .dark ? "#9ABCA8" : "#3F6E58")
+        case .low: return Color(hex: scheme == .dark ? "#bcb5ac" : "#6e6a65")
         case .medium: return Color(hex: scheme == .dark ? "#E0B86E" : "#9C7429")
         case .high: return Color(hex: scheme == .dark ? "#EE9463" : "#B9572F")
         case .critical: return Color(hex: scheme == .dark ? "#EF625C" : "#AD302E")
@@ -27,35 +28,35 @@ enum ClaritasPalette {
     }
 
     static func shellBackground(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#081710") : Color(hex: "#F2EBDD")
+        scheme == .dark ? Color(hex: "#171615") : Color(hex: "#F2EBDD")
     }
 
     static func mapBackground(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#0B1B28") : Color(hex: "#F2EBDD")
+        scheme == .dark ? Color(hex: "#282725") : Color(hex: "#F2EBDD")
     }
 
     static func shellBackgroundElevated(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#0D2017") : Color(hex: "#E8DDC9")
+        scheme == .dark ? Color(hex: "#201f1d") : Color(hex: "#E8DDC9")
     }
 
     static func shellSurface(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#10261C").opacity(0.96) : Color(hex: "#FFFAF0").opacity(0.94)
+        scheme == .dark ? Color(hex: "#262523").opacity(0.96) : Color(hex: "#FFFAF0").opacity(0.94)
     }
 
     static func shellRaised(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#1B3241").opacity(0.98) : Color(hex: "#FFFCF5").opacity(0.98)
+        scheme == .dark ? Color(hex: "#413f3b").opacity(0.98) : Color(hex: "#FFFCF5").opacity(0.98)
     }
 
     static func shellSurfaceMuted(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#1E392D").opacity(0.88) : Color(hex: "#EAE2D1").opacity(0.92)
+        scheme == .dark ? Color(hex: "#393734").opacity(0.88) : Color(hex: "#EAE2D1").opacity(0.92)
     }
 
     static func shellBorder(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#9FB7A3").opacity(0.18) : darkBlue.opacity(0.14)
+        scheme == .dark ? Color(hex: "#b7b1a7").opacity(0.18) : darkBlue.opacity(0.14)
     }
 
     static func shellBorderStrong(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#9FB7A3").opacity(0.3) : darkBlue.opacity(0.24)
+        scheme == .dark ? Color(hex: "#b7b1a7").opacity(0.3) : darkBlue.opacity(0.24)
     }
 
     static func shellInk(for scheme: ColorScheme) -> Color {
@@ -63,11 +64,11 @@ enum ClaritasPalette {
     }
 
     static func shellMuted(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#B7C0AF") : grey
+        scheme == .dark ? Color(hex: "#c0b9b0") : grey
     }
 
     static func shellSidebar(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#06120D") : Color(hex: "#0D2017")
+        scheme == .dark ? Color(hex: "#121110") : Color(hex: "#201f1d")
     }
 
     static func shellHighlight(for scheme: ColorScheme) -> Color {
@@ -79,11 +80,11 @@ enum ClaritasPalette {
     }
 
     static func shellAccentSecondary(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#9FB7A3") : Color(hex: "#2D6045")
+        scheme == .dark ? Color(hex: "#b7b1a7") : Color(hex: "#605d58")
     }
 
     static func positiveText(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#9FC1A5") : Color(hex: "#356B58")
+        scheme == .dark ? Color(hex: "#c1bab1") : Color(hex: "#625F5A")
     }
 
     static func negativeText(for scheme: ColorScheme) -> Color {
@@ -91,7 +92,7 @@ enum ClaritasPalette {
     }
 
     static func dataBlue(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#91B1C4") : Color(hex: "#31566D")
+        scheme == .dark ? Color(hex: "#c4bdb3") : Color(hex: "#6d6964")
     }
 
     static func glassHighlight(for scheme: ColorScheme) -> Color {
@@ -141,7 +142,7 @@ struct BrandBackground<Content: View>: View {
                     ClaritasPalette.shellBackgroundElevated(for: colorScheme),
                     ClaritasPalette.shellBackground(for: colorScheme),
                     colorScheme == .dark
-                        ? Color(hex: "#081710")
+                        ? Color(hex: "#171615")
                         : Color(hex: "#E8DDC9")
                 ],
                 startPoint: .top,

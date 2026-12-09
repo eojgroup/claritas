@@ -7,102 +7,115 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		00C77E17F1C415980F542D14 /* WatchWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7604092ED2EAD952AB2A9632 /* WatchWidgetSnapshotStore.swift */; };
-		015763F7C0D87E5EBB507320 /* Config.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1FDFE4CCF34FC594E4DE711B /* Config.plist */; };
-		026141A503005623EEC8330E /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0E48A10F3B8F49D90755C /* AppModel.swift */; };
-		02DA656802219BC34DC46EAB /* WatchAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6896FAB1A51D2D1B74BCC0E5 /* WatchAppModel.swift */; };
-		0A5381E8C6BCCD0A4BABEC72 /* WatchConnectivityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DB99A6FD1513D84F67B152 /* WatchConnectivityClient.swift */; };
-		136B8FD53BEE8E600E82601C /* ClaritasWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D00AB1279732B42D267348 /* ClaritasWatchWidgets.swift */; };
-		232602FD974050142A5CA5BE /* WatchSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AE57E044F0EEB41F6A26EF /* WatchSyncCoordinator.swift */; };
-		24BC14566D0A3E568614CA43 /* AuthSessionPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B09921106752783CC43E8B09 /* AuthSessionPresenter.swift */; };
-		2CC0FB090A3771EB50958008 /* CountryProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55FC631F50A9610766EF8A2E /* CountryProfileView.swift */; };
-		307EDC14D4664254D87171D3 /* WorldCountries.geojson in Resources */ = {isa = PBXBuildFile; fileRef = 2C52CF441DB4158153DE2794 /* WorldCountries.geojson */; };
-		32BD0B7B04F61D544F5473D6 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FAA3CF1FD8EE3F751EE016B /* WidgetSnapshotStore.swift */; };
-		334AC3DA471194C0AEB96967 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6679AA39695C025A0740A71 /* App.swift */; };
-		378814C59397661D84EE9B45 /* PushNotificationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD4BA9815AA38E6180D4DDF9 /* PushNotificationCoordinator.swift */; };
-		4308E8A1E05D182D7A06F8CC /* WatchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB694068736C8DE9A573191A /* WatchRootView.swift */; };
-		5AA2B0B92B3BC37EFE28111D /* Claritas Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C156FD63E801C65DE808C3A6 /* Claritas Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
-		62E49D643A0203D383A967C4 /* ClaritasWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBBA4886AAFADB7B19153F5 /* ClaritasWatchApp.swift */; };
-		6380B5A0EC22427B1A271BEA /* WatchKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B34DD462FE601D30FAA33C /* WatchKeychain.swift */; };
-		6CDAEE88D2B16F57AAC2A4BD /* PadOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD02D6AA9E1F469551B99957 /* PadOverviewView.swift */; };
-		7AF764B5A279BA7C787AA739 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863C78B736D4ABDEA06EDE6B /* Models.swift */; };
-		7C0FC6E3F9A39046F14ABEF2 /* BrandComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C561FD50E38E8945F644C26B /* BrandComponents.swift */; };
-		7E09D6F8EADB9D4663083EFC /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 753C67D2290412D196813F3A /* APIClient.swift */; };
-		7F941D092304ABAEC0177650 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 753C67D2290412D196813F3A /* APIClient.swift */; };
-		84C53A6E5289684B17110F5B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2E5F8E2AA2831E1FE6E29023 /* Assets.xcassets */; };
-		880C5E54ABDDBBAD08711B6E /* SocialSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D89218D2853BAF67CD8FE380 /* SocialSignalsView.swift */; };
-		9A54EF634A22ABD2741911C2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 39AFE1A50D21FF4DDED5D50B /* Assets.xcassets */; };
-		A139286242ED58D9E22758AB /* WatchSocialSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEDDC3C8675C4E55AA7C114 /* WatchSocialSignalsView.swift */; };
-		A6A77AAC0F0EE0C1AC17D040 /* Claritas Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0EE5FD3271E2DD0C041013AD /* Claritas Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
-		B28E238A67BBF131B0C805EC /* Config.plist in Resources */ = {isa = PBXBuildFile; fileRef = AA7F51002371EABB2B0C9147 /* Config.plist */; };
-		BAC1458B350731F1CF2C200E /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA6971D8CE9513756123A0E /* ProfileView.swift */; };
-		BB1346A9B4AD56B0924F8056 /* WeatherListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19AC7E54E257414EEB079B8 /* WeatherListView.swift */; };
-		C2F1A7FF234FA36A8B0D8DE2 /* NewsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD3104E7E1935FACF8AC7FA /* NewsListView.swift */; };
-		CF9754C7C371EFC281A12513 /* WatchBrand.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACC9308FFA284DEFFAA9E585 /* WatchBrand.swift */; };
-		E1C242F676756AE5B0BFC744 /* ClaritasWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F6F796FA207766D9312767 /* ClaritasWidgets.swift */; };
-		E6B7D2500EB38DF22FFF4864 /* IntelligenceWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C29E2B8BCDF48C3D4C51A73 /* IntelligenceWorkspaceView.swift */; };
-		E76624FC2AFECDD401EF2CBC /* Claritas Watch Widgets.appex in Embed Watch Extensions */ = {isa = PBXBuildFile; fileRef = 0868A4F00A37DDBA3DF3684E /* Claritas Watch Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
-		E88F8611AE205F900CA12C6A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66E7A41F874E884A473D57A /* RootView.swift */; };
-		EEA335915FC9A9DCB01B7477 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863C78B736D4ABDEA06EDE6B /* Models.swift */; };
-		F011D61B477336F40D9C2174 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A0F93DE029BD8F43424C35 /* DashboardView.swift */; };
-		F0CE30574AF1B878CDE08954 /* TransportWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC066A0A658E9C4BD3A0718A /* TransportWorkspaceView.swift */; };
-		F134D4490CAFFBEB545CB300 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC03A81412359C1E3EBE35D /* LoginView.swift */; };
+		00213B427CAE456EFFE6995E /* ClaritasWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E02B77844EB390BCC0B81F5 /* ClaritasWatchWidgets.swift */; };
+		003E52982A9676769CA2D40A /* NewsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0FFB3E3AD8C1D7DA55FB65 /* NewsListView.swift */; };
+		0AA7CE1F9983CF82B2A77DFD /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB8D1A849B68DE51C31804F /* DashboardView.swift */; };
+		17CCDA99B9EB1E9968E713F0 /* WatchKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49AB140E0A2C49C2BD8AE6BB /* WatchKeychain.swift */; };
+		19F6B3A5EFEE08B82B2F45C8 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FB77480A3D9AC35BC7AE3E /* LoginView.swift */; };
+		1F8701F686B10929F56E05EB /* OverviewMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3344514980D5BAAC4E46AF /* OverviewMap.swift */; };
+		22260B6E6CC2FD83DDADC49E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D44D043076388792287A6F1D /* Models.swift */; };
+		23A7C771BFD530F73252B2F2 /* WatchWidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5E32680E2FD28D11B9121B7 /* WatchWidgetSnapshotStore.swift */; };
+		24D474DA286270AA988D4F4C /* Config.plist in Resources */ = {isa = PBXBuildFile; fileRef = EDF252ABCDCF23B1F09B4A2B /* Config.plist */; };
+		26EB3B3DF4745D4C313FBA8C /* ClaritasWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A03A275D61F6E1F5D2EA0E /* ClaritasWatchApp.swift */; };
+		28660F72B64ACF3093EBB083 /* OverviewMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3344514980D5BAAC4E46AF /* OverviewMap.swift */; };
+		2AD912B839445B327E6A8364 /* SocialSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB161A1EE5F6948B646B79B /* SocialSignalsView.swift */; };
+		2D43B34326FC61CE1FD3B609 /* WatchAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AA3B7B5F222AD1517E25BE /* WatchAppModel.swift */; };
+		2DD55228F33A5052DBDA6290 /* BrandComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC6857BD861A8D541B26742E /* BrandComponents.swift */; };
+		30E6C43DDB647E3C8BA7BA05 /* Claritas Watch Widgets.appex in Embed Watch Extensions */ = {isa = PBXBuildFile; fileRef = 4EFAE734225F06A25D327B16 /* Claritas Watch Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		33649C3070BE784FC78F2A1D /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A63D75C8722D267C66C2DE /* WidgetSnapshotStore.swift */; };
+		350D252541D9649289434D1E /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A332CEBC5D69DF689C8EFE /* ProfileView.swift */; };
+		3CA3346370C577B54A6713B2 /* OverviewMapPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3352DE670571FCC34F7C789D /* OverviewMapPin.swift */; };
+		47297F3A6B2082CE35E9D611 /* WatchBrand.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC4805CEEB27FDC7432C7C4C /* WatchBrand.swift */; };
+		48FFB3495CCCDAB7891D1A05 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0515074DE92A7BAA70E09F5E /* RootView.swift */; };
+		4A97B11C1BCAAB1C4D14EEC0 /* Claritas Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B8D47FF35E7508C3483EA893 /* Claritas Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		54A3511AEA3F5E0BD3EAB8DE /* ClaritasWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E68D6622173F74E50DB4833 /* ClaritasWidgets.swift */; };
+		59B97FDB95FAD40D75F584E4 /* TranslationAdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EEE0F8A9C17D35141725F90 /* TranslationAdminView.swift */; };
+		5E5026EAD51E7B5A375A9242 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A6BA38D7A234B0121280FD /* AppModel.swift */; };
+		6954660C558F5EB1371D5194 /* CountryProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEE9C7D9E1153901D1491135 /* CountryProfileView.swift */; };
+		6DAA8FE11F9609316B51C4B6 /* OverviewLand.json in Resources */ = {isa = PBXBuildFile; fileRef = B586E098E53B11800FC6E2F1 /* OverviewLand.json */; };
+		738D87CF523F1A7D964565EC /* OverviewMapPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3352DE670571FCC34F7C789D /* OverviewMapPin.swift */; };
+		76DF62EB80657BD13912FF21 /* WorldCountries.geojson in Resources */ = {isa = PBXBuildFile; fileRef = 9FC5CFDBA22C54C2CA327A49 /* WorldCountries.geojson */; };
+		82429C373EA88E2A0A384D6A /* OverviewMapPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3352DE670571FCC34F7C789D /* OverviewMapPin.swift */; };
+		8BE61D8460619B01D78273FE /* TransportWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816DF3AA01DB1C588BA69CD2 /* TransportWorkspaceView.swift */; };
+		8E4C5D7F188CB1179056A2FF /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5FDAEF3C1856C6EAA0DB3F /* APIClient.swift */; };
+		9413B87E7A2C7E436B2BF12C /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D44D043076388792287A6F1D /* Models.swift */; };
+		97FDCDB264436763CEE880B5 /* WatchSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EAC4332ECAFD5E8C996BD9F /* WatchSyncCoordinator.swift */; };
+		A2AE988391AE94728608AC0E /* AuthSessionPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56194F32BDB455489D938664 /* AuthSessionPresenter.swift */; };
+		A6B65B8BEBD309D1881E8EDF /* OverviewMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3344514980D5BAAC4E46AF /* OverviewMap.swift */; };
+		A9606C559DD54C6808A7F0F6 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5FDAEF3C1856C6EAA0DB3F /* APIClient.swift */; };
+		AAAB659918B076A7F83CDB45 /* WatchSocialSignalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E80C354D645565ABEB0DBB /* WatchSocialSignalsView.swift */; };
+		AF966FA087EAF718A1AF7C4E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2E81BDCE41B00E3C451B8377 /* Assets.xcassets */; };
+		B0976863CB928655B4D51CCE /* PushNotificationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3BD60EA26D808C92DE95D5 /* PushNotificationCoordinator.swift */; };
+		B6F4C865E62BDCED3A5E3647 /* OverviewMapPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3352DE670571FCC34F7C789D /* OverviewMapPin.swift */; };
+		BAD3DBC24411A0264CF5028A /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B9CBE7E1A3A9B1515BFD54F /* App.swift */; };
+		BC1084A8733866006BC61435 /* OverviewLand.json in Resources */ = {isa = PBXBuildFile; fileRef = B586E098E53B11800FC6E2F1 /* OverviewLand.json */; };
+		C53AB81572EF9B6E7475E9D8 /* IntelligenceWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09754345C49111F00D028FE8 /* IntelligenceWorkspaceView.swift */; };
+		C60B0D74D5FAA2097B51EF39 /* WeatherListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADA208302AD1744724977E98 /* WeatherListView.swift */; };
+		C91A937119DED7051BD90F1B /* WatchConnectivityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 229033C5F7DAD67E0FA59301 /* WatchConnectivityClient.swift */; };
+		CBD193B70DF44E11B0DED1AA /* WatchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA96A362C703A39CDB90D1B5 /* WatchRootView.swift */; };
+		D706B73E98C7BF0E7B057EF3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF3C98EE0A888F2CE5C9EBD3 /* Assets.xcassets */; };
+		DC25AF41C2D313B76BB6F4E0 /* OverviewLand.json in Resources */ = {isa = PBXBuildFile; fileRef = B586E098E53B11800FC6E2F1 /* OverviewLand.json */; };
+		DD1E64EDD741041945ED5199 /* Claritas Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0177D49FD5BD21E05C26CB66 /* Claritas Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		E8B4D4BEE74A87E875E14EF4 /* PadOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD351AB99C0DDD3AE2DBEDA /* PadOverviewView.swift */; };
+		EC89E783D9144505C5FB9D8F /* OverviewLand.json in Resources */ = {isa = PBXBuildFile; fileRef = B586E098E53B11800FC6E2F1 /* OverviewLand.json */; };
+		EF555DFAD63411AA2681E1B4 /* OverviewMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3344514980D5BAAC4E46AF /* OverviewMap.swift */; };
+		F7CC263A148EEB4FE83FAB9B /* Config.plist in Resources */ = {isa = PBXBuildFile; fileRef = E5AF50A1A0495A201FC0ABB4 /* Config.plist */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		2C70B4EA7C48C6EAD451C66A /* PBXContainerItemProxy */ = {
+		038395A1C3DA74068D2C61F6 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 76B4A4A785F7B22310465879 /* Project object */;
+			containerPortal = BFE39B255560AEFA1E9F4366 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 53F06EC82B3862F3118585BE;
-			remoteInfo = "Claritas Widgets";
-		};
-		74B7923A7C2F3B0C41D94964 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 76B4A4A785F7B22310465879 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = E6DB9F5B8DDD9639F87BA285;
+			remoteGlobalIDString = EED7E3B88F44B1FF94425B1A;
 			remoteInfo = "Claritas Watch App";
 		};
-		7FEC07074622730574CCE359 /* PBXContainerItemProxy */ = {
+		B2A7C856B6DBAA0C78799DBE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 76B4A4A785F7B22310465879 /* Project object */;
+			containerPortal = BFE39B255560AEFA1E9F4366 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = C32CE5E69FD481781A8C392D;
+			remoteGlobalIDString = E85F8A5A8E2C978475D8E95F;
+			remoteInfo = "Claritas Widgets";
+		};
+		F09633C47B9790740D3A07CF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BFE39B255560AEFA1E9F4366 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 25C5EDC9402321851119102E;
 			remoteInfo = "Claritas Watch Widgets";
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		5028870C2552CEB3239DADB1 /* Embed Watch Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				E76624FC2AFECDD401EF2CBC /* Claritas Watch Widgets.appex in Embed Watch Extensions */,
-			);
-			name = "Embed Watch Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6F4AEB5DFE1F64271DA68D4E /* Embed Watch Content */ = {
+		251ECC3EDB8B4D64D5C5CE1A /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				A6A77AAC0F0EE0C1AC17D040 /* Claritas Watch App.app in Embed Watch Content */,
+				DD1E64EDD741041945ED5199 /* Claritas Watch App.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F7FFCD7B0ED83A694822C9A2 /* Embed Foundation Extensions */ = {
+		61F3433789FE0E3E192A7845 /* Embed Watch Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				5AA2B0B92B3BC37EFE28111D /* Claritas Widgets.appex in Embed Foundation Extensions */,
+				30E6C43DDB647E3C8BA7BA05 /* Claritas Watch Widgets.appex in Embed Watch Extensions */,
+			);
+			name = "Embed Watch Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC0106790D0D6ABBAAF2A3D2 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4A97B11C1BCAAB1C4D14EEC0 /* Claritas Widgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -110,78 +123,82 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0868A4F00A37DDBA3DF3684E /* Claritas Watch Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Claritas Watch Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		0DEDDC3C8675C4E55AA7C114 /* WatchSocialSignalsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSocialSignalsView.swift; path = Views/WatchSocialSignalsView.swift; sourceTree = "<group>"; };
-		0EE5FD3271E2DD0C041013AD /* Claritas Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Claritas Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		18F015AB1E43CCF68169A386 /* ClaritasWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWidgets.entitlements; sourceTree = "<group>"; };
-		1FDFE4CCF34FC594E4DE711B /* Config.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Config.plist; sourceTree = "<group>"; };
-		2C52CF441DB4158153DE2794 /* WorldCountries.geojson */ = {isa = PBXFileReference; includeInIndex = 1; name = WorldCountries.geojson; path = Resources/WorldCountries.geojson; sourceTree = "<group>"; };
-		2E5F8E2AA2831E1FE6E29023 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2FC03A81412359C1E3EBE35D /* LoginView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoginView.swift; path = Views/LoginView.swift; sourceTree = "<group>"; };
-		39AFE1A50D21FF4DDED5D50B /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		3C29E2B8BCDF48C3D4C51A73 /* IntelligenceWorkspaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = IntelligenceWorkspaceView.swift; path = Views/IntelligenceWorkspaceView.swift; sourceTree = "<group>"; };
-		48D00AB1279732B42D267348 /* ClaritasWatchWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWatchWidgets.swift; sourceTree = "<group>"; };
-		4D9083BD938775F4F360B46A /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		55FC631F50A9610766EF8A2E /* CountryProfileView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CountryProfileView.swift; path = Views/CountryProfileView.swift; sourceTree = "<group>"; };
-		67815CF5C914B5E7AAB992FB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		6896FAB1A51D2D1B74BCC0E5 /* WatchAppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchAppModel.swift; sourceTree = "<group>"; };
-		74AE57E044F0EEB41F6A26EF /* WatchSyncCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSyncCoordinator.swift; path = Services/WatchSyncCoordinator.swift; sourceTree = "<group>"; };
-		753C67D2290412D196813F3A /* APIClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = APIClient.swift; path = Services/APIClient.swift; sourceTree = "<group>"; };
-		7604092ED2EAD952AB2A9632 /* WatchWidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetSnapshotStore.swift; path = Services/WatchWidgetSnapshotStore.swift; sourceTree = "<group>"; };
-		8027263131CEC67902A7A2F3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		863C78B736D4ABDEA06EDE6B /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Models.swift; path = Models/Models.swift; sourceTree = "<group>"; };
-		95F6F796FA207766D9312767 /* ClaritasWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWidgets.swift; sourceTree = "<group>"; };
-		96234EAB7FECDDB55A56FFF8 /* ClaritasWatch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWatch.entitlements; sourceTree = "<group>"; };
-		9FAA3CF1FD8EE3F751EE016B /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetSnapshotStore.swift; path = Services/WidgetSnapshotStore.swift; sourceTree = "<group>"; };
-		A19AC7E54E257414EEB079B8 /* WeatherListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeatherListView.swift; path = Views/WeatherListView.swift; sourceTree = "<group>"; };
-		A68FF629A2303317D22A4FB8 /* Claritas.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Claritas.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A6E0E48A10F3B8F49D90755C /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		AA7F51002371EABB2B0C9147 /* Config.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Config.plist; sourceTree = "<group>"; };
-		ACC9308FFA284DEFFAA9E585 /* WatchBrand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchBrand.swift; path = Views/WatchBrand.swift; sourceTree = "<group>"; };
-		AFBBA4886AAFADB7B19153F5 /* ClaritasWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWatchApp.swift; sourceTree = "<group>"; };
-		AFD3104E7E1935FACF8AC7FA /* NewsListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NewsListView.swift; path = Views/NewsListView.swift; sourceTree = "<group>"; };
-		B09921106752783CC43E8B09 /* AuthSessionPresenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AuthSessionPresenter.swift; path = Services/AuthSessionPresenter.swift; sourceTree = "<group>"; };
-		B66E7A41F874E884A473D57A /* RootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RootView.swift; path = Views/RootView.swift; sourceTree = "<group>"; };
-		BC066A0A658E9C4BD3A0718A /* TransportWorkspaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TransportWorkspaceView.swift; path = Views/TransportWorkspaceView.swift; sourceTree = "<group>"; };
-		C156FD63E801C65DE808C3A6 /* Claritas Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Claritas Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		C1B34DD462FE601D30FAA33C /* WatchKeychain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchKeychain.swift; path = Services/WatchKeychain.swift; sourceTree = "<group>"; };
-		C561FD50E38E8945F644C26B /* BrandComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrandComponents.swift; path = Views/BrandComponents.swift; sourceTree = "<group>"; };
-		C5A7520E54DBFD3A9D8DFE6B /* ClaritasWatchWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWatchWidgets.entitlements; sourceTree = "<group>"; };
-		C6679AA39695C025A0740A71 /* App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
-		CD02D6AA9E1F469551B99957 /* PadOverviewView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PadOverviewView.swift; path = Views/PadOverviewView.swift; sourceTree = "<group>"; };
-		CEA6971D8CE9513756123A0E /* ProfileView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProfileView.swift; path = Views/ProfileView.swift; sourceTree = "<group>"; };
-		D2A0F93DE029BD8F43424C35 /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Views/DashboardView.swift; sourceTree = "<group>"; };
-		D89218D2853BAF67CD8FE380 /* SocialSignalsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocialSignalsView.swift; path = Views/SocialSignalsView.swift; sourceTree = "<group>"; };
-		DD4BA9815AA38E6180D4DDF9 /* PushNotificationCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PushNotificationCoordinator.swift; path = Services/PushNotificationCoordinator.swift; sourceTree = "<group>"; };
-		DDD57E46001E16DC7C385E4A /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		DEC63FCC9B4334D96A71F37C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		E5DB99A6FD1513D84F67B152 /* WatchConnectivityClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchConnectivityClient.swift; path = Services/WatchConnectivityClient.swift; sourceTree = "<group>"; };
-		FB694068736C8DE9A573191A /* WatchRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchRootView.swift; path = Views/WatchRootView.swift; sourceTree = "<group>"; };
+		0155F554381400DEA266CFEC /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0177D49FD5BD21E05C26CB66 /* Claritas Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Claritas Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0515074DE92A7BAA70E09F5E /* RootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RootView.swift; path = Views/RootView.swift; sourceTree = "<group>"; };
+		09754345C49111F00D028FE8 /* IntelligenceWorkspaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = IntelligenceWorkspaceView.swift; path = Views/IntelligenceWorkspaceView.swift; sourceTree = "<group>"; };
+		0B922A22D6E09DF1A07D5920 /* ClaritasWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWidgets.entitlements; sourceTree = "<group>"; };
+		14FB77480A3D9AC35BC7AE3E /* LoginView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoginView.swift; path = Views/LoginView.swift; sourceTree = "<group>"; };
+		1EAC4332ECAFD5E8C996BD9F /* WatchSyncCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSyncCoordinator.swift; path = Services/WatchSyncCoordinator.swift; sourceTree = "<group>"; };
+		229033C5F7DAD67E0FA59301 /* WatchConnectivityClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchConnectivityClient.swift; path = Services/WatchConnectivityClient.swift; sourceTree = "<group>"; };
+		2DC2FA79212334186AF57E4E /* ClaritasWatchWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWatchWidgets.entitlements; sourceTree = "<group>"; };
+		2E81BDCE41B00E3C451B8377 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		32AA3B7B5F222AD1517E25BE /* WatchAppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchAppModel.swift; sourceTree = "<group>"; };
+		3352DE670571FCC34F7C789D /* OverviewMapPin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OverviewMapPin.swift; path = Models/OverviewMapPin.swift; sourceTree = "<group>"; };
+		49AB140E0A2C49C2BD8AE6BB /* WatchKeychain.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchKeychain.swift; path = Services/WatchKeychain.swift; sourceTree = "<group>"; };
+		4E68D6622173F74E50DB4833 /* ClaritasWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWidgets.swift; sourceTree = "<group>"; };
+		4EFAE734225F06A25D327B16 /* Claritas Watch Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Claritas Watch Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		56194F32BDB455489D938664 /* AuthSessionPresenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AuthSessionPresenter.swift; path = Services/AuthSessionPresenter.swift; sourceTree = "<group>"; };
+		6AA8C2583773AA010237FEB7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6B9CBE7E1A3A9B1515BFD54F /* App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		6EEE0F8A9C17D35141725F90 /* TranslationAdminView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TranslationAdminView.swift; path = Views/TranslationAdminView.swift; sourceTree = "<group>"; };
+		71021D92C55DCAE8F11E0C3D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		78A63D75C8722D267C66C2DE /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetSnapshotStore.swift; path = Services/WidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		7ED7F084C9793D8A0DA987D5 /* ClaritasWatch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ClaritasWatch.entitlements; sourceTree = "<group>"; };
+		816DF3AA01DB1C588BA69CD2 /* TransportWorkspaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TransportWorkspaceView.swift; path = Views/TransportWorkspaceView.swift; sourceTree = "<group>"; };
+		81A332CEBC5D69DF689C8EFE /* ProfileView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProfileView.swift; path = Views/ProfileView.swift; sourceTree = "<group>"; };
+		8E02B77844EB390BCC0B81F5 /* ClaritasWatchWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWatchWidgets.swift; sourceTree = "<group>"; };
+		9FC5CFDBA22C54C2CA327A49 /* WorldCountries.geojson */ = {isa = PBXFileReference; includeInIndex = 1; name = WorldCountries.geojson; path = Resources/WorldCountries.geojson; sourceTree = "<group>"; };
+		AA5FDAEF3C1856C6EAA0DB3F /* APIClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = APIClient.swift; path = Services/APIClient.swift; sourceTree = "<group>"; };
+		AC4805CEEB27FDC7432C7C4C /* WatchBrand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchBrand.swift; path = Views/WatchBrand.swift; sourceTree = "<group>"; };
+		AD0FFB3E3AD8C1D7DA55FB65 /* NewsListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NewsListView.swift; path = Views/NewsListView.swift; sourceTree = "<group>"; };
+		ADA208302AD1744724977E98 /* WeatherListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeatherListView.swift; path = Views/WeatherListView.swift; sourceTree = "<group>"; };
+		AEE9C7D9E1153901D1491135 /* CountryProfileView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CountryProfileView.swift; path = Views/CountryProfileView.swift; sourceTree = "<group>"; };
+		AFD351AB99C0DDD3AE2DBEDA /* PadOverviewView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PadOverviewView.swift; path = Views/PadOverviewView.swift; sourceTree = "<group>"; };
+		B4A03A275D61F6E1F5D2EA0E /* ClaritasWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClaritasWatchApp.swift; sourceTree = "<group>"; };
+		B586E098E53B11800FC6E2F1 /* OverviewLand.json */ = {isa = PBXFileReference; includeInIndex = 1; path = OverviewLand.json; sourceTree = "<group>"; };
+		B8D47FF35E7508C3483EA893 /* Claritas Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Claritas Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA50CA9E6B5797A6CC96A547 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB3BD60EA26D808C92DE95D5 /* PushNotificationCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PushNotificationCoordinator.swift; path = Services/PushNotificationCoordinator.swift; sourceTree = "<group>"; };
+		C5E32680E2FD28D11B9121B7 /* WatchWidgetSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchWidgetSnapshotStore.swift; path = Services/WatchWidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		D44D043076388792287A6F1D /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Models.swift; path = Models/Models.swift; sourceTree = "<group>"; };
+		D6EBE7728E2B22D9033F91AC /* Claritas.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Claritas.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA96A362C703A39CDB90D1B5 /* WatchRootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchRootView.swift; path = Views/WatchRootView.swift; sourceTree = "<group>"; };
+		E4A6BA38D7A234B0121280FD /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		E5AF50A1A0495A201FC0ABB4 /* Config.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Config.plist; sourceTree = "<group>"; };
+		E5E80C354D645565ABEB0DBB /* WatchSocialSignalsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSocialSignalsView.swift; path = Views/WatchSocialSignalsView.swift; sourceTree = "<group>"; };
+		EB3344514980D5BAAC4E46AF /* OverviewMap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OverviewMap.swift; sourceTree = "<group>"; };
+		EC6857BD861A8D541B26742E /* BrandComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrandComponents.swift; path = Views/BrandComponents.swift; sourceTree = "<group>"; };
+		EDF252ABCDCF23B1F09B4A2B /* Config.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Config.plist; sourceTree = "<group>"; };
+		EF3C98EE0A888F2CE5C9EBD3 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F62179F37C69DAA6ABB29869 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		FAB8D1A849B68DE51C31804F /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Views/DashboardView.swift; sourceTree = "<group>"; };
+		FBB161A1EE5F6948B646B79B /* SocialSignalsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SocialSignalsView.swift; path = Views/SocialSignalsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		7378E5CFFE932C8466421DAC /* Frameworks */ = {
+		44FB9BDB1DD89D4C5B11D6AE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		978A6255C77C8F58B1C77403 /* Frameworks */ = {
+		96E71F7951622317A315B06C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A6D9A8D5B6397CAED3DAA79C /* Frameworks */ = {
+		D5A2942B9B9B24F993615F6F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C5A186D68E67202FC316B774 /* Frameworks */ = {
+		FE0FE057E29C2516B4C30F70 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -191,113 +208,126 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0745276E9CFD892D77A5705F /* ClaritasWidgets */ = {
+		22CA570B8F82EE970B4FDCD5 /* ClaritasWidgets */ = {
 			isa = PBXGroup;
 			children = (
-				95F6F796FA207766D9312767 /* ClaritasWidgets.swift */,
-				67815CF5C914B5E7AAB992FB /* Info.plist */,
-				18F015AB1E43CCF68169A386 /* ClaritasWidgets.entitlements */,
+				4E68D6622173F74E50DB4833 /* ClaritasWidgets.swift */,
+				6AA8C2583773AA010237FEB7 /* Info.plist */,
+				0B922A22D6E09DF1A07D5920 /* ClaritasWidgets.entitlements */,
 			);
 			name = ClaritasWidgets;
 			path = ../ClaritasWidgets;
 			sourceTree = "<group>";
 		};
-		08C73B6CF63BF504D476BA1B /* ClaritasWatch */ = {
+		2B92C7516DAE36EE3BE43D89 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				AFBBA4886AAFADB7B19153F5 /* ClaritasWatchApp.swift */,
-				E5DB99A6FD1513D84F67B152 /* WatchConnectivityClient.swift */,
-				C1B34DD462FE601D30FAA33C /* WatchKeychain.swift */,
-				7604092ED2EAD952AB2A9632 /* WatchWidgetSnapshotStore.swift */,
-				ACC9308FFA284DEFFAA9E585 /* WatchBrand.swift */,
-				FB694068736C8DE9A573191A /* WatchRootView.swift */,
-				0DEDDC3C8675C4E55AA7C114 /* WatchSocialSignalsView.swift */,
-				6896FAB1A51D2D1B74BCC0E5 /* WatchAppModel.swift */,
-				2E5F8E2AA2831E1FE6E29023 /* Assets.xcassets */,
-				1FDFE4CCF34FC594E4DE711B /* Config.plist */,
-				DEC63FCC9B4334D96A71F37C /* Info.plist */,
-				96234EAB7FECDDB55A56FFF8 /* ClaritasWatch.entitlements */,
+				30903515B0E6D4CA7D780553 /* watchOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		30903515B0E6D4CA7D780553 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				F62179F37C69DAA6ABB29869 /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
+		3305A3E5AC21C0B7665268DB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D6EBE7728E2B22D9033F91AC /* Claritas.app */,
+				0177D49FD5BD21E05C26CB66 /* Claritas Watch App.app */,
+				B8D47FF35E7508C3483EA893 /* Claritas Widgets.appex */,
+				4EFAE734225F06A25D327B16 /* Claritas Watch Widgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		442A1327B4A990FA8B47B3E4 /* Claritas */ = {
+			isa = PBXGroup;
+			children = (
+				6B9CBE7E1A3A9B1515BFD54F /* App.swift */,
+				E4A6BA38D7A234B0121280FD /* AppModel.swift */,
+				D44D043076388792287A6F1D /* Models.swift */,
+				3352DE670571FCC34F7C789D /* OverviewMapPin.swift */,
+				AA5FDAEF3C1856C6EAA0DB3F /* APIClient.swift */,
+				56194F32BDB455489D938664 /* AuthSessionPresenter.swift */,
+				BB3BD60EA26D808C92DE95D5 /* PushNotificationCoordinator.swift */,
+				1EAC4332ECAFD5E8C996BD9F /* WatchSyncCoordinator.swift */,
+				78A63D75C8722D267C66C2DE /* WidgetSnapshotStore.swift */,
+				EC6857BD861A8D541B26742E /* BrandComponents.swift */,
+				AEE9C7D9E1153901D1491135 /* CountryProfileView.swift */,
+				FAB8D1A849B68DE51C31804F /* DashboardView.swift */,
+				09754345C49111F00D028FE8 /* IntelligenceWorkspaceView.swift */,
+				14FB77480A3D9AC35BC7AE3E /* LoginView.swift */,
+				AD0FFB3E3AD8C1D7DA55FB65 /* NewsListView.swift */,
+				AFD351AB99C0DDD3AE2DBEDA /* PadOverviewView.swift */,
+				81A332CEBC5D69DF689C8EFE /* ProfileView.swift */,
+				0515074DE92A7BAA70E09F5E /* RootView.swift */,
+				FBB161A1EE5F6948B646B79B /* SocialSignalsView.swift */,
+				6EEE0F8A9C17D35141725F90 /* TranslationAdminView.swift */,
+				816DF3AA01DB1C588BA69CD2 /* TransportWorkspaceView.swift */,
+				ADA208302AD1744724977E98 /* WeatherListView.swift */,
+				EF3C98EE0A888F2CE5C9EBD3 /* Assets.xcassets */,
+				E5AF50A1A0495A201FC0ABB4 /* Config.plist */,
+				9FC5CFDBA22C54C2CA327A49 /* WorldCountries.geojson */,
+				71021D92C55DCAE8F11E0C3D /* Info.plist */,
+			);
+			name = Claritas;
+			sourceTree = "<group>";
+		};
+		60F8402C1CBCA29E2D947A28 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				EB3344514980D5BAAC4E46AF /* OverviewMap.swift */,
+				B586E098E53B11800FC6E2F1 /* OverviewLand.json */,
+			);
+			name = Shared;
+			path = ../Shared;
+			sourceTree = "<group>";
+		};
+		81E72D7454B93A953E78E4DF /* ClaritasWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B4A03A275D61F6E1F5D2EA0E /* ClaritasWatchApp.swift */,
+				229033C5F7DAD67E0FA59301 /* WatchConnectivityClient.swift */,
+				49AB140E0A2C49C2BD8AE6BB /* WatchKeychain.swift */,
+				C5E32680E2FD28D11B9121B7 /* WatchWidgetSnapshotStore.swift */,
+				AC4805CEEB27FDC7432C7C4C /* WatchBrand.swift */,
+				DA96A362C703A39CDB90D1B5 /* WatchRootView.swift */,
+				E5E80C354D645565ABEB0DBB /* WatchSocialSignalsView.swift */,
+				32AA3B7B5F222AD1517E25BE /* WatchAppModel.swift */,
+				2E81BDCE41B00E3C451B8377 /* Assets.xcassets */,
+				EDF252ABCDCF23B1F09B4A2B /* Config.plist */,
+				0155F554381400DEA266CFEC /* Info.plist */,
+				7ED7F084C9793D8A0DA987D5 /* ClaritasWatch.entitlements */,
 			);
 			name = ClaritasWatch;
 			path = ../ClaritasWatch;
 			sourceTree = "<group>";
 		};
-		27E99A0E2DD6EF1F182427AE /* Claritas */ = {
+		CBA6D5394FC0719D23B7BB50 = {
 			isa = PBXGroup;
 			children = (
-				C6679AA39695C025A0740A71 /* App.swift */,
-				A6E0E48A10F3B8F49D90755C /* AppModel.swift */,
-				863C78B736D4ABDEA06EDE6B /* Models.swift */,
-				753C67D2290412D196813F3A /* APIClient.swift */,
-				B09921106752783CC43E8B09 /* AuthSessionPresenter.swift */,
-				DD4BA9815AA38E6180D4DDF9 /* PushNotificationCoordinator.swift */,
-				74AE57E044F0EEB41F6A26EF /* WatchSyncCoordinator.swift */,
-				9FAA3CF1FD8EE3F751EE016B /* WidgetSnapshotStore.swift */,
-				C561FD50E38E8945F644C26B /* BrandComponents.swift */,
-				55FC631F50A9610766EF8A2E /* CountryProfileView.swift */,
-				D2A0F93DE029BD8F43424C35 /* DashboardView.swift */,
-				3C29E2B8BCDF48C3D4C51A73 /* IntelligenceWorkspaceView.swift */,
-				2FC03A81412359C1E3EBE35D /* LoginView.swift */,
-				AFD3104E7E1935FACF8AC7FA /* NewsListView.swift */,
-				CD02D6AA9E1F469551B99957 /* PadOverviewView.swift */,
-				CEA6971D8CE9513756123A0E /* ProfileView.swift */,
-				B66E7A41F874E884A473D57A /* RootView.swift */,
-				D89218D2853BAF67CD8FE380 /* SocialSignalsView.swift */,
-				BC066A0A658E9C4BD3A0718A /* TransportWorkspaceView.swift */,
-				A19AC7E54E257414EEB079B8 /* WeatherListView.swift */,
-				39AFE1A50D21FF4DDED5D50B /* Assets.xcassets */,
-				AA7F51002371EABB2B0C9147 /* Config.plist */,
-				2C52CF441DB4158153DE2794 /* WorldCountries.geojson */,
-				4D9083BD938775F4F360B46A /* Info.plist */,
-			);
-			name = Claritas;
-			sourceTree = "<group>";
-		};
-		32A72330EFC1CA51FC4AD005 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				A68FF629A2303317D22A4FB8 /* Claritas.app */,
-				0EE5FD3271E2DD0C041013AD /* Claritas Watch App.app */,
-				C156FD63E801C65DE808C3A6 /* Claritas Widgets.appex */,
-				0868A4F00A37DDBA3DF3684E /* Claritas Watch Widgets.appex */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		4BA7788737B4E983EFEE177A /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				9A43BF39BFCDBEEC3E39149C /* watchOS */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		8DC2E5EBE774FFE08C5B88F7 = {
-			isa = PBXGroup;
-			children = (
-				32A72330EFC1CA51FC4AD005 /* Products */,
-				4BA7788737B4E983EFEE177A /* Frameworks */,
-				27E99A0E2DD6EF1F182427AE /* Claritas */,
-				08C73B6CF63BF504D476BA1B /* ClaritasWatch */,
-				0745276E9CFD892D77A5705F /* ClaritasWidgets */,
-				ACE74836921078FAB16206BA /* ClaritasWatchWidgets */,
+				3305A3E5AC21C0B7665268DB /* Products */,
+				2B92C7516DAE36EE3BE43D89 /* Frameworks */,
+				442A1327B4A990FA8B47B3E4 /* Claritas */,
+				81E72D7454B93A953E78E4DF /* ClaritasWatch */,
+				22CA570B8F82EE970B4FDCD5 /* ClaritasWidgets */,
+				D7CAB486AFB8BC60D8E90237 /* ClaritasWatchWidgets */,
+				60F8402C1CBCA29E2D947A28 /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
-		9A43BF39BFCDBEEC3E39149C /* watchOS */ = {
+		D7CAB486AFB8BC60D8E90237 /* ClaritasWatchWidgets */ = {
 			isa = PBXGroup;
 			children = (
-				8027263131CEC67902A7A2F3 /* Foundation.framework */,
-			);
-			name = watchOS;
-			sourceTree = "<group>";
-		};
-		ACE74836921078FAB16206BA /* ClaritasWatchWidgets */ = {
-			isa = PBXGroup;
-			children = (
-				48D00AB1279732B42D267348 /* ClaritasWatchWidgets.swift */,
-				DDD57E46001E16DC7C385E4A /* Info.plist */,
-				C5A7520E54DBFD3A9D8DFE6B /* ClaritasWatchWidgets.entitlements */,
+				8E02B77844EB390BCC0B81F5 /* ClaritasWatchWidgets.swift */,
+				BA50CA9E6B5797A6CC96A547 /* Info.plist */,
+				2DC2FA79212334186AF57E4E /* ClaritasWatchWidgets.entitlements */,
 			);
 			name = ClaritasWatchWidgets;
 			path = ../ClaritasWatchWidgets;
@@ -306,51 +336,34 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		17AF91F0600058BC0C4C22D2 /* Claritas */ = {
+		14E120AF74B4E8C1B8E926AE /* Claritas */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 273C130C35A423D5F7ED4E11 /* Build configuration list for PBXNativeTarget "Claritas" */;
+			buildConfigurationList = 87090A8490C7344E4F861A55 /* Build configuration list for PBXNativeTarget "Claritas" */;
 			buildPhases = (
-				E4D755A7100D9E30899F0A70 /* Sources */,
-				7378E5CFFE932C8466421DAC /* Frameworks */,
-				ADAA3ADC2CF7DECD32B41E5C /* Resources */,
-				F7FFCD7B0ED83A694822C9A2 /* Embed Foundation Extensions */,
-				6F4AEB5DFE1F64271DA68D4E /* Embed Watch Content */,
+				B5D4E15C70C136686697550C /* Sources */,
+				96E71F7951622317A315B06C /* Frameworks */,
+				FB038C954260E97FF785E074 /* Resources */,
+				EC0106790D0D6ABBAAF2A3D2 /* Embed Foundation Extensions */,
+				251ECC3EDB8B4D64D5C5CE1A /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				BAF1D3D3C33A8AEBBAF54E53 /* PBXTargetDependency */,
-				56431933FAB33F2B8A6D592F /* PBXTargetDependency */,
+				9549C8A0C902373DF652E096 /* PBXTargetDependency */,
+				8F10DA9F40B415192C1B29F8 /* PBXTargetDependency */,
 			);
 			name = Claritas;
 			productName = Claritas;
-			productReference = A68FF629A2303317D22A4FB8 /* Claritas.app */;
+			productReference = D6EBE7728E2B22D9033F91AC /* Claritas.app */;
 			productType = "com.apple.product-type.application";
 		};
-		53F06EC82B3862F3118585BE /* Claritas Widgets */ = {
+		25C5EDC9402321851119102E /* Claritas Watch Widgets */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 64D97B93FE3B9DAAA236D997 /* Build configuration list for PBXNativeTarget "Claritas Widgets" */;
+			buildConfigurationList = 4E3F06D48C75F0481D8AD0FC /* Build configuration list for PBXNativeTarget "Claritas Watch Widgets" */;
 			buildPhases = (
-				299881DDA0AB95BFE470B47A /* Sources */,
-				C5A186D68E67202FC316B774 /* Frameworks */,
-				6BF64F6B6152CDAE6B80AA25 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = "Claritas Widgets";
-			productName = "Claritas Widgets";
-			productReference = C156FD63E801C65DE808C3A6 /* Claritas Widgets.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
-		C32CE5E69FD481781A8C392D /* Claritas Watch Widgets */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = FFA1F1B95A1439DE8B22F9A3 /* Build configuration list for PBXNativeTarget "Claritas Watch Widgets" */;
-			buildPhases = (
-				5B1BBB133CF72A149EB81CFB /* Sources */,
-				978A6255C77C8F58B1C77403 /* Frameworks */,
-				60CA98E7CF8C429B0F312E67 /* Resources */,
+				3D870CD85B8AF6FC2E92C9B9 /* Sources */,
+				D5A2942B9B9B24F993615F6F /* Frameworks */,
+				BF16BEBA0E0D7D148164F9A7 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -358,38 +371,55 @@
 			);
 			name = "Claritas Watch Widgets";
 			productName = "Claritas Watch Widgets";
-			productReference = 0868A4F00A37DDBA3DF3684E /* Claritas Watch Widgets.appex */;
+			productReference = 4EFAE734225F06A25D327B16 /* Claritas Watch Widgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		E6DB9F5B8DDD9639F87BA285 /* Claritas Watch App */ = {
+		E85F8A5A8E2C978475D8E95F /* Claritas Widgets */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 2081DDE796179D078542EF6D /* Build configuration list for PBXNativeTarget "Claritas Watch App" */;
+			buildConfigurationList = C256F204B09E4AE55520FB21 /* Build configuration list for PBXNativeTarget "Claritas Widgets" */;
 			buildPhases = (
-				2616FC764EFB28A59B91A03D /* Sources */,
-				A6D9A8D5B6397CAED3DAA79C /* Frameworks */,
-				B7A403C9FE05C1784B7D29E4 /* Resources */,
-				5028870C2552CEB3239DADB1 /* Embed Watch Extensions */,
+				39064269319607D0E7C5A160 /* Sources */,
+				44FB9BDB1DD89D4C5B11D6AE /* Frameworks */,
+				1BA0E07ADE1891BAF59CA57D /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				7FE4C7A997C0362102F76157 /* PBXTargetDependency */,
+			);
+			name = "Claritas Widgets";
+			productName = "Claritas Widgets";
+			productReference = B8D47FF35E7508C3483EA893 /* Claritas Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		EED7E3B88F44B1FF94425B1A /* Claritas Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 31AF6A2114C793A296974707 /* Build configuration list for PBXNativeTarget "Claritas Watch App" */;
+			buildPhases = (
+				DF7FAE85D2ACD051C43B58AB /* Sources */,
+				FE0FE057E29C2516B4C30F70 /* Frameworks */,
+				D1D3A797F434E648D5AB60C1 /* Resources */,
+				61F3433789FE0E3E192A7845 /* Embed Watch Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD50014009598811D75F45C5 /* PBXTargetDependency */,
 			);
 			name = "Claritas Watch App";
 			productName = "Claritas Watch App";
-			productReference = 0EE5FD3271E2DD0C041013AD /* Claritas Watch App.app */;
+			productReference = 0177D49FD5BD21E05C26CB66 /* Claritas Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		76B4A4A785F7B22310465879 /* Project object */ = {
+		BFE39B255560AEFA1E9F4366 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					17AF91F0600058BC0C4C22D2 = {
+					14E120AF74B4E8C1B8E926AE = {
 						DevelopmentTeam = VTBJTFDTQY;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
@@ -398,21 +428,21 @@
 							};
 						};
 					};
-					53F06EC82B3862F3118585BE = {
+					25C5EDC9402321851119102E = {
 						DevelopmentTeam = VTBJTFDTQY;
 						ProvisioningStyle = Automatic;
 					};
-					C32CE5E69FD481781A8C392D = {
+					E85F8A5A8E2C978475D8E95F = {
 						DevelopmentTeam = VTBJTFDTQY;
 						ProvisioningStyle = Automatic;
 					};
-					E6DB9F5B8DDD9639F87BA285 = {
+					EED7E3B88F44B1FF94425B1A = {
 						DevelopmentTeam = VTBJTFDTQY;
 						ProvisioningStyle = Automatic;
 					};
 				};
 			};
-			buildConfigurationList = D7748C4D6461C0A2DB58930D /* Build configuration list for PBXProject "Claritas" */;
+			buildConfigurationList = 4946DBCFC91A5E70B3DEE0B7 /* Build configuration list for PBXProject "Claritas" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -420,143 +450,156 @@
 				en,
 				Base,
 			);
-			mainGroup = 8DC2E5EBE774FFE08C5B88F7;
+			mainGroup = CBA6D5394FC0719D23B7BB50;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 32A72330EFC1CA51FC4AD005 /* Products */;
+			productRefGroup = 3305A3E5AC21C0B7665268DB /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				17AF91F0600058BC0C4C22D2 /* Claritas */,
-				E6DB9F5B8DDD9639F87BA285 /* Claritas Watch App */,
-				53F06EC82B3862F3118585BE /* Claritas Widgets */,
-				C32CE5E69FD481781A8C392D /* Claritas Watch Widgets */,
+				14E120AF74B4E8C1B8E926AE /* Claritas */,
+				EED7E3B88F44B1FF94425B1A /* Claritas Watch App */,
+				E85F8A5A8E2C978475D8E95F /* Claritas Widgets */,
+				25C5EDC9402321851119102E /* Claritas Watch Widgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		60CA98E7CF8C429B0F312E67 /* Resources */ = {
+		1BA0E07ADE1891BAF59CA57D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6DAA8FE11F9609316B51C4B6 /* OverviewLand.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6BF64F6B6152CDAE6B80AA25 /* Resources */ = {
+		BF16BEBA0E0D7D148164F9A7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DC25AF41C2D313B76BB6F4E0 /* OverviewLand.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		ADAA3ADC2CF7DECD32B41E5C /* Resources */ = {
+		D1D3A797F434E648D5AB60C1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9A54EF634A22ABD2741911C2 /* Assets.xcassets in Resources */,
-				B28E238A67BBF131B0C805EC /* Config.plist in Resources */,
-				307EDC14D4664254D87171D3 /* WorldCountries.geojson in Resources */,
+				EC89E783D9144505C5FB9D8F /* OverviewLand.json in Resources */,
+				AF966FA087EAF718A1AF7C4E /* Assets.xcassets in Resources */,
+				24D474DA286270AA988D4F4C /* Config.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B7A403C9FE05C1784B7D29E4 /* Resources */ = {
+		FB038C954260E97FF785E074 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				84C53A6E5289684B17110F5B /* Assets.xcassets in Resources */,
-				015763F7C0D87E5EBB507320 /* Config.plist in Resources */,
+				BC1084A8733866006BC61435 /* OverviewLand.json in Resources */,
+				D706B73E98C7BF0E7B057EF3 /* Assets.xcassets in Resources */,
+				F7CC263A148EEB4FE83FAB9B /* Config.plist in Resources */,
+				76DF62EB80657BD13912FF21 /* WorldCountries.geojson in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		2616FC764EFB28A59B91A03D /* Sources */ = {
+		39064269319607D0E7C5A160 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				62E49D643A0203D383A967C4 /* ClaritasWatchApp.swift in Sources */,
-				0A5381E8C6BCCD0A4BABEC72 /* WatchConnectivityClient.swift in Sources */,
-				6380B5A0EC22427B1A271BEA /* WatchKeychain.swift in Sources */,
-				00C77E17F1C415980F542D14 /* WatchWidgetSnapshotStore.swift in Sources */,
-				CF9754C7C371EFC281A12513 /* WatchBrand.swift in Sources */,
-				4308E8A1E05D182D7A06F8CC /* WatchRootView.swift in Sources */,
-				A139286242ED58D9E22758AB /* WatchSocialSignalsView.swift in Sources */,
-				02DA656802219BC34DC46EAB /* WatchAppModel.swift in Sources */,
-				7AF764B5A279BA7C787AA739 /* Models.swift in Sources */,
-				7F941D092304ABAEC0177650 /* APIClient.swift in Sources */,
+				1F8701F686B10929F56E05EB /* OverviewMap.swift in Sources */,
+				B6F4C865E62BDCED3A5E3647 /* OverviewMapPin.swift in Sources */,
+				54A3511AEA3F5E0BD3EAB8DE /* ClaritasWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		299881DDA0AB95BFE470B47A /* Sources */ = {
+		3D870CD85B8AF6FC2E92C9B9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E1C242F676756AE5B0BFC744 /* ClaritasWidgets.swift in Sources */,
+				EF555DFAD63411AA2681E1B4 /* OverviewMap.swift in Sources */,
+				3CA3346370C577B54A6713B2 /* OverviewMapPin.swift in Sources */,
+				00213B427CAE456EFFE6995E /* ClaritasWatchWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5B1BBB133CF72A149EB81CFB /* Sources */ = {
+		B5D4E15C70C136686697550C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				136B8FD53BEE8E600E82601C /* ClaritasWatchWidgets.swift in Sources */,
+				28660F72B64ACF3093EBB083 /* OverviewMap.swift in Sources */,
+				BAD3DBC24411A0264CF5028A /* App.swift in Sources */,
+				5E5026EAD51E7B5A375A9242 /* AppModel.swift in Sources */,
+				9413B87E7A2C7E436B2BF12C /* Models.swift in Sources */,
+				738D87CF523F1A7D964565EC /* OverviewMapPin.swift in Sources */,
+				A9606C559DD54C6808A7F0F6 /* APIClient.swift in Sources */,
+				A2AE988391AE94728608AC0E /* AuthSessionPresenter.swift in Sources */,
+				B0976863CB928655B4D51CCE /* PushNotificationCoordinator.swift in Sources */,
+				97FDCDB264436763CEE880B5 /* WatchSyncCoordinator.swift in Sources */,
+				33649C3070BE784FC78F2A1D /* WidgetSnapshotStore.swift in Sources */,
+				2DD55228F33A5052DBDA6290 /* BrandComponents.swift in Sources */,
+				6954660C558F5EB1371D5194 /* CountryProfileView.swift in Sources */,
+				0AA7CE1F9983CF82B2A77DFD /* DashboardView.swift in Sources */,
+				C53AB81572EF9B6E7475E9D8 /* IntelligenceWorkspaceView.swift in Sources */,
+				19F6B3A5EFEE08B82B2F45C8 /* LoginView.swift in Sources */,
+				003E52982A9676769CA2D40A /* NewsListView.swift in Sources */,
+				E8B4D4BEE74A87E875E14EF4 /* PadOverviewView.swift in Sources */,
+				350D252541D9649289434D1E /* ProfileView.swift in Sources */,
+				48FFB3495CCCDAB7891D1A05 /* RootView.swift in Sources */,
+				2AD912B839445B327E6A8364 /* SocialSignalsView.swift in Sources */,
+				59B97FDB95FAD40D75F584E4 /* TranslationAdminView.swift in Sources */,
+				8BE61D8460619B01D78273FE /* TransportWorkspaceView.swift in Sources */,
+				C60B0D74D5FAA2097B51EF39 /* WeatherListView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E4D755A7100D9E30899F0A70 /* Sources */ = {
+		DF7FAE85D2ACD051C43B58AB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				334AC3DA471194C0AEB96967 /* App.swift in Sources */,
-				026141A503005623EEC8330E /* AppModel.swift in Sources */,
-				EEA335915FC9A9DCB01B7477 /* Models.swift in Sources */,
-				7E09D6F8EADB9D4663083EFC /* APIClient.swift in Sources */,
-				24BC14566D0A3E568614CA43 /* AuthSessionPresenter.swift in Sources */,
-				378814C59397661D84EE9B45 /* PushNotificationCoordinator.swift in Sources */,
-				232602FD974050142A5CA5BE /* WatchSyncCoordinator.swift in Sources */,
-				32BD0B7B04F61D544F5473D6 /* WidgetSnapshotStore.swift in Sources */,
-				7C0FC6E3F9A39046F14ABEF2 /* BrandComponents.swift in Sources */,
-				2CC0FB090A3771EB50958008 /* CountryProfileView.swift in Sources */,
-				F011D61B477336F40D9C2174 /* DashboardView.swift in Sources */,
-				E6B7D2500EB38DF22FFF4864 /* IntelligenceWorkspaceView.swift in Sources */,
-				F134D4490CAFFBEB545CB300 /* LoginView.swift in Sources */,
-				C2F1A7FF234FA36A8B0D8DE2 /* NewsListView.swift in Sources */,
-				6CDAEE88D2B16F57AAC2A4BD /* PadOverviewView.swift in Sources */,
-				BAC1458B350731F1CF2C200E /* ProfileView.swift in Sources */,
-				E88F8611AE205F900CA12C6A /* RootView.swift in Sources */,
-				880C5E54ABDDBBAD08711B6E /* SocialSignalsView.swift in Sources */,
-				F0CE30574AF1B878CDE08954 /* TransportWorkspaceView.swift in Sources */,
-				BB1346A9B4AD56B0924F8056 /* WeatherListView.swift in Sources */,
+				A6B65B8BEBD309D1881E8EDF /* OverviewMap.swift in Sources */,
+				26EB3B3DF4745D4C313FBA8C /* ClaritasWatchApp.swift in Sources */,
+				C91A937119DED7051BD90F1B /* WatchConnectivityClient.swift in Sources */,
+				17CCDA99B9EB1E9968E713F0 /* WatchKeychain.swift in Sources */,
+				23A7C771BFD530F73252B2F2 /* WatchWidgetSnapshotStore.swift in Sources */,
+				47297F3A6B2082CE35E9D611 /* WatchBrand.swift in Sources */,
+				CBD193B70DF44E11B0DED1AA /* WatchRootView.swift in Sources */,
+				AAAB659918B076A7F83CDB45 /* WatchSocialSignalsView.swift in Sources */,
+				2D43B34326FC61CE1FD3B609 /* WatchAppModel.swift in Sources */,
+				22260B6E6CC2FD83DDADC49E /* Models.swift in Sources */,
+				82429C373EA88E2A0A384D6A /* OverviewMapPin.swift in Sources */,
+				8E4C5D7F188CB1179056A2FF /* APIClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		56431933FAB33F2B8A6D592F /* PBXTargetDependency */ = {
+		8F10DA9F40B415192C1B29F8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = "Claritas Widgets";
-			target = 53F06EC82B3862F3118585BE /* Claritas Widgets */;
-			targetProxy = 2C70B4EA7C48C6EAD451C66A /* PBXContainerItemProxy */;
+			target = E85F8A5A8E2C978475D8E95F /* Claritas Widgets */;
+			targetProxy = B2A7C856B6DBAA0C78799DBE /* PBXContainerItemProxy */;
 		};
-		7FE4C7A997C0362102F76157 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "Claritas Watch Widgets";
-			target = C32CE5E69FD481781A8C392D /* Claritas Watch Widgets */;
-			targetProxy = 7FEC07074622730574CCE359 /* PBXContainerItemProxy */;
-		};
-		BAF1D3D3C33A8AEBBAF54E53 /* PBXTargetDependency */ = {
+		9549C8A0C902373DF652E096 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = "Claritas Watch App";
-			target = E6DB9F5B8DDD9639F87BA285 /* Claritas Watch App */;
-			targetProxy = 74B7923A7C2F3B0C41D94964 /* PBXContainerItemProxy */;
+			target = EED7E3B88F44B1FF94425B1A /* Claritas Watch App */;
+			targetProxy = 038395A1C3DA74068D2C61F6 /* PBXContainerItemProxy */;
+		};
+		DD50014009598811D75F45C5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "Claritas Watch Widgets";
+			target = 25C5EDC9402321851119102E /* Claritas Watch Widgets */;
+			targetProxy = F09633C47B9790740D3A07CF /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		015DBE00E1A81846361CB797 /* Debug */ = {
+		0E62A1EF04F88D2996589E9F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -577,207 +620,7 @@
 			};
 			name = Debug;
 		};
-		0FC7E519DE5C51236CD0CE53 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CLARITAS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
-			};
-			name = Release;
-		};
-		2AB4C2BF9315EFE6DCD647CB /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
-				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatch/ClaritasWatch.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ../ClaritasWatch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp;
-				SDKROOT = watchos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 10.0;
-			};
-			name = Debug;
-		};
-		3F3E28B2CDF5517A2D356FFC /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
-				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatchWidgets/ClaritasWatchWidgets.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ../ClaritasWatchWidgets/Info.plist;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp.widgets;
-				SDKROOT = watchos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 10.0;
-			};
-			name = Debug;
-		};
-		47E51536DE78AFCD24A9F108 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APNS_ENVIRONMENT = production;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
-				CODE_SIGN_ENTITLEMENTS = Claritas.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		51C1F4C515F78E738CE79326 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
-				CODE_SIGN_ENTITLEMENTS = ../ClaritasWidgets/ClaritasWidgets.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ../ClaritasWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.widgets;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		810CA8EDE9D77BD005CD42F6 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APNS_ENVIRONMENT = development;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
-				CODE_SIGN_ENTITLEMENTS = Claritas.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		DA83B324288CF6BDD9881A90 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
-				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatchWidgets/ClaritasWatchWidgets.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
-				DEVELOPMENT_TEAM = VTBJTFDTQY;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ../ClaritasWatchWidgets/Info.plist;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp.widgets;
-				SDKROOT = watchos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				VALIDATE_PRODUCT = YES;
-				WATCHOS_DEPLOYMENT_TARGET = 10.0;
-			};
-			name = Release;
-		};
-		E59C9C27EC3517A644162CE5 /* Debug */ = {
+		74BBBE3B35B2EE79C69DF85B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -840,7 +683,84 @@
 			};
 			name = Debug;
 		};
-		F6F20F1BB9E56888968B716C /* Release */ = {
+		74E64E8A042753573ED473C2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CLARITAS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7C41A0CE30B13B06F38DA8F4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
+				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatchWidgets/ClaritasWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../ClaritasWatchWidgets/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp.widgets;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		804705DD4A95112BE64032E7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -865,55 +785,178 @@
 			};
 			name = Release;
 		};
+		965D5F8902504DFBD3F355B1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
+				CODE_SIGN_ENTITLEMENTS = ../ClaritasWidgets/ClaritasWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../ClaritasWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A55CDA3CBF6B95749E298E54 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
+				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatchWidgets/ClaritasWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../ClaritasWatchWidgets/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp.widgets;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		BC0C8D59C1BFDFAE75BF174C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APNS_ENVIRONMENT = development;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
+				CODE_SIGN_ENTITLEMENTS = Claritas.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E8BC41F2D9B9632837280765 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APNS_ENVIRONMENT = production;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				CLARITAS_WIDGET_APP_GROUP = group.com.eojgroup.claritas;
+				CODE_SIGN_ENTITLEMENTS = Claritas.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		EBE1B0E1035A26E066065AD9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLARITAS_IOS_BUNDLE_IDENTIFIER = com.eojgroup.claritas;
+				CLARITAS_WATCH_WIDGET_APP_GROUP = group.com.eojgroup.claritas.watch;
+				CODE_SIGN_ENTITLEMENTS = ../ClaritasWatch/ClaritasWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEVELOPMENT_TEAM = VTBJTFDTQY;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../ClaritasWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Claritas;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eojgroup.claritas.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		2081DDE796179D078542EF6D /* Build configuration list for PBXNativeTarget "Claritas Watch App" */ = {
+		31AF6A2114C793A296974707 /* Build configuration list for PBXNativeTarget "Claritas Watch App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				F6F20F1BB9E56888968B716C /* Release */,
-				2AB4C2BF9315EFE6DCD647CB /* Debug */,
+				804705DD4A95112BE64032E7 /* Release */,
+				EBE1B0E1035A26E066065AD9 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		273C130C35A423D5F7ED4E11 /* Build configuration list for PBXNativeTarget "Claritas" */ = {
+		4946DBCFC91A5E70B3DEE0B7 /* Build configuration list for PBXProject "Claritas" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				47E51536DE78AFCD24A9F108 /* Release */,
-				810CA8EDE9D77BD005CD42F6 /* Debug */,
+				74BBBE3B35B2EE79C69DF85B /* Debug */,
+				74E64E8A042753573ED473C2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		64D97B93FE3B9DAAA236D997 /* Build configuration list for PBXNativeTarget "Claritas Widgets" */ = {
+		4E3F06D48C75F0481D8AD0FC /* Build configuration list for PBXNativeTarget "Claritas Watch Widgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				51C1F4C515F78E738CE79326 /* Release */,
-				015DBE00E1A81846361CB797 /* Debug */,
+				A55CDA3CBF6B95749E298E54 /* Release */,
+				7C41A0CE30B13B06F38DA8F4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		D7748C4D6461C0A2DB58930D /* Build configuration list for PBXProject "Claritas" */ = {
+		87090A8490C7344E4F861A55 /* Build configuration list for PBXNativeTarget "Claritas" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E59C9C27EC3517A644162CE5 /* Debug */,
-				0FC7E519DE5C51236CD0CE53 /* Release */,
+				E8BC41F2D9B9632837280765 /* Release */,
+				BC0C8D59C1BFDFAE75BF174C /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FFA1F1B95A1439DE8B22F9A3 /* Build configuration list for PBXNativeTarget "Claritas Watch Widgets" */ = {
+		C256F204B09E4AE55520FB21 /* Build configuration list for PBXNativeTarget "Claritas Widgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				DA83B324288CF6BDD9881A90 /* Release */,
-				3F3E28B2CDF5517A2D356FFC /* Debug */,
+				965D5F8902504DFBD3F355B1 /* Release */,
+				0E62A1EF04F88D2996589E9F /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 76B4A4A785F7B22310465879 /* Project object */;
+	rootObject = BFE39B255560AEFA1E9F4366 /* Project object */;
 }

@@ -40,6 +40,7 @@ import {
   sortEarthObservationsForDisplay,
 } from "./earthObservationPresentation";
 import EventConnections from "./EventConnections";
+import DevelopmentConnections from "./DevelopmentConnections";
 import { eventOrigin, sourceFamilyLabel } from "./eventSourcePresentation";
 import { presentEvent } from "./eventPresentation";
 import HeadlineTranslation from "./HeadlineTranslation";
@@ -166,6 +167,7 @@ export default function IntelligenceWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailRetry, setDetailRetry] = useState(0);
+  const [sourcesExpanded, setSourcesExpanded] = useState(false);
   const [selectedFamily, setSelectedFamily] = useState("all");
   const [watches, setWatches] = useState<IntelligenceWatch[]>([]);
   const [alerts, setAlerts] = useState<IntelligenceAlert[]>([]);
@@ -257,7 +259,7 @@ export default function IntelligenceWorkspace({
   }, [embedded, loadEvents]);
 
   useEffect(() => {
-    setSelectedFamily("all"); setImageryExpanded(false); setContextExpanded(false); setContextError(null); setWatchControlsExpanded(false);
+    setSelectedFamily("all"); setSourcesExpanded(false); setImageryExpanded(false); setContextExpanded(false); setContextError(null); setWatchControlsExpanded(false);
   }, [selectedId]);
 
   useEffect(() => {
@@ -632,10 +634,13 @@ export default function IntelligenceWorkspace({
                 {detail.event.priority_reasons?.length ? <details><summary>Why prioritised</summary><ul>{detail.event.priority_reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></details> : null}
               </section>
               <EventSignalVisuals key={detail.event.id} detail={detail} onOpenEvent={selectEvent} />
+              <DevelopmentConnections key={`relationship-map-${detail.event.id}`} detail={detail} onOpenEvent={selectEvent} onSelectFamily={family => { setSelectedFamily(family); setSourcesExpanded(true); }} />
+              <details className="event-optional-context" open={sourcesExpanded} onToggle={event => setSourcesExpanded(event.currentTarget.open)}><summary>Read sources · {detail.evidence.filter(item => !isContextAssessment(item)).length}</summary>
               <EventConnections key={`connections-${detail.event.id}`} detail={detail} selectedFamily={selectedFamily} onSelectFamily={setSelectedFamily} onOpenImagery={() => {
                 setImageryExpanded(true);
                 document.getElementById("event-imagery-assessment")?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
               }} />
+              </details>
               <details className="event-optional-context" open={contextExpanded} onToggle={(event) => setContextExpanded(event.currentTarget.open)}>
                 <summary>Explore surrounding context</summary>
                 {contextLoading && <p role="status">Loading surrounding context…</p>}

@@ -524,18 +524,8 @@ struct IntelligenceHeadlineTranslation: Codable, Hashable {
 enum IntelligenceTranslationPresentation {
     static func disclosure(status: String?, language: String?, target: String?,
                            translation: IntelligenceHeadlineTranslation?, availability: NewsTranslationAvailability?) -> String? {
-        if status == "translated" {
-            let source = language?.uppercased() ?? "SOURCE"
-            let destination = (translation?.target_language_code ?? target ?? "en").uppercased()
-            return "AI translated headline · \(source)→\(destination)"
-        }
-        guard let status, status != "not_required" else { return nil }
-        switch availability?.status {
-        case "quota_limited": return "Original language · translation allowance reached"
-        case "disabled": return "Original language · translations disabled"
-        case "unavailable": return "Original language · translation unavailable"
-        default: return status == "unavailable" ? "Original language · translation unavailable" : "Original language · translation pending"
-        }
+        if status == "translated" { return "Translated" }
+        return status == "pending" || status == "unavailable" ? "Original" : nil
     }
 
     static func original(_ original: String?, display: String?) -> String? {
@@ -1010,18 +1000,8 @@ struct NewsItem: Codable, Identifiable {
     }
 
     var translationDisclosure: String? {
-        if hasAITranslatedHeadline, let translation {
-            let source = language_code?.uppercased() ?? "SOURCE"
-            return "AI translation · \(source)→\(translation.target_language_code.uppercased())"
-        }
-        guard requiresTranslation else { return nil }
-        switch translation_availability?.status {
-        case "quota_limited": return "Original language · free translation quota reached"
-        case "disabled": return "Original language · translations disabled"
-        case "unavailable": return "Original language · translation unavailable"
-        case "available", "pending": return "Original language · translation pending"
-        default: return "Original language · translation status unavailable"
-        }
+        if hasAITranslatedHeadline { return "Translated" }
+        return requiresTranslation ? "Original" : nil
     }
 
     /// The canonical server event timestamp retained for compatibility with
@@ -4433,3 +4413,22 @@ enum CountryLinkHeatScale {
         return 0.18 + 0.82 * min(1, log1p(value) / log1p(maximum))
     }
 }
+
+struct TranslationAdminSnapshot: Decodable {
+    struct Runtime: Decodable {
+        struct Limits: Decodable { let daily_request_limit: Int; let daily_character_limit: Int }
+        let provider: String; let model: String; let available: Bool; let reason: String?; let limits: Limits
+    }
+    struct Service: Decodable { let status: String; let reason: String?; let supported_languages: [Language]
+        struct Language: Decodable { let code: String; let name: String }
+    }
+    struct Totals: Decodable { let eligible: Int; let cached: Int; let pending: Int; let retrying: Int; let unsupported: Int }
+    struct Usage: Decodable { let request_count: Int; let input_characters: Int }
+    struct QueueItem: Decodable, Identifiable {
+        let item_id: Int; let title: String; let source_language: String; let target_language: String
+        let status: String; let reason_code: String?; let reason: String?; let attempts: Int; let next_attempt_at: String?
+        var id: String { "\(item_id):\(target_language)" }
+    }
+    let runtime: Runtime; let service: Service; let totals: Totals; let usage: Usage; let queue: [QueueItem]
+}
+

@@ -50,6 +50,7 @@ test("self-hosted worker runs without an OpenRouter key or external quota reques
   delete process.env.OPENROUTER_API_KEY;
   globalThis.fetch = (async (url) => {
     requests++;
+    if (String(url).endsWith("/languages")) return new Response(JSON.stringify([{ code: "fr", name: "French", targets: ["en"] }, { code: "en", name: "English", targets: ["fr"] }]));
     assert.equal(String(url), "http://claritas-translation:5000/translate");
     return new Response('{"translatedText":["Port closure reported"]}');
   }) as typeof fetch;
@@ -65,7 +66,7 @@ test("self-hosted worker runs without an OpenRouter key or external quota reques
     }, () => runPendingNewsHeadlineTranslations({ targetLanguage: "en" }));
     assert.equal(result.translated, 1);
     assert.equal(persisted, true);
-    assert.equal(requests, 1, "one private request and no external quota check");
+    assert.equal(requests, 2, "private inventory and inference requests only; no external quota check");
   } finally {
     globalThis.fetch = originalFetch;
     names.forEach((name, index) => { if (saved[index] == null) delete process.env[name]; else process.env[name] = saved[index]; });
@@ -338,4 +339,32 @@ test("exact cached headlines are reusable without reserving provider requests or
     return [{ count: 12 }];
   }, () => reuseCachedNewsTranslationHeadlines("en"));
   assert.equal(count, 12);
+});
+
+test("per-item model and numeric failures are persisted distinctly while unsupported routes do not retry immediately", async () => {
+  const { runPendingNewsHeadlineTranslations } = await subject;
+  await withEnabledRuntime("reason-codes", async () => {
+    const reasons = new Map<number, unknown>();
+    let modelCalls = 0;
+    await withMockQueries((sql, values) => {
+      if (sql.includes("RETURNING") && sql.includes("worker_lease")) return [{ acquired: true }];
+      if (sql.includes("SELECT id,title,summary,language_code FROM pending")) return [
+        { id: 1, title: "Séisme de magnitude 6", summary: null, language_code: "fr" },
+        { id: 2, title: "Unsupported", summary: null, language_code: "xyz" },
+      ];
+      if (sql.includes("WITH reservation")) return [{ reserved: true }];
+      if (sql.includes("INSERT INTO news_translation_retry")) {
+        reasons.set(Number(values[0]), values[4]);
+        if (values[0] === 2) { assert.match(sql, /interval '24 hours'/); assert.equal(values[5], 400); }
+      }
+      if (sql.includes("COUNT(*)::int AS count")) return [{ count: 2 }];
+      return [];
+    }, () => runPendingNewsHeadlineTranslations({ targetLanguage: "en", llmClient: {
+      async generateStructured<T>() { modelCalls++; return { output: { translations: [{ item_id: 1, translated_title: "Earthquake reported", summary: null }] } as T,
+        provider: "libretranslate", model: "argos-translate", metadata: { failed_items: [{ item_id: 2, code: "unsupported_language", status: 400 }] } }; },
+    } }));
+    assert.equal(reasons.get(1), "[numeric_evidence_lost] Original source retained.");
+    assert.equal(reasons.get(2), "[unsupported_language] Original source retained.");
+    assert.equal(modelCalls, 2, "unsupported item leaves retry input; only recoverable failed output is retried");
+  });
 });

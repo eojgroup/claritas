@@ -3895,7 +3895,7 @@ export default function ClaritasDashboard() {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = dark ? "#0d1724" : "#ffffff";
+      ctx.fillStyle = dark ? "#242321" : "#ffffff";
       ctx.fillRect(0, 0, rect.width, rect.height);
       ctx.drawImage(img, 0, 0, rect.width, rect.height);
       canvas.toBlob((blob) => {
@@ -7826,7 +7826,7 @@ export default function ClaritasDashboard() {
                               )}
                             </div>
                             {dailyBriefingScheduleNotice && (
-                              <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                              <div className="mt-3 rounded-lg border border-[color:var(--shell-border)] bg-[color:var(--signal-emerald-soft)] px-3 py-2 text-xs text-[color:var(--shell-positive)]">
                                 {dailyBriefingScheduleNotice}
                               </div>
                             )}

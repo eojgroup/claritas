@@ -3488,12 +3488,12 @@ struct PoliciesWorkspaceView: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                             BrandSwatch(
                                 name: "Midnight Navy",
-                                hex: "#152B3C",
+                                hex: "#3c3a37",
                                 color: ClaritasPalette.darkBlue
                             )
                             BrandSwatch(
                                 name: "Evidence Blue",
-                                hex: colorScheme == .dark ? "#91B1C4" : "#31566D",
+                                hex: colorScheme == .dark ? "#c4bdb3" : "#6d6964",
                                 color: ClaritasPalette.dataBlue(for: colorScheme)
                             )
                             BrandSwatch(
@@ -3503,17 +3503,17 @@ struct PoliciesWorkspaceView: View {
                             )
                             BrandSwatch(
                                 name: "Working Surface",
-                                hex: colorScheme == .dark ? "#10261C" : "#FFFAF0",
+                                hex: colorScheme == .dark ? "#262523" : "#FFFAF0",
                                 color: ClaritasPalette.shellSurface(for: colorScheme)
                             )
                             BrandSwatch(
                                 name: "Muted Text",
-                                hex: colorScheme == .dark ? "#B7C0AF" : "#596B5A",
+                                hex: colorScheme == .dark ? "#c0b9b0" : "#6b6762",
                                 color: ClaritasPalette.shellMuted(for: colorScheme)
                             )
                             BrandSwatch(
                                 name: "Primary Ink",
-                                hex: colorScheme == .dark ? "#F2EBDD" : "#19382A",
+                                hex: colorScheme == .dark ? "#F2EBDD" : "#383633",
                                 color: ClaritasPalette.shellInk(for: colorScheme)
                             )
                         }
@@ -4008,7 +4008,7 @@ private struct DashboardBackground<Content: View>: View {
                     ClaritasPalette.shellBackgroundElevated(for: colorScheme),
                     ClaritasPalette.shellBackground(for: colorScheme),
                     colorScheme == .dark
-                        ? Color(hex: "#081119")
+                        ? Color(hex: "#191817")
                         : Color(hex: "#EFE1CF")
                 ],
                 startPoint: .top,
@@ -5683,13 +5683,13 @@ private struct SignalMapInteractionKey: View {
                 }.buttonStyle(.plain).accessibilityLabel("Open mapped development: \(event.title)")
             }
             DisclosureGroup(isExpanded: $expanded) {
-                Text((overviewOnly ? "Country colours show signal relevance: importance, high-priority share and unusual increases. This is not a danger rating. " : "Country shading shows \(mode.legend.lowercased()). ") + "Tap a country for its profile. Event pins mark mapped locations; tap a pin to open the story. Red/orange event pins have critical/high reported severity, gold medium and sage low. A number groups nearby events. A teal ring or photo indicates imagery linked to that event. Reports with only a country still contribute to overview country shading.")
+                Text((overviewOnly ? "Country colours show signal relevance: importance, high-priority share and unusual increases. This is not a danger rating. " : "Country shading shows \(mode.legend.lowercased()). ") + "Tap a country for its profile. Event pins mark mapped locations; tap a pin to open the story. Red/orange event pins have critical/high reported severity, beige medium and grey low. A number groups nearby events. A beige ring or photo indicates imagery linked to that event. Reports with only a country still contribute to overview country shading.")
                     .font(.caption2).foregroundStyle(.secondary)
             } label: {
                 HStack(spacing: 8) {
                     Circle().fill(Color(hex: "#E98D53")).frame(width: 7, height: 7)
                     Text("Located event")
-                    Circle().stroke(Color(hex: "#70B5A7"), style: StrokeStyle(lineWidth: 1.5, dash: [2, 1])).frame(width: 10, height: 10)
+                    Circle().stroke(Color(hex: "#b5afa6"), style: StrokeStyle(lineWidth: 1.5, dash: [2, 1])).frame(width: 10, height: 10)
                     Text("Image · Map key")
                 }.font(.caption2).foregroundStyle(.secondary)
             }
@@ -5751,7 +5751,7 @@ private struct SignalDensityLegend: View {
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 4) {
                     ForEach(kinds, id: \.rawValue) { kind in Label(kind.label, systemImage: kind.symbol).font(.system(size: 10)) }
                 }
-                Text("Colour = reported severity\nSage low · gold medium\nOrange high · red critical\nRing = image · number = group")
+                Text("Colour = reported severity\nGrey low · beige medium\nOrange high · red critical\nRing = image · number = group")
                     .font(.system(size: 9)).lineSpacing(2)
             }
         }
@@ -5764,9 +5764,9 @@ private struct SignalDensityLegend: View {
 
     private var legendColors: [Color] {
         if mode == .weather {
-            return [Color(hex: "#2B5B87"), Color(hex: "#D3BE7E"), Color(hex: "#BD4136")]
+            return [Color(hex: "#87827c"), Color(hex: "#D3BE7E"), Color(hex: "#BD4136")]
         }
-        return colorScheme == .dark ? [Color(hex: "#20372C"), Color(hex: "#4A6E52"), Color(hex: "#D57E46")] : [Color(hex: "#E2E5D2"), Color(hex: "#85A280"), Color(hex: "#B65227")]
+        return colorScheme == .dark ? [Color(hex: "#373532"), Color(hex: "#91836D"), Color(hex: "#D57E46")] : [Color(hex: "#E7DDCF"), Color(hex: "#B19A78"), Color(hex: "#B65227")]
     }
 
     private func format(_ value: Double) -> String {
@@ -5843,7 +5843,7 @@ private enum SignalDensityColorScale {
         let ratio = mode == .transport ? CountryLinkHeatScale.intensity(value:point.colorValue,maximum:maximum) : min(1, max(0, (point.colorValue - minimum) / max(0.0001, maximum - minimum)))
 
         if mode == .weather {
-            let cold = dark ? (43.0, 91.0, 135.0) : (55.0, 113.0, 166.0)
+            let cold = dark ? (130.0, 126.0, 120.0) : (108.0, 104.0, 98.0)
             let mild = dark ? (211.0, 190.0, 126.0) : (190.0, 168.0, 105.0)
             let hot = dark ? (189.0, 65.0, 54.0) : (166.0, 54.0, 45.0)
             return ratio < 0.5
@@ -5851,8 +5851,8 @@ private enum SignalDensityColorScale {
                 : interpolate(mild, hot, (ratio - 0.5) * 2)
         }
 
-        let low = dark ? (32.0, 55.0, 44.0) : (226.0, 229.0, 210.0)
-        let middle = dark ? (74.0, 110.0, 82.0) : (133.0, 162.0, 128.0)
+        let low = dark ? (55.0, 52.0, 48.0) : (231.0, 221.0, 207.0)
+        let middle = dark ? (145.0, 131.0, 109.0) : (177.0, 154.0, 120.0)
         let high = dark ? (213.0, 126.0, 70.0) : (182.0, 82.0, 39.0)
         return ratio < 0.55
             ? interpolate(low, middle, ratio / 0.55)
@@ -6422,7 +6422,7 @@ private struct InteractiveCountryBubbleMap: View {
             let point = values[boundary.iso]
             let selected = boundary.iso == selectedCountry || boundary.iso == comparisonCountry
             let fill = point.map { Color(uiColor: SignalDensityColorScale.color(for: $0, mode: mode, points: points, dark: colorScheme == .dark)) }
-                ?? (colorScheme == .dark ? Color(hex: "#20372C") : Color(hex: "#E2E5D2"))
+                ?? (colorScheme == .dark ? Color(hex: "#373532") : Color(hex: "#E7DDCF"))
             context.fill(path, with: .color(fill), style: FillStyle(eoFill: true))
             context.stroke(path, with: .color(selected ? ClaritasPalette.shellAccent(for: colorScheme) : ClaritasPalette.shellBorderStrong(for: colorScheme)), lineWidth: selected ? 1.8 : 0.6)
         }

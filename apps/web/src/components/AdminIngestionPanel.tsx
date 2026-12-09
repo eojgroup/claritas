@@ -104,7 +104,7 @@ function statusClasses(status: AdminIngestionRun["status"]): string {
     return "border-[color:var(--signal-sky)] bg-[color:var(--signal-sky-soft)] text-[color:var(--shell-ink)]";
   }
   if (status === "failed") return "bg-rose-50 text-rose-700 border-rose-200";
-  if (status === "running") return "bg-sky-50 text-sky-700 border-sky-200";
+  if (status === "running") return "bg-[color:var(--signal-amber-soft)] text-[color:var(--shell-accent)] border-[color:var(--shell-border)]";
   if (status === "queued") return "bg-amber-50 text-amber-700 border-amber-200";
   return "bg-slate-100 text-slate-600 border-slate-200";
 }
@@ -906,7 +906,7 @@ export default function AdminIngestionPanel({ dark }: AdminIngestionPanelProps) 
     return map;
   }, [automationStatus]);
 
-  const chartGridColor = dark ? "#334155" : "#e2e8f0";
+  const chartGridColor = dark ? "#55524e" : "#e2e8f0";
 
   return (
     <div className="admin-panel ingestion-control-room grid w-full min-w-0 max-w-full gap-3 sm:gap-4">

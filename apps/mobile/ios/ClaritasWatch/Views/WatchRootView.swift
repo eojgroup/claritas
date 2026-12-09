@@ -57,9 +57,9 @@ struct WatchRootView: View {
                         Image(systemName: "lock.shield").font(.title2).foregroundStyle(WatchPalette.orange)
                         Text("Claritas access").font(.headline)
                         if case .refreshing = model.connectionState {
-                            ProgressView("Checking subscription…")
+                            ProgressView("Checking license…")
                         } else {
-                            Text(model.accessError ?? "Activate a subscription on your iPhone to explore Claritas on your Watch.")
+                            Text(model.accessError ?? "Ask your Claritas administrator to assign a license to this account, then refresh access.")
                                 .font(.footnote).multilineTextAlignment(.center)
                             Button("Continue on iPhone") { model.openOnPhone("profile") }
                             Button("Refresh access") { Task { await model.refresh() } }
@@ -176,6 +176,12 @@ private struct WatchEventContextView: View {
                             Text(event.title)
                                 .font(.caption.weight(.semibold))
                                 .lineLimit(3)
+                            if let imagery = event.imagery {
+                                WatchEventPreview(path: imagery.preview_url).frame(maxHeight: 76).clipped()
+                                Text(imagery.attribution).font(.system(size: 8)).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Text((event.signal_domains ?? [event.origin_domain ?? "news"]).map { $0.replacingOccurrences(of: "_", with: " ").capitalized }.joined(separator: " · "))
+                                .font(.system(size: 9)).foregroundStyle(WatchPalette.orange).lineLimit(2)
                             if let disclosure = event.headlineTranslationDisclosure {
                                 Text(disclosure).font(.system(size: 8)).foregroundStyle(.secondary)
                             }
@@ -495,26 +501,13 @@ private struct WatchSignalGlanceView: View {
                     }
 
                     WatchOverviewPulseCard()
-                    WatchScopeMarketsGlance(country: selectedCountry)
-                    NavigationLink {
-                        WatchScopedTransportBrowser(country: selectedCountry)
-                    } label: { Label("Browse transport", systemImage: "ferry") }.font(.caption2)
-                    if let selectedCountry { WatchCountryContextView(country: selectedCountry) }
-
-                    WatchCard {
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                Text("\(points.count) mapped")
-                                Spacer()
-                                Text("\(model.criticalSignalCount) thresholds")
-                            }
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            Text("Country markers show signal relevance. Select a country for conditions, then an event for its sources and imagery.")
-                                .font(.system(size: 8))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    DisclosureGroup("Regional context") {
+                        WatchScopeMarketsGlance(country: selectedCountry)
+                        NavigationLink { WatchScopedTransportBrowser(country: selectedCountry) } label: { Label("Transport", systemImage: "ferry") }.font(.caption2)
+                        if let selectedCountry { WatchCountryContextView(country: selectedCountry) }
+                        Text("Country markers show relevance. Each development brings its sources together.")
+                            .font(.system(size: 9)).foregroundStyle(.secondary)
+                    }.font(.caption2)
 
                     HStack {
                         Button {
@@ -1892,8 +1885,15 @@ private struct WatchOverviewPulseCard: View {
                             .font(.system(size: 9)).foregroundStyle(.secondary)
                         ForEach(overview.timeline.prefix(2)) { entry in
                             Divider()
-                            Button {
-                                model.openOnPhone("intelligence", country: entry.country_iso2, eventID: entry.event_id)
+                            NavigationLink {
+                                if let event = overview.events.first(where: { $0.id == entry.event_id }) {
+                                    WatchSelectedEventView(event: event)
+                                } else {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text(entry.title).font(.headline)
+                                        Button("Open on iPhone") { model.openOnPhone("intelligence", country: entry.country_iso2, eventID: entry.event_id) }
+                                    }
+                                }
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Updated \(entry.occurred_at.formatted(date: .omitted, time: .shortened)) · \(entry.severity.capitalized)")
@@ -1903,13 +1903,20 @@ private struct WatchOverviewPulseCard: View {
                                             .font(.system(size: 8)).foregroundStyle(.secondary)
                                     }
                                     Text(entry.title).font(.caption.weight(.semibold)).lineLimit(3)
+                                    if let image = entry.imagery {
+                                        WatchEventPreview(path: image.preview_url).frame(height: 72).clipped()
+                                    }
+                                    Text(Array(Set(entry.source_refs.map(\.domain))).sorted().map(SignalDomainPresentation.label).joined(separator: " · "))
+                                        .font(.system(size: 9)).foregroundStyle(WatchPalette.orange).lineLimit(2)
+                                    Text(entry.visibleSources.map(\.label).joined(separator: " · "))
+                                        .font(.system(size: 8)).foregroundStyle(.secondary).lineLimit(2)
                                     if let disclosure = entry.headlineTranslationDisclosure {
                                         Text(disclosure).font(.system(size: 8)).foregroundStyle(.secondary)
                                     }
                                     if let location = entry.location_name ?? entry.country_iso2 {
                                         Text(location).font(.system(size: 9)).foregroundStyle(.secondary)
                                     }
-                                    Label("Evidence on iPhone", systemImage: "iphone").font(.system(size: 9))
+                                    Label("Read sources", systemImage: "link").font(.system(size: 9))
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -2083,16 +2090,19 @@ private struct WatchSelectedEventView: View {
                 Text(event.location_name ?? event.primary_country_iso2 ?? "Location unresolved").font(.caption2).foregroundStyle(.secondary)
                 Text(event.summary).font(.caption)
                 if let detail {
-                    if let photo = detail.news_images.first {
+                    if let photo = detail.event_images.first {
                         WatchEventPreview(path: photo.preview_url)
-                        Text("Publisher photo · \(photo.publisher)").font(.system(size: 8)).foregroundStyle(.secondary)
-                    } else if let photo = detail.context_images.first {
-                        WatchEventPreview(path: photo.displayURL)
-                        Text(photo.attribution).font(.system(size: 8)).foregroundStyle(.secondary)
+                        Text(photo.source_name).font(.system(size: 8)).foregroundStyle(.secondary).lineLimit(1)
                     } else if let scene = detail.earth_observations.first(where: { $0.preferredDisplayAsset != nil }), let asset = scene.preferredDisplayAsset {
                         WatchEventPreview(path: asset.url)
                         Text("Satellite · \(scene.mission)").font(.system(size: 8)).foregroundStyle(.secondary)
+                    } else if let photo = detail.news_images.first {
+                        WatchEventPreview(path: photo.preview_url)
+                        Text(photo.publisher).font(.system(size: 8)).foregroundStyle(.secondary)
                     }
+                    let sourceGroups = Dictionary(grouping: detail.evidence.filter { $0.relationship != "assessment" }, by: \.domain)
+                    Text(sourceGroups.keys.sorted().map { "\($0.capitalized) \(sourceGroups[$0]?.count ?? 0)" }.joined(separator: " → "))
+                        .font(.caption2).foregroundStyle(WatchPalette.orange)
                     if let anomaly = detail.evidence.first(where: { $0.domain == "transport" && $0.evidence_type == "rolling_baseline_anomaly" }),
                        let current = anomaly.metadata?.object?["current"]?.number, let baseline = anomaly.metadata?.object?["baseline"]?.number {
                         Text("Tracked movements").font(.caption.weight(.semibold))

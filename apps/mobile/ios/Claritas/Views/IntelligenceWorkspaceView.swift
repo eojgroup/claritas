@@ -360,7 +360,7 @@ struct IntelligenceWorkspaceView: View {
                     if let summary = essentialText(detail.understanding?.what_happened ?? detail.event.summary) {
                         Text(summary).font(.subheadline).lineLimit(5)
                         if detail.event.summary_translation_status == "translated" {
-                            Text("AI-generated summary · source reporting").font(.caption2).foregroundStyle(.secondary)
+                            Text("Translated").font(.caption2).foregroundStyle(.secondary)
                         }
                     }
                     if let location = essentialText(detail.understanding?.location ?? detail.event.location_name
@@ -382,22 +382,7 @@ struct IntelligenceWorkspaceView: View {
                 }
 
                 eventVisuals(detail)
-
-                let signalGroups = Dictionary(grouping: detail.evidence.filter { !isContextAssessment($0) }, by: signalGroup)
-                if !signalGroups.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(signalGroups.keys.sorted(), id: \.self) { domain in
-                                Button {
-                                    evidenceFilter = domain; evidenceFilterEventID = detail.event.id; showsEvidence = true
-                                } label: {
-                                    Label("\(signalDomainLabel(domain)) · \(signalGroups[domain]?.count ?? 0)", systemImage: signalDomainIcon(domain))
-                                        .font(.caption.weight(.semibold)).padding(.horizontal, 12).frame(minHeight: 44)
-                                }.buttonStyle(.bordered)
-                            }
-                        }
-                    }.accessibilityLabel("Related sources in this event")
-                }
+                developmentRelationshipMap(detail)
 
                 if detail.evidence.contains(where: { !isContextAssessment($0) }) {
                     BrandCard {
@@ -495,6 +480,46 @@ struct IntelligenceWorkspaceView: View {
     private func essentialText(_ value: String?) -> String? {
         guard let text = value?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         return text
+    }
+
+    @ViewBuilder
+    private func developmentRelationshipMap(_ detail: IntelligenceEventDetail) -> some View {
+        let groups = Dictionary(grouping: detail.evidence.filter { !isContextAssessment($0) }, by: signalGroup)
+        BrandCard(title: "Sources & connections", icon: "point.3.connected.trianglepath.dotted") {
+            ViewThatFits(in: .horizontal) {
+                sourceGroupChips(groups, detail: detail)
+                ScrollView(.horizontal, showsIndicators: false) { sourceGroupChips(groups, detail: detail) }
+            }
+            if !detail.related_events.isEmpty {
+                DisclosureGroup("\(detail.related_events.count) related developments") {
+                    Text("Shared context, not cause").font(.caption2).foregroundStyle(.secondary)
+                    ForEach(Array(detail.related_events.prefix(4))) { related in
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("⇢").foregroundStyle(ClaritasPalette.shellAccent(for: colorScheme))
+                            Button { selectEvent(related.id, revealDetail: true) } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(related.title).font(.caption.weight(.semibold)).lineLimit(2)
+                                    if let reason = related.rationale { Text(reason).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+                                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.font(.caption)
+            }
+        }
+    }
+
+    private func sourceGroupChips(_ groups: [String: [IntelligenceEvidence]], detail: IntelligenceEventDetail) -> some View {
+        HStack(spacing: 8) {
+            ForEach(groups.keys.sorted(), id: \.self) { domain in
+                Button {
+                    evidenceFilter = domain; evidenceFilterEventID = detail.event.id; showsEvidence = true
+                } label: {
+                    Label("\(signalDomainLabel(domain)) · \(groups[domain]?.count ?? 0)", systemImage: signalDomainIcon(domain))
+                        .font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(minHeight: 44)
+                }.buttonStyle(.bordered)
+            }
+        }
     }
 
     private func signalExplorer(_ detail: IntelligenceEventDetail) -> some View {
@@ -2464,27 +2489,8 @@ private struct IntelligenceHeadlineNotice: View {
 
     var body: some View {
         if let disclosure {
-            DisclosureGroup {
-                VStack(alignment: .leading, spacing: 5) {
-                    if let original { Text("Original headline: \(original)") }
-                    if let originalSummary { Text("Original source excerpt: \(originalSummary)") }
-                    if let translation {
-                        Text("\(translation.provider)\(translation.model.map { " · \($0)" } ?? "")")
-                        if let date = translation.title_generated_at.flatMap(APIDateParser.parse) {
-                            Text("Translated \(date.formatted(date: .abbreviated, time: .shortened))")
-                        }
-                        Text(summaryTranslated
-                             ? "The headline is translated and the English summary is generated from the publisher headline/excerpt. Original reporting and source links are preserved."
-                             : "Only the headline is translated. The source excerpt remains in its original language; original reporting and links are preserved.")
-                    } else if let reason = availability?.reason {
-                        Text(reason)
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            } label: {
-                Text(disclosure).font(.caption2)
-            }
+            Text(disclosure).font(.caption2).foregroundStyle(.secondary)
+                .accessibilityLabel(disclosure == "Translated" ? "Machine translated" : disclosure)
         }
     }
 }

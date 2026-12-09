@@ -430,14 +430,14 @@ export default function SatelliteContextPanel({
                 loading="eager"
               />
             </button>
-            <div className={`pointer-events-none absolute rounded-full border border-white/20 bg-[rgba(5,18,23,0.84)] px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-stone-100 backdrop-blur-md ${compact ? "left-3 top-3" : "left-5 top-5"}`}>
+            <div className={`pointer-events-none absolute rounded-full border border-white/20 bg-[rgba(23,22,21,0.84)] px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-stone-100 backdrop-blur-md ${compact ? "left-3 top-3" : "left-5 top-5"}`}>
               Map highlight · {selected + 1} of {slides.length} · {current.observationKind === "processed_observation" ? "event-linked" : "browse context"}
             </div>
-            <div className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[rgba(5,18,23,0.84)] px-2 py-1 text-[8px] font-semibold text-stone-100 backdrop-blur-md">
+            <div className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-[rgba(23,22,21,0.84)] px-2 py-1 text-[8px] font-semibold text-stone-100 backdrop-blur-md">
               <Maximize2 className="h-3 w-3" /> Open assessment
             </div>
             {slides.length > 1 && (
-              <div className="absolute bottom-3 right-3 flex items-center overflow-hidden rounded-full border border-white/20 bg-[rgba(5,18,23,0.88)] text-stone-100 shadow-lg backdrop-blur-md">
+              <div className="absolute bottom-3 right-3 flex items-center overflow-hidden rounded-full border border-white/20 bg-[rgba(23,22,21,0.88)] text-stone-100 shadow-lg backdrop-blur-md">
                 <button type="button" onClick={selectPrevious} className="p-2 hover:bg-white/10" aria-label="Show previous satellite context"><ChevronLeft className="h-4 w-4" /></button>
                 <span className="min-w-12 text-center text-[10px] font-semibold">{selected + 1}/{slides.length}</span>
                 <button type="button" onClick={selectNext} className="p-2 hover:bg-white/10" aria-label="Show next satellite context"><ChevronRight className="h-4 w-4" /></button>

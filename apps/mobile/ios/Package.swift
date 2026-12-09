@@ -12,7 +12,7 @@ let package = Package(
         .target(
             name: "ClaritasAppleModels",
             path: "Claritas/Models",
-            sources: ["Models.swift"]
+            sources: ["Models.swift", "OverviewMapPin.swift"]
         ),
         .testTarget(
             name: "ClaritasAppleModelsTests",

@@ -1,0 +1,48 @@
+import { useCallback, useEffect, useState } from "react";
+import { Languages, RefreshCw, RotateCcw, Server, Sparkles } from "lucide-react";
+import { fetchTranslationAdminStatus, retryAdminTranslations, type TranslationAdminStatus } from "../lib/translationAdmin";
+
+function when(value?: string | null) { return value ? new Date(value).toLocaleString() : "—"; }
+function readable(value?: string | null) { return value?.replace(/_/g, " ") || "Waiting for worker"; }
+function WorkBudget({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const percent = limit > 0 ? Math.min(100, Math.round(100 * used / limit)) : 0;
+  return <div><div className="flex justify-between gap-3 text-xs"><span>{label}</span><span>{used.toLocaleString()} / {limit.toLocaleString()}</span></div><div role="progressbar" aria-label={label} aria-valuenow={used} aria-valuemin={0} aria-valuemax={limit} className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--shell-surface-muted)]"><div className="h-full rounded-full bg-[var(--shell-accent)]" style={{ width: `${percent}%` }} /></div></div>;
+}
+
+export default function AdminTranslationPanel() {
+  const [status, setStatus] = useState<TranslationAdminStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    try { setStatus(await fetchTranslationAdminStatus(signal)); setError(null); }
+    catch (reason) { if (!signal?.aborted) setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { if (!signal?.aborted) setLoading(false); }
+  }, []);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  const retry = async (id: number, target: string) => {
+    setRetrying(id); setNotice(null);
+    try { const result = await retryAdminTranslations([id], target); await load(); setNotice(result.queued ? "Retry queued within the normal work budget." : "No eligible pending work to retry."); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setRetrying(null); }
+  };
+  const rows = status?.queue.filter(row => filter === "all" || row.source_language === filter) ?? [];
+  return <section className="app-card min-w-0 space-y-5 rounded-xl p-4 sm:p-5" aria-label="Translation operations">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-semibold"><Languages className="h-5 w-5" />Translations</h2><p className="mt-1 text-sm text-[var(--shell-muted)]">See what is translated, what is waiting, and why an original headline is still shown.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-[var(--shell-border)] px-4 py-2 text-xs disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{loading ? "Checking…" : "Refresh"}</button></div>
+    {error && <p role="alert" className="rounded-xl border border-[var(--signal-rose)] p-3 text-sm">{error}</p>}
+    {notice && <p role="status" className="rounded-xl bg-[var(--shell-surface-muted)] p-3 text-sm">{notice}</p>}
+    {!status && loading && <p role="status" className="text-sm text-[var(--shell-muted)]">Loading translation health and queue…</p>}
+    {status && <>
+      <div className="grid gap-3 lg:grid-cols-2"><div className="rounded-xl border border-[var(--shell-border)] p-4"><h3 className="flex items-center gap-2 font-semibold"><Server className="h-4 w-4" />{status.runtime.self_hosted ? "Self-hosted translation" : "Translation routing needs attention"}</h3><div className="mt-2 flex flex-wrap items-center gap-2 text-xs"><strong className="rounded-full bg-[var(--shell-surface-muted)] px-2.5 py-1">{readable(status.service.status)}</strong><span>{status.runtime.provider} · {status.runtime.model}</span></div><p className="mt-2 text-xs text-[var(--shell-muted)]">{status.service.reason || status.runtime.reason || `${status.service.supported_languages.length} installed languages · ${status.service.latency_ms ?? "—"} ms health response`}</p><p className="mt-2 text-xs text-[var(--shell-muted)]">Checked {when(status.service.checked_at)}. Inference stays inside Claritas; no external translation fallback. Hosting costs still apply.</p></div><div className="rounded-xl border border-[var(--shell-border)] p-4"><h3 className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />Where intelligence work runs</h3><p className="mt-2 text-sm">Local CPU: translation, source preparation, classification, prioritisation and relationship matching.</p><p className="mt-2 text-sm text-[var(--shell-muted)]">Free OpenRouter capacity: evidence-grounded explanations of priority developments and briefing synthesis. A translation model does not reason about causes.</p></div></div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">{([['Eligible',status.totals.eligible],['Cached',status.totals.cached],['Pending',status.totals.pending],['Retrying',status.totals.retrying],['Unsupported',status.totals.unsupported]] as const).map(([label,count]) => <div key={label} className="rounded-xl border border-[var(--shell-border)] p-3"><span className="text-xs text-[var(--shell-muted)]">{label}</span><strong className="mt-1 block text-2xl">{count.toLocaleString()}</strong></div>)}</div>
+      <p className="text-xs text-[var(--shell-muted)]">Current 48-hour source window. A cached translation must match its original source. Retrying and unsupported items are subsets of pending work; totals are not additive.</p>
+      <div className="grid gap-5 rounded-xl border border-[var(--shell-border)] p-4 md:grid-cols-2"><WorkBudget label="Daily processing batches" used={status.usage.request_count} limit={status.runtime.limits.daily_request_limit} /><WorkBudget label="Daily source work" used={status.usage.input_characters} limit={status.runtime.limits.daily_character_limit} /></div>
+      {status.dispatch.map(item => <div key={item.target_language} className="rounded-xl bg-[var(--shell-surface-muted)] p-3 text-sm"><strong>{item.target_language.toUpperCase()} · {readable(item.last_status)}</strong><p className="mt-1 text-[var(--shell-muted)]">{item.last_reason || "The worker is monitoring new source material."} Next scheduled attempt: {when(item.next_attempt_at)}.</p></div>)}
+      <details className="rounded-xl border border-[var(--shell-border)] p-4"><summary className="cursor-pointer text-sm font-semibold">Language coverage and backlog</summary><div className="mt-3 space-y-2">{status.languages.map(lang => <div key={lang.source_language} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--shell-border)] py-2 text-xs"><strong>{lang.source_language.toUpperCase()} · {lang.supported === null ? "Coverage unknown" : lang.supported ? "Supported" : "Not installed"}</strong><span>{lang.cached} cached / {lang.eligible} eligible · {lang.pending} pending · {lang.retrying} retrying</span></div>)}</div></details>
+      <div><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">Pending items and explanations</h3><label className="text-xs">Source language <select aria-label="Filter translation source language" value={filter} onChange={event => setFilter(event.target.value)} className="ml-2 rounded-lg border border-[var(--shell-border)] bg-[var(--shell-surface)] p-2"><option value="all">All</option>{status.languages.map(lang => <option key={lang.source_language} value={lang.source_language}>{lang.source_language.toUpperCase()}</option>)}</select></label></div><p className="mt-1 text-xs text-[var(--shell-muted)]">A bounded sample of current pending work. Retry keeps existing work limits and never replaces the source text.</p><div className="mt-3 space-y-3">{rows.map(row => <article key={`${row.item_id}:${row.target_language}`} className="min-w-0 rounded-xl border border-[var(--shell-border)] p-4"><div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--shell-muted)]"><span>#{row.item_id} · {row.source_language.toUpperCase()} → {row.target_language.toUpperCase()}</span><strong>{readable(row.status)}</strong></div><p className="mt-2 break-words text-sm font-semibold">{row.title}</p><p className="mt-2 text-sm text-[var(--shell-muted)]">{row.reason || readable(row.reason_code)}</p><div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--shell-muted)]"><span>{row.attempts} attempts · Next: {when(row.next_attempt_at)}{row.provider_status ? ` · Service HTTP ${row.provider_status}` : ""}</span><button type="button" disabled={retrying !== null || !status.runtime.available || row.status === "unsupported" || row.reason_code === "unsupported_language"} onClick={() => void retry(row.item_id,row.target_language)} className="inline-flex items-center gap-2 rounded-full border border-[var(--shell-border)] px-3 py-2 text-[var(--shell-ink)] disabled:opacity-40"><RotateCcw className="h-3 w-3" />{retrying === row.item_id ? "Queuing…" : "Retry"}</button></div></article>)}{rows.length === 0 && <p className="py-4 text-sm text-[var(--shell-muted)]">No pending items in this sample for the selected language.</p>}</div></div>
+    </>}
+  </section>;
+}

@@ -1,3 +1,5 @@
+import { getTranslationAdminStatus, retryAdminTranslations } from "./translation-admin";
+import { getEventConnections, generateEventExplanation } from "./intelligence/event-connections";
 import { transportPositionFilters } from "./connectors/transport-position-filters";
 import { applyOverviewSubscriptions, getSocialSubscriptions, saveSocialSubscriptions } from "./social-subscriptions";
 import { getTransportOutlook } from "./connectors/transport-outlook";
@@ -2091,6 +2093,21 @@ app.get("/api/intelligence/events/:id", requireAuthenticated, async (req, res) =
   }
 });
 
+app.get("/api/intelligence/events/:id/connections", requireAuthenticated, async (req, res) => {
+  if (!UUID_PATTERN.test(req.params.id)) return res.status(400).json({ error: "Invalid event id." });
+  try {
+    const result = await getEventConnections(req.params.id);
+    return result ? res.json(result) : res.status(404).json({ error: "Development not found" });
+  } catch { return res.status(500).json({ error: "Development context unavailable" }); }
+});
+app.post("/api/intelligence/events/:id/connections/explanation", requireAuthenticated, async (req, res) => {
+  if (!UUID_PATTERN.test(req.params.id)) return res.status(400).json({ error: "Invalid event id." });
+  try {
+    const result = await generateEventExplanation(req.params.id);
+    return result ? res.json(result) : res.status(404).json({ error: "Development not found" });
+  } catch { return res.status(500).json({ error: "Development context unavailable" }); }
+});
+
 app.get("/api/intelligence/events/:id/weather", requireAuthenticated, async (req, res) => {
   try {
     if (!UUID_PATTERN.test(req.params.id)) return res.status(400).json({ error: "Event id must be a UUID." });
@@ -2405,6 +2422,24 @@ app.get("/api/earth-observation/assets/:id", requireAuthenticated, async (req, r
     return res.send(asset.bytes);
   } catch (error) {
     return res.status(503).json({ error: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.get("/api/admin/translations", requireAdminRole, async (req, res) => {
+  try {
+    const result = await getTranslationAdminStatus({ targetLanguage: typeof req.query.target_language === "string" ? req.query.target_language : undefined,
+      forceServiceCheck: req.query.refresh === "true" });
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(result);
+  } catch { return res.status(503).json({ error: "Translation status is temporarily unavailable." }); }
+});
+app.post("/api/admin/translations/retry", requireAdminRole, async (req, res) => {
+  try {
+    return res.json(await retryAdminTranslations({ item_ids: req.body?.item_ids, target_language: req.body?.target_language }));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to queue a translation retry.";
+    if (/^Select between|^Private translation/.test(message)) return res.status(400).json({ error: message });
+    return res.status(503).json({ error: "Unable to queue a translation retry." });
   }
 });
 

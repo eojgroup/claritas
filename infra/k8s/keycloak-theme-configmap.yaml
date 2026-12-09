@@ -10,12 +10,31 @@ data:
     styles=css/claritas.css
   login-claritas.css: |
     :root {
-      --claritas-navy: #0b1f2a;
-      --claritas-steel: #445666;
-      --claritas-ash: #e3e8ec;
-      --claritas-border: #b9c3cc;
-      --claritas-ink: #0b1f2a;
-      --claritas-muted: #516170;
+      color-scheme: light;
+      --claritas-navy: #a74720;
+      --claritas-steel: #605d58;
+      --claritas-ash: #f2ebdd;
+      --claritas-surface: #fffaf0;
+      --claritas-border: #bfb5a6;
+      --claritas-ink: #383633;
+      --claritas-muted: #6b6762;
+      --claritas-on-accent: #fffaf0;
+      --claritas-hover: #8d3c1b;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --claritas-navy: #eca168;
+        --claritas-steel: #b7b1a7;
+        --claritas-ash: #171615;
+        --claritas-surface: #262523;
+        --claritas-border: #777167;
+        --claritas-ink: #f2ebdd;
+        --claritas-muted: #c0b9b0;
+        --claritas-on-accent: #302c28;
+        --claritas-hover: #f2b17f;
+      }
     }
 
     body,
@@ -69,7 +88,7 @@ data:
     .card-pf,
     .kc-card,
     .pf-c-card {
-      background: #ffffff;
+      background: var(--claritas-surface);
       border: 1px solid var(--claritas-border);
       border-radius: 14px;
       box-shadow: none;
@@ -85,6 +104,8 @@ data:
     input[type="email"],
     input[type="tel"] {
       border: 1px solid var(--claritas-border);
+      background: var(--claritas-surface);
+      color: var(--claritas-ink);
       border-radius: 10px;
       padding: 10px 12px;
       box-shadow: none;
@@ -94,7 +115,7 @@ data:
     input:focus {
       outline: none;
       border-color: var(--claritas-navy);
-      box-shadow: 0 0 0 2px rgba(11, 31, 42, 0.15);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--claritas-navy) 25%, transparent);
     }
 
     #kc-page-title,
@@ -116,13 +137,14 @@ data:
       border-color: var(--claritas-navy);
       border-radius: 10px;
       font-weight: 600;
+      color: var(--claritas-on-accent);
     }
 
     #kc-form-buttons .btn-primary:hover,
     .pf-c-button.pf-m-primary:hover,
     .btn-primary:hover {
-      background: #0f2a3d;
-      border-color: #0f2a3d;
+      background: var(--claritas-hover);
+      border-color: var(--claritas-hover);
     }
 
     .pf-c-alert__title,

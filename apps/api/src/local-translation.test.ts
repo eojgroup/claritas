@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { LocalTranslationClient, privateInferenceURL } from "./local-translation";
+import test, { beforeEach } from "node:test";
+import { LocalTranslationClient, privateInferenceURL, invalidateTranslationServiceStatus, translationServiceLanguage } from "./local-translation";
+
+const inventory = ["en", "fr", "ar", "ru", "zh-Hans", "pt"].map(code => ({ code, name: code, targets: ["en", "fr", "ar", "ru", "zh-Hans", "pt"] }));
+beforeEach(() => invalidateTranslationServiceStatus());
 
 test("self-hosted inference only accepts private service origins", () => {
   for (const value of ["http://localhost:5000", "http://claritas-translation:5000", "http://10.8.0.2:5000", "http://translation.claritas.svc.cluster.local:5000"]) assert.ok(privateInferenceURL(value));
@@ -12,6 +15,7 @@ test("machine translation sends source text as data to the private service and p
   process.env.TRANSLATION_SERVICE_URL = "http://claritas-translation:5000";
   const requests: Array<{ url: string; body: any }> = [];
   global.fetch = (async (url, init) => {
+    if (String(url).endsWith("/languages")) return new Response(JSON.stringify(inventory));
     requests.push({ url: String(url), body: JSON.parse(String(init?.body)) });
     return new Response(JSON.stringify({ translatedText: ["Port closure reported", "Source description translated faithfully."] }));
   }) as typeof fetch;
@@ -33,6 +37,7 @@ test("unsupported translation languages do not discard successful items or trigg
   process.env.TRANSLATION_SERVICE_URL = "http://claritas-translation:5000";
   let calls = 0;
   global.fetch = (async (url, init) => {
+    if (String(url).endsWith("/languages")) return new Response(JSON.stringify(inventory));
     calls++;
     assert.equal(String(url), "http://claritas-translation:5000/translate");
     const body = JSON.parse(String(init?.body));
@@ -45,6 +50,37 @@ test("unsupported translation languages do not discard successful items or trigg
       { item_id: 2, source_language_code: "fr", source_title: "Fermeture du port après un séisme de magnitude 6,2" },
     ] }) });
     assert.deepEqual(response.output.translations.map(item => item.item_id), [2]);
-    assert.equal(calls, 2);
+    assert.equal(calls, 1, "unsupported languages must not consume inference work");
+    assert.deepEqual(response.metadata.failed_items, [{ item_id: 1, code: "unsupported_language", status: 400 }]);
+  } finally { global.fetch = originalFetch; if (previous == null) delete process.env.TRANSLATION_SERVICE_URL; else process.env.TRANSLATION_SERVICE_URL = previous; }
+});
+
+test("service language aliases preserve regional variants and legacy ISO codes", () => {
+  assert.equal(translationServiceLanguage("fra"), "fr");
+  assert.equal(translationServiceLanguage("zh_TW"), "zh-Hant");
+  assert.equal(translationServiceLanguage("pt_BR"), "pt-BR");
+  assert.equal(translationServiceLanguage("de-DE"), "de");
+});
+
+test("private service inventory is cached and per-item timeout details survive partial success", async () => {
+  const previous = process.env.TRANSLATION_SERVICE_URL, originalFetch = global.fetch;
+  process.env.TRANSLATION_SERVICE_URL = "http://claritas-translation:5000";
+  let inventories = 0;
+  global.fetch = (async (url, init) => {
+    if (String(url).endsWith("/languages")) { inventories++; return new Response(JSON.stringify(inventory)); }
+    const body = JSON.parse(String(init?.body));
+    if (body.source === "ar") throw Object.assign(new Error("aborted secret source"), { name: "AbortError" });
+    return new Response('{"translatedText":["Port closure reported"]}');
+  }) as typeof fetch;
+  try {
+    const request = { system: "", schema: {}, prompt: JSON.stringify({ target_language_code: "en", items: [
+      { item_id: 1, source_language_code: "ar", source_title: "معلومات جديدة" },
+      { item_id: 2, source_language_code: "fra", source_title: "Rapport du port" },
+    ] }) };
+    const first = await new LocalTranslationClient().generateStructured(request);
+    await new LocalTranslationClient().generateStructured(request);
+    assert.equal(inventories, 1);
+    assert.deepEqual(first.metadata.failed_items, [{ item_id: 1, code: "timeout", status: 503 }]);
+    assert.ok(!JSON.stringify(first.metadata).includes("secret source"));
   } finally { global.fetch = originalFetch; if (previous == null) delete process.env.TRANSLATION_SERVICE_URL; else process.env.TRANSLATION_SERVICE_URL = previous; }
 });

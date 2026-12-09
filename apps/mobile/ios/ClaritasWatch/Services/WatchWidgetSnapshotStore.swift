@@ -112,7 +112,13 @@ enum WatchWidgetSnapshotStore {
                 .map(\.country)
                 .filter { !$0.isEmpty }
                 .sorted(),
-            scopes: scopes
+            scopes: scopes,
+            mapPins: OverviewMapPin.select(intelligenceEvents.filter { !$0.isArchived }.compactMap { event in
+                guard let lat = event.latitude, let lon = event.longitude else { return nil }
+                return OverviewMapPin(id: event.id, latitude: lat, longitude: lon, title: event.title,
+                    country: event.primary_country_iso2, domains: event.signal_domains ?? [event.origin_domain ?? "news"],
+                    priority: event.priority_score ?? event.relevance_score)
+            })
         )
         guard let data = try? JSONEncoder().encode(payload) else { return }
         defaults.set(data, forKey: snapshotKey)
@@ -345,6 +351,7 @@ private struct Payload: Codable {
     let freshness: WatchWidgetFreshness?
     let availableCountries: [String]
     let scopes: [Scope]
+    var mapPins: [OverviewMapPin]? = nil
 }
 
 private struct Scope: Codable {

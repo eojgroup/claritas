@@ -38,8 +38,8 @@ export default function PaywallPage({
     <div className="min-h-screen bg-[color:var(--shell-bg)] text-[color:var(--shell-ink)]">
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] p-6 shadow-sm sm:p-8">
-          <div className="rounded-2xl bg-gradient-to-br from-[#0c1e2b] to-[#14382b] p-5 text-[#f1e8d7] sm:p-6">
-          <div className="text-xs uppercase tracking-[0.22em] text-[#a9c1ad]">
+          <div className="rounded-2xl bg-gradient-to-br from-[#2b2927] to-[#383633] p-5 text-[#f1e8d7] sm:p-6">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#c1bab1]">
             Your Claritas account
           </div>
           <h1
@@ -48,7 +48,7 @@ export default function PaywallPage({
           >
             Activate access to Claritas
           </h1>
-          <p className="mt-3 text-sm leading-6 text-[#d3d5c7]">One account, across your devices. Access is assigned to your account by a Claritas administrator.</p>
+          <p className="mt-3 text-sm leading-6 text-[#d5cdc0]">One account, across your devices. Access is assigned to your account by a Claritas administrator.</p>
           </div>
           <p className="mt-3 text-sm text-[color:var(--shell-muted)]">
             Signed in as {user.email ?? user.display_name ?? `user #${user.id}`}. A license assigned to this account gives access to developments, podcasts, transport, markets and imagery.

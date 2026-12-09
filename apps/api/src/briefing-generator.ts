@@ -1,3 +1,4 @@
+import { collectBriefingRelationships } from "./briefing-relationships";
 import { generateBriefingWithFallback } from "./briefing-fallback";
 import { boundedSourceReads } from "./bounded-source-reads";
 import { query } from "./db";
@@ -159,7 +160,7 @@ export class BriefingGenerationError extends Error {
   }
 }
 
-const PROMPT_VERSION = "daily-signal-briefing.v10";
+const PROMPT_VERSION = "daily-signal-briefing.v11";
 const BRIEFING_OUTPUT_LANGUAGE = "en";
 
 const BRIEFING_OUTPUT_SCHEMA: Record<string, unknown> = {
@@ -449,7 +450,7 @@ async function collectBriefingContext(options: Required<Pick<DailyBriefingGenera
     () => getBriefingIntelligenceEvents(start, end, 24),
   ]);
 
-  const intelligenceEvents = projectBriefingPriorityEvents(intelligenceEventResult);
+  const intelligenceEvents = await collectBriefingRelationships(projectBriefingPriorityEvents(intelligenceEventResult));
 
   const news = newsResult.rows.map((row) => ({
     id: Number(row.id),
@@ -754,6 +755,7 @@ function buildSystemPrompt(): string {
     "You generate Claritas daily signal briefings from supplied JSON evidence.",
     "Use only the supplied evidence. Do not invent facts, numbers, sources, causal links, or forecasts.",
     "Use supplied intelligence_events as the primary cross-domain synthesis layer. For each material event explain what happened, where and exactly when it is located in the evidence timeline, why it matters, which publisher reports are linked, and what Earth-observation evidence exists. Their evidence relationship labels distinguish reported, observed, derived, interpreted, and assessed material; correlation never establishes causation.",
+    "Use recorded related_events to explain connections between the selected priority developments. State the supplied relationship and rationale; link_score is a matching score, not a probability that one event caused another. No recorded link means there is no supplied basis to connect those events. Relationship collection and priority selection are deterministic local work; model prose is interpretation only.",
     "Cover News, Podcast Intelligence, Markets, Weather, Earth Observation, and Transport when material evidence is available. Treat linked_news titles, publishers, publication times and URLs as the event's auditable news linkage. If an event has no linked publisher report, say so explicitly and do not invent impact. Distinguish sensor observations, visual context and model interpretations; imagery is never automatic confirmation. A natural-colour image of fields, vegetation, water or buildings does not confirm or disprove a fire, disruption or damage. State acquisition alignment and the supplied assessment_boundary; only describe visible impact when an explicitly labelled interpretation supports it. Use the raw domain collections for provenance and detail, not to recreate a competing correlation graph. If a category has thin, stale, or missing data, say that plainly.",
     "For news, name the publisher when supplied and distinguish it from the aggregation provider. Do not imply that an aggregation provider is the publisher.",
     "Write the briefing in English. Translate and summarize non-English news faithfully for comprehension, preserve publisher attribution, identify the original language when it is material, and never add context that is absent from the supplied evidence. The stored source title and text remain the auditable original evidence.",

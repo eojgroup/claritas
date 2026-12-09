@@ -980,6 +980,26 @@ final class APIClient {
         }
     }
 
+    func fetchTranslationAdminStatus() async throws -> TranslationAdminSnapshot {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/admin/translations"))
+        req.timeoutInterval = 20
+        return try await request(req, as: TranslationAdminSnapshot.self)
+    }
+
+    func retryAdminTranslation(itemID: Int, target: String) async throws -> Bool {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/admin/translations/retry"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["item_ids": [itemID], "target_language": target])
+        let (data, response) = try await session.data(for: authedRequest(req))
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+            throw APIError(status: status, message: errorMessage(data: data, statusCode: status))
+        }
+        struct RetryResult: Decodable { let queued: Bool }
+        return try JSONDecoder().decode(RetryResult.self, from: data).queued
+    }
+
     // MARK: - Generic request
 
     private func request<T>(_ req: URLRequest, as: T.Type, rootKey: String? = nil) async throws -> T where T: Decodable {

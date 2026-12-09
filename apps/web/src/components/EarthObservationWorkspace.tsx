@@ -53,7 +53,7 @@ function text(value: string | null | undefined, fallback: string) {
 }
 
 function providerStateClass(state: string) {
-  if (state === "ready") return "bg-emerald-100 text-emerald-800";
+  if (state === "ready") return "bg-[color:var(--signal-emerald-soft)] text-[color:var(--shell-positive)]";
   if (state === "disabled" || state === "not_configured") return "bg-slate-100 text-slate-700";
   return "bg-amber-100 text-amber-800";
 }
@@ -421,7 +421,7 @@ export default function EarthObservationWorkspace({ eventId, locationId, onOpenE
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">{item.imagery?.label ?? earthObservationProductLabel(item.product_type)}</span>
                 </div>
                 <div className="p-4">
-                  <div className="flex items-start justify-between gap-3"><div><div className="text-sm font-semibold text-[color:var(--shell-ink)]">{item.location_name || contextLocation}</div><div className="mt-1 text-xs text-[color:var(--shell-muted)]">{earthObservationEvidenceLabel(item)}</div></div>{analytical ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />}</div>
+                  <div className="flex items-start justify-between gap-3"><div><div className="text-sm font-semibold text-[color:var(--shell-ink)]">{item.location_name || contextLocation}</div><div className="mt-1 text-xs text-[color:var(--shell-muted)]">{earthObservationEvidenceLabel(item)}</div></div>{analytical ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--shell-positive)]" />}</div>
                   <div className="mt-3 space-y-1 text-xs leading-5 text-[color:var(--shell-muted)]">
                     <div><strong className="text-[color:var(--shell-ink)]">Acquired:</strong> {earthObservationTimestamp(item.capture_start)}</div>
                     <div><strong className="text-[color:var(--shell-ink)]">Timeline:</strong> {observationAlignment(item.capture_start, contextStartTime)}</div>

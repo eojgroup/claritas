@@ -237,7 +237,7 @@ final class WatchAppModel: ObservableObject {
                 markets: markets,
                 weather: weather,
                 transport: transport,
-                intelligenceEvents: intelligenceEvents,
+                intelligenceEvents: intelligenceOverview?.map_events ?? intelligenceOverview?.events ?? intelligenceEvents,
                 selectedCountry: selectedCountry,
                 freshness: widgetFreshness.withDerivedOverview
             )
