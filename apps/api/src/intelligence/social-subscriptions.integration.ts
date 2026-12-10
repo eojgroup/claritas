@@ -34,7 +34,11 @@ test("subscriptions persist per user, support no accounts, and filter before pag
     assert.deepEqual(ids, []);
     assert.deepEqual((await listSocialSignals({ accountIds: ids, q: fixture })).items, []);
     assert.equal((await listSocialSignals({ q: fixture })).items.length, 3, "unfiltered discovery is unchanged");
-    await assert.rejects(saveSocialSubscriptions(users[0], ["reuters.com"]), /reviewed/);
+    await assert.rejects(saveSocialSubscriptions(users[0], ["reuters.com"]), /registered/);
+    const custom = "did:plc:abcdefghijklmnopqrstuvwx";
+    await query(`INSERT INTO user_social_source(user_id,account_id,display_name,handle) VALUES($1,$2,'Fixture account','fixture.bsky.social')`, [users[0], custom]);
+    assert.deepEqual((await saveSocialSubscriptions(users[0], [custom])).accounts.filter(account => account.subscribed).map(account => account.account_id), [custom]);
+    await assert.rejects(saveSocialSubscriptions(users[1], [custom]), /registered/, "one user's custom sources cannot be selected by another account");
   } finally {
     if (source) await query(`DELETE FROM source WHERE id=$1`, [source]);
     await query(`DELETE FROM app_user WHERE id=ANY($1::bigint[])`, [users]);
