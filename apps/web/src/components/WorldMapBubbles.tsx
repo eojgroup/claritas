@@ -896,7 +896,7 @@ export default memo(function WorldMapBubbles({
   const photoHeight = Math.round(photoWidth*.68);
   const mapPhotoIds = useMemo(()=>{
     const accepted=new Set<string>(),boxes:Array<{x:number;y:number}>=[];
-    for(const point of [...eventPoints.filter(point=>point.selected),...mapRegionalOrder(eventPoints.filter(point=>point.satellite)),...mapRegionalOrder(eventPoints.filter(point=>!point.selected&&!point.satellite))]) {
+    for(const point of [...eventPoints.filter(point=>point.selected),...mapRegionalOrder(eventPoints.filter(point=>point.satellite)),...mapRegionalOrder(eventPoints.filter(point=>!point.selected&&!point.satellite&&point.imageUrl&&!failedImageUrls.has(point.imageUrl)))]) {
       if(!point.imageUrl||failedImageUrls.has(point.imageUrl))continue;
       const coordinate=projection([point.longitude,point.latitude]);if(!coordinate)continue;
       const x=coordinate[0]*view.scale+view.x,y=coordinate[1]*view.scale+view.y-18-photoHeight/2;

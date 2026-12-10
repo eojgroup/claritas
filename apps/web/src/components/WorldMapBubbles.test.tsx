@@ -161,6 +161,18 @@ describe("WorldMapBubbles interaction", () => {
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: "photo-event" }));
   });
 
+  it("selects regional image leaders even when the most important events have no photos", () => {
+    render(<WorldMapBubbles data={[]} points={[
+      { id: "leader-europe", mapRegion: "Europe", priority: 1, latitude: 51, longitude: 10, title: "Physical observation" },
+      { id: "leader-americas", mapRegion: "North America", priority: .95, latitude: 40, longitude: -100, title: "Another observation" },
+      { id: "first-photo", mapRegion: "Europe", priority: .9, latitude: -10, longitude: -55, title: "First regional photo", imageUrl: "/first" },
+      { id: "extra-photo", mapRegion: "Europe", priority: .8, latitude: 51, longitude: 10, title: "Extra regional photo", imageUrl: "/extra" },
+      { id: "other-region-photo", mapRegion: "North America", priority: .1, latitude: 51, longitude: 10, title: "Other regional photo", imageUrl: "/other" },
+    ]} />);
+    expect(screen.getByRole("button", { name: "Preview image: Other regional photo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Preview image: Extra regional photo" })).toBeNull();
+  });
+
   it("prioritizes a retained satellite capture over a reporting photo at the same location without inventing an event", () => {
     const select = vi.fn();
     render(<WorldMapBubbles data={[]} onSelectPoint={select}
