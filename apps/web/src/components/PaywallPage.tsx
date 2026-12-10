@@ -38,8 +38,8 @@ export default function PaywallPage({
     <div className="min-h-screen bg-[color:var(--shell-bg)] text-[color:var(--shell-ink)]">
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface)] p-6 shadow-sm sm:p-8">
-          <div className="rounded-2xl bg-gradient-to-br from-[#2b2927] to-[#383633] p-5 text-[#f1e8d7] sm:p-6">
-          <div className="text-xs uppercase tracking-[0.22em] text-[#c1bab1]">
+          <div className="rounded-2xl bg-gradient-to-br from-[#2b2927] to-[#172B40] p-5 text-[#f1e8d7] sm:p-6">
+          <div className="text-xs uppercase tracking-[0.22em] text-[#A6B9CB]">
             Your Claritas account
           </div>
           <h1

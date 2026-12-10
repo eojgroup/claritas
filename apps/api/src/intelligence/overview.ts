@@ -83,7 +83,7 @@ const postingAccountsSql = (alias: string) => `(SELECT COALESCE(jsonb_agg(jsonb_
       post.responsible_party_name,post.author_handle,post.url,post.posted_at
     FROM intelligence_event_evidence evidence JOIN social_signal post ON post.id=${sourceRecordBigintSql("evidence", "social_signal")}
     WHERE evidence.event_id=${alias}.id AND evidence.domain='social' AND post.platform='bluesky' AND post.expires_at>now()
-    ORDER BY post.author_account_id,post.posted_at DESC,post.id DESC LIMIT 3) account)`;
+    ORDER BY post.author_account_id,post.posted_at DESC,post.id DESC LIMIT 64) account)`;
 export type HydratedOverviewRow = Partial<HeadlineTranslationPresentation> & {
   id: string; event_type: string; title: string; summary: string; status: string; severity: string; confidence: number;
   start_time: string | Date; last_activity_time: string | Date; expires_at: string | Date;

@@ -1,3 +1,4 @@
+import { customSocialSources } from "../custom-social-sources";
 import { query } from "../db";
 import { BLUESKY_PUBLISHERS, socialImageMedia, socialPublisher } from "./social-publishers";
 
@@ -827,20 +828,21 @@ export async function fetchBlueskySignals(
     requests += 1;
     try {
       const publisher = BLUESKY_PUBLISHERS.find((candidate) => searchQuery === `from:${candidate.did}`);
+      const actor = publisher?.did ?? (/^from:did:(?:plc:[a-z2-7]+|web:[A-Za-z0-9._:%-]+)$/.test(searchQuery) ? searchQuery.slice(5) : null);
       const authorFeed = new URL("/xrpc/app.bsky.feed.getAuthorFeed", origin);
-      if (publisher) {
-        authorFeed.searchParams.set("actor", publisher.did);
+      if (actor) {
+        authorFeed.searchParams.set("actor", actor);
         authorFeed.searchParams.set("filter", "posts_no_replies");
         authorFeed.searchParams.set("limit", String(boundedInt(maxResults, 1, 100, 25)));
       }
-      const response = await fetchJson(publisher ? authorFeed.toString() : buildBlueskySearchUrl(searchQuery, maxResults, origin, options.since), {
+      const response = await fetchJson(actor ? authorFeed.toString() : buildBlueskySearchUrl(searchQuery, maxResults, origin, options.since), {
         headers: { accept: "application/json", "user-agent": process.env.SOCIAL_USER_AGENT?.trim() || "Claritas/1.0 (+https://app.claritas.info)" },
       }, `Bluesky AppView (${new URL(origin).hostname})`, {
         ...options, maxAttempts: 1, requestTimeoutMs: 8_000,
       });
-      if (publisher && !Array.isArray(response.feed)) throw new Error("Bluesky author feed returned a response without posts.");
-      const posts = publisher ? records(response.feed).map((entry) => entry.post)
-        .filter((post) => record(record(post).author).did === publisher.did) : response.posts;
+      if (actor && !Array.isArray(response.feed)) throw new Error("Bluesky author feed returned a response without posts.");
+      const posts = actor ? records(response.feed).map((entry) => entry.post)
+        .filter((post) => record(record(post).author).did === actor) : response.posts;
       if (!Array.isArray(posts)) throw new Error("Bluesky AppView returned a response without posts.");
       return {
         signals: posts
@@ -933,9 +935,12 @@ export async function ingestSocialProvider(
   if (!provider.configured) {
     throw new Error(`${PROVIDER_DETAILS[platform].label} social ingestion is not configured: ${provider.required_environment.join(", ") || "provider access unavailable"}.`);
   }
+  const custom = platform === "bluesky" ? await customSocialSources() : [];
+  const offset = custom.length ? (Math.floor(Date.now()/300_000)*7)%custom.length : 0;
+  const activeCustom = [...custom.slice(offset),...custom.slice(0,offset)].slice(0,7);
   const queries = Array.from(new Set([
-    ...(platform === "bluesky" ? BLUESKY_PUBLISHERS.map((publisher) => `from:${publisher.did}`) : []),
-    ...options.queries.map((value) => cleanText(value, 512)).filter((value): value is string => Boolean(value)),
+    ...(platform === "bluesky" ? [...BLUESKY_PUBLISHERS.map(publisher => publisher.did), ...activeCustom.map(publisher => publisher.account_id)].map(did => `from:${did}`) : []),
+    ...(platform === "bluesky" ? [] : options.queries.map((value) => cleanText(value, 512)).filter((value): value is string => Boolean(value))),
   ])).slice(0, 10);
   if (queries.length === 0) throw new Error("At least one social discovery query is required.");
   const maxResults = boundedInt(options.maxResultsPerQuery, 1, 100, 25);

@@ -6,7 +6,8 @@ import { fetchIntelligenceOverview } from "../lib/api";
 import { readWithDeadline } from "../lib/readDeadline";
 import SituationOverview from "./SituationOverview";
 import WorldMapBubbles from "./WorldMapBubbles";
-import { eventCoordinateContext, presentEvent } from "./eventPresentation";
+import { presentEvent } from "./eventPresentation";
+import { eventMapAnchor } from "./eventMapAnchor";
 import OverviewCountryProfile from "./OverviewCountryProfile";
 import CountryFlag from "./CountryFlag";
 import ModalSurface from "./ModalSurface";
@@ -84,18 +85,21 @@ export default function SituationDashboard(props: Props) {
   const events = useMemo(() => {
     if (!scopeMatches || !overview) return [];
     const mapped = new Map((overview.map_events ?? overview.events).map((event) => [event.id, event]));
-    for (const event of overview.visual_events ?? []) if (eventCoordinateContext(event)) mapped.set(event.id, event);
+    for (const event of overview.visual_events ?? []) if (eventMapAnchor(event)) mapped.set(event.id, event);
     return [...mapped.values()];
   }, [scopeMatches, overview]);
-  const points = useMemo(() => (selectedEvent?.id === selectedId && !events.some((event) => event.id === selectedId) ? [...events, selectedEvent] : events).filter((event) => eventCoordinateContext(event)).map((event) => ({
-    id: event.id, latitude: Number(event.latitude), longitude: Number(event.longitude),
+  const points = useMemo(() => (selectedEvent?.id === selectedId && !events.some((event) => event.id === selectedId) ? [...events, selectedEvent] : events).flatMap((event) => {
+    const anchor = eventMapAnchor(event);
+    if (!anchor) return [];
+    return [{
+    id: event.id, latitude: anchor.latitude, longitude: anchor.longitude,
     mapRegion: event.map_region, priority: event.priority_score ?? event.relevance_score,
-    title: presentEvent(event).headline, subtitle: [event.location_name || event.primary_country_iso2, new Date(event.last_activity_time).toLocaleString()].filter(Boolean).join(" · "),
+    title: presentEvent(event).headline, subtitle: [anchor.countryReference ? "Country reference · incident location unverified" : null, event.location_name || event.primary_country_iso2, new Date(event.last_activity_time).toLocaleString()].filter(Boolean).join(" · "),
     imageUrl: event.imagery?.preview_url, imageCapturedAt:event.imagery?.captured_at, imageAttribution:event.imagery?.attribution, locationLabel:event.location_name||event.primary_country_iso2||undefined,
-    kind: mapEventKind(event.event_type),
-    label: presentEvent(event).headline,
+    kind: anchor.countryReference ? "news" as const : mapEventKind(event.event_type),
+    label: anchor.countryReference ? `Country reporting · ${event.primary_country_iso2}` : presentEvent(event).headline,
     severity: event.severity, selected: event.id === selectedId, hasImagery: event.earth_observation_available || Boolean(event.imagery),
-  })), [events, selectedId, selectedEvent]);
+  }]; }), [events, selectedId, selectedEvent]);
   const satellitePoints = (overview?.satellite_captures ?? []).map(capture => ({
     id: `capture:${capture.id}`, latitude: capture.latitude, longitude: capture.longitude,
     title: `Satellite capture · ${capture.location_name}`, label: `Satellite · ${new Date(capture.captured_at).toLocaleDateString()} · ${capture.location_name}`,

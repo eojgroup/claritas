@@ -1,3 +1,4 @@
+import { addCustomSocialSource } from "./custom-social-sources";
 import { getTranslationAdminStatus, retryAdminTranslations } from "./translation-admin";
 import { getEventConnections, generateEventExplanation } from "./intelligence/event-connections";
 import { transportPositionFilters } from "./connectors/transport-position-filters";
@@ -1004,7 +1005,10 @@ async function runDailyBriefingGenerationJob(jobId: string): Promise<void> {
 
   try {
     const options = optionsFromGenerationJob(job);
-    const generated = await generateDailySignalBriefing(options);
+    const generated = await generateDailySignalBriefing({ ...options, beforeGeneration: async () => {
+      // A failure after inference starts must still count toward the daily model-call limit.
+      await query(`UPDATE daily_signal_briefing_generation_job SET generation='{"phase":"inference_started"}'::jsonb,updated_at=now() WHERE id=$1`, [jobId]);
+    } });
     const briefing = await upsertDailySignalBriefing(options.briefingDate, generated.payload);
     await query(
       `UPDATE daily_signal_briefing_generation_job
@@ -1417,7 +1421,8 @@ async function ensurePublishedDailyBriefingGenerationJob(briefingDate: string): 
   if (published.rows[0]?.is_digest) {
     const retries = await query<{ allowed: boolean }>(
       `SELECT count(*) < 3 AND COALESCE(max(created_at), '-infinity'::timestamptz) < now() - interval '1 hour' AS allowed
-       FROM daily_signal_briefing_generation_job WHERE briefing_date = $1::date`,
+       FROM daily_signal_briefing_generation_job WHERE briefing_date = $1::date
+         AND NOT (status='failed' AND generation IS NULL AND COALESCE(error,'') ~* '(canceling statement due to statement timeout|query read timeout|connection timeout|connection terminated)')`,
       [briefingDate],
     );
     if (!retries.rows[0]?.allowed) return null;
@@ -2666,6 +2671,18 @@ app.get("/api/me/social/subscriptions", requireSession, async (_req, res) => {
     return res.json(await getSocialSubscriptions(getAuthenticatedUserId(res)));
   } catch (error) {
     return res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/api/me/social/sources", requireAuthenticated, async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  try {
+    const userId = getAuthenticatedUserId(res);
+    await addCustomSocialSource(userId, req.body?.handle);
+    return res.json(await getSocialSubscriptions(userId));
+  } catch (error) {
+    return res.status((error as { status?: number }).status ?? 503)
+      .json({ error: error instanceof Error ? error.message : "Unable to add account." });
   }
 });
 

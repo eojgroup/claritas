@@ -368,3 +368,24 @@ test("per-item model and numeric failures are persisted distinctly while unsuppo
     assert.equal(modelCalls, 2, "unsupported item leaves retry input; only recoverable failed output is retried");
   });
 });
+
+
+test("a historical cache reuse timeout does not block the pending translation queue", async () => {
+  const { runPendingNewsHeadlineTranslations } = await subject;
+  let cacheRead = false, pendingRead = false;
+  await withEnabledRuntime("cache-timeout", () => withMockQueries((sql) => {
+    if (sql.includes("RETURNING") && sql.includes("worker_lease")) return [{ acquired: true }];
+    if (sql.includes("cached AS MATERIALIZED")) {
+      cacheRead = true;
+      throw Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
+    }
+    if (sql.includes("SELECT id,title,summary,language_code FROM pending")) { pendingRead = true; return []; }
+    return [];
+  }, async () => {
+    const result = await runPendingNewsHeadlineTranslations();
+    assert.equal(result.status, "completed");
+    assert.equal(result.requests_reserved, 0);
+  }));
+  assert.equal(cacheRead, true);
+  assert.equal(pendingRead, true);
+});

@@ -18,15 +18,15 @@ private enum ClaritasWidgetPalette {
                            blue: CGFloat(value & 255) / 255, alpha: 1)
         })
     }
-    static let backgroundTop = adaptive(0xFCF8F1, 0x252321)
-    static let backgroundBottom = adaptive(0xEEE6DB, 0x1C1B1A)
-    static let primary = adaptive(0x302C28, 0xEEE6DB)
-    static let secondary = adaptive(0x6E655B, 0xC2B8AC)
+    static let backgroundTop = adaptive(0xFCF8F1, 0x102033)
+    static let backgroundBottom = adaptive(0xF8F5EE, 0x0B1623)
+    static let primary = adaptive(0x172B40, 0xF8F5EE)
+    static let secondary = adaptive(0x526578, 0xB7C7D6)
     static let gold = adaptive(0xA04B1D, 0xF3AB70)
-    static let cyan = adaptive(0x71675C, 0xC5B9AA)
-    static let green = adaptive(0x776453, 0xC5B9AA)
-    static let orange = adaptive(0xA74720, 0xECA168)
-    static let card = adaptive(0xEDE5D9, 0x35312D)
+    static let cyan = adaptive(0x405D78, 0xBACBDA)
+    static let green = adaptive(0x52718F, 0xBACBDA)
+    static let orange = adaptive(0xA74720, 0xFF9D59)
+    static let card = adaptive(0xEBEEF1, 0x1C344C)
 
     static var background: LinearGradient {
         LinearGradient(

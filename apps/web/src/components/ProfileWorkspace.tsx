@@ -28,8 +28,8 @@ export default function ProfileWorkspace({user, providers, onSignOut, signingOut
     catch(e) {setError(e instanceof Error ? e.message : "Unable to start verification.");setBusy(null);}
   };
   return <div className="mx-auto max-w-5xl space-y-5 pb-12">
-    <header className="rounded-3xl bg-gradient-to-br from-[#2b2927] to-[#383633] p-6 text-[#f1e8d7] sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[.22em] text-[#c1bab1]">Your Claritas</p><h1 className="mt-3 text-3xl font-semibold">{user.display_name || "Your account"}</h1><p className="mt-2 break-all text-sm text-[#d3d5c7]">{user.email || "Email not shared"}</p></div><ShieldCheck className="h-9 w-9 text-[#dca16a]" aria-hidden="true" /></div>
+    <header className="rounded-3xl bg-gradient-to-br from-[#2b2927] to-[#172B40] p-6 text-[#f1e8d7] sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[.22em] text-[#A6B9CB]">Your Claritas</p><h1 className="mt-3 text-3xl font-semibold">{user.display_name || "Your account"}</h1><p className="mt-2 break-all text-sm text-[#d3d5c7]">{user.email || "Email not shared"}</p></div><ShieldCheck className="h-9 w-9 text-[#dca16a]" aria-hidden="true" /></div>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm"><span className="rounded-full border border-white/20 px-3 py-1">{user.billing?.has_access ? "Access active" : "Account ready · access pending"}</span><span className="text-[#d3d5c7]">One account, across your devices</span></div>
     </header>
     <nav aria-label="Profile sections" className="flex gap-2">{([['account','Account & sign-in'],['preferences','Briefing & preferences']] as const).map(([id,title])=><button type="button" key={id} onClick={()=>setSection(id)} aria-pressed={section===id} className={`${button} ${section===id ? 'bg-[var(--shell-strong)] text-[var(--shell-on-strong)]' : ''}`}>{title}</button>)}</nav>

@@ -32,6 +32,7 @@ export type GeneratedDailySignalBriefingPayload = {
 
 export type DailyBriefingGenerationOptions = {
   briefingDate: string;
+  beforeGeneration?: () => Promise<void>;
   status?: GeneratedBriefingStatus;
   instructions?: string | null;
   lookbackHours?: number | null;
@@ -814,6 +815,7 @@ export async function generateDailySignalBriefing(
 ) {
   const status = options.status || "published";
   const context = await collectBriefingContext(options);
+  await options.beforeGeneration?.();
   const response = await generateBriefingWithFallback<BriefingModelOutput>(llmClient, {
     title: `Claritas briefing ${options.briefingDate}`,
     system: buildSystemPrompt(),

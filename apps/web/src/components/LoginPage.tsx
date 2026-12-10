@@ -75,7 +75,7 @@ function ProviderButton({
       disabled={busy}
       className="group flex min-h-16 w-full items-center gap-3 rounded-xl border border-[color:var(--shell-border)] bg-[color:var(--shell-surface-strong)] px-4 text-left shadow-sm transition hover:-translate-y-px hover:border-[color:var(--shell-border-strong)] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c77943] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-65"
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[color:var(--shell-border)] bg-[#fffaf0]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[color:var(--shell-border)] bg-[#FFFCF5]">
         <img src={providerIcons[provider.id]} alt="" width={19} height={19} className="h-[19px] w-[19px]" />
       </span>
       <span className="min-w-0 flex-1">

@@ -141,6 +141,10 @@ test("durable overview counts entire windows, scopes the same cohort, and keeps 
     await refreshRetainedOverviewImages(generation, read);
     const scopedImages = await readIntelligenceOverviewSnapshot(normalizeOverviewOptions({ country: "SE", topic: "transport" }), measured);
     assert.ok(scopedImages.visual_events.length > 0);
+    const regionalImages = await readIntelligenceOverviewSnapshot(normalizeOverviewOptions({ topic: "transport" }), measured);
+    assert.deepEqual(new Set(regionalImages.visual_events.map(event => event.primary_country_iso2)), new Set(["SE", "NO"]),
+      "an older country photo survives a burst of newer reports in another country");
+    assert.ok(regionalImages.visual_events.every(event => event.map_region === "Europe"));
     assert.equal(scopedImages.timeline[0].imagery?.preview_url, `/api/news-images/${photo}/preview`);
     assert.equal(scopedImages.timeline[0].imagery?.captured_at, null, "publication is not a photograph capture date");
     assert.equal(scopedImages.timeline[0].imagery?.source_kind, "publisher");

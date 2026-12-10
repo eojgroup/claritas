@@ -1137,8 +1137,8 @@ export default function TransportWorkspace({ initialCountry }: Props) {
                   <ComposedChart data={historySeries} margin={{ top: 8, right: 8, bottom: 2, left: -10 }}>
                     <defs>
                       <linearGradient id="history-aviation-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#bab3aa" stopOpacity={0.58} />
-                        <stop offset="100%" stopColor="#bab3aa" stopOpacity={0.03} />
+                        <stop offset="0%" stopColor="#BACBDA" stopOpacity={0.58} />
+                        <stop offset="100%" stopColor="#BACBDA" stopOpacity={0.03} />
                       </linearGradient>
                       <linearGradient id="history-maritime-fill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#EDA36A" stopOpacity={0.5} />
@@ -1170,7 +1170,7 @@ export default function TransportWorkspace({ initialCountry }: Props) {
                         type="monotone"
                         dataKey="aviation"
                         name="Peak sampled aircraft"
-                        stroke="#bab3aa"
+                        stroke="#BACBDA"
                         fill="url(#history-aviation-fill)"
                         connectNulls={false}
                       />
@@ -1464,8 +1464,8 @@ export default function TransportWorkspace({ initialCountry }: Props) {
                   <AreaChart data={activity}>
                     <defs>
                       <linearGradient id="aviation-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#bab3aa" stopOpacity={0.58} />
-                        <stop offset="100%" stopColor="#bab3aa" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#BACBDA" stopOpacity={0.58} />
+                        <stop offset="100%" stopColor="#BACBDA" stopOpacity={0.02} />
                       </linearGradient>
                       <linearGradient id="maritime-fill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#EDA36A" stopOpacity={0.5} />
@@ -1481,7 +1481,7 @@ export default function TransportWorkspace({ initialCountry }: Props) {
                       type="monotone"
                       dataKey="aviation"
                       name="Aircraft"
-                      stroke="#bab3aa"
+                      stroke="#BACBDA"
                       fill="url(#aviation-fill)"
                     />
                     <Area
@@ -1522,7 +1522,7 @@ export default function TransportWorkspace({ initialCountry }: Props) {
                     />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="flights" name="Flights" stackId="transport" fill="#bab3aa" />
+                    <Bar dataKey="flights" name="Flights" stackId="transport" fill="#BACBDA" />
                     <Bar dataKey="vessels" name="Vessels" stackId="transport" fill="#EDA36A" />
                   </BarChart>
                 </ResponsiveContainer>

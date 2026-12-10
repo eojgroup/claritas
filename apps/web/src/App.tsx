@@ -3960,14 +3960,13 @@ export default function ClaritasDashboard() {
       icon: LayoutGrid,
       group: "core",
     },
-    { id: "podcasts", label: "Podcasts", view: "podcasts" as const, icon: Podcast, group: "core" },
     ...(isAdmin
       ? [{ id: "admin", label: "Admin", view: "admin" as const, icon: Settings, group: "operations" }]
       : []),
     { id: "profile", label: "Profile", view: "profile" as const, icon: User, group: "account" },
     { id: "legal", label: "Policies", view: "legal" as const, icon: FileText, group: "account" },
   ];
-  const mobileNavItems = navItems.filter((item) => ["dashboard", "podcasts", "profile", "admin"].includes(item.id));
+  const mobileNavItems = navItems.filter((item) => ["dashboard", "profile", "admin"].includes(item.id));
 
   const viewMeta = {
     dashboard: {

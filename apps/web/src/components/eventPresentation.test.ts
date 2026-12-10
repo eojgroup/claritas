@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { IntelligenceEvent } from "../lib/api";
-import { isHistoricalEvent, presentEvent } from "./eventPresentation";
+import { eventMapAnchor } from "./eventMapAnchor";
+import { eventCoordinateContext, isHistoricalEvent, presentEvent } from "./eventPresentation";
 
 const baseEvent: IntelligenceEvent = {
   id: "event",
@@ -93,4 +94,15 @@ describe("presentEvent", () => {
     expect(result.coordinateLabel).toBeNull();
     expect(result.locationBasis).toBeNull();
   });
+});
+
+
+it("shows country reporting images without inventing precise incident geography", () => {
+  const report = { ...baseEvent, location_type: "country", latitude: 60, longitude: 100 };
+  expect(eventMapAnchor(report)).toBeNull();
+  const photo = { ...report, imagery: { source_kind: "publisher" as const, preview_url: "/photo", captured_at: null, attribution: "Publisher" } };
+  expect(eventCoordinateContext(photo)).toBeNull();
+  expect(eventMapAnchor(photo)).toEqual(expect.objectContaining({ countryReference: true }));
+  expect(eventMapAnchor({ ...photo, primary_country_iso2: null })).toBeNull();
+  expect(eventMapAnchor({ ...photo, imagery: { ...photo.imagery, source_kind: "satellite" } })).toBeNull();
 });

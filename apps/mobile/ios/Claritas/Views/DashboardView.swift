@@ -3488,32 +3488,32 @@ struct PoliciesWorkspaceView: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
                             BrandSwatch(
                                 name: "Midnight Navy",
-                                hex: "#3c3a37",
+                                hex: "#102033",
                                 color: ClaritasPalette.darkBlue
                             )
                             BrandSwatch(
                                 name: "Evidence Blue",
-                                hex: colorScheme == .dark ? "#c4bdb3" : "#6d6964",
+                                hex: colorScheme == .dark ? "#BACBDA" : "#52718F",
                                 color: ClaritasPalette.dataBlue(for: colorScheme)
                             )
                             BrandSwatch(
                                 name: "Warm Beige",
-                                hex: "#D7C7A6",
+                                hex: "#D8DDE2",
                                 color: ClaritasPalette.beige
                             )
                             BrandSwatch(
                                 name: "Working Surface",
-                                hex: colorScheme == .dark ? "#262523" : "#FFFAF0",
+                                hex: colorScheme == .dark ? "#14263A" : "#FFFCF5",
                                 color: ClaritasPalette.shellSurface(for: colorScheme)
                             )
                             BrandSwatch(
                                 name: "Muted Text",
-                                hex: colorScheme == .dark ? "#c0b9b0" : "#6b6762",
+                                hex: colorScheme == .dark ? "#B7C7D6" : "#526578",
                                 color: ClaritasPalette.shellMuted(for: colorScheme)
                             )
                             BrandSwatch(
                                 name: "Primary Ink",
-                                hex: colorScheme == .dark ? "#F2EBDD" : "#383633",
+                                hex: colorScheme == .dark ? "#F8F5EE" : "#172B40",
                                 color: ClaritasPalette.shellInk(for: colorScheme)
                             )
                         }
@@ -5341,13 +5341,7 @@ struct WorldMapWorkspace: View {
         if let event = model.selectedIntelligenceEvent, !candidates.contains(where: { $0.id == event.id }) {
             candidates.append(event)
         }
-        return candidates.filter { event in
-            guard let latitude = event.latitude, let longitude = event.longitude,
-                  latitude.isFinite, longitude.isFinite,
-                  (-90...90).contains(latitude), (-180...180).contains(longitude) else { return false }
-            let type = event.location_type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
-            return !["country", "country_centroid", "admin", "admin1", "administrative_area"].contains(type)
-        }
+        return candidates.filter { $0.overviewMapCoordinate != nil }
     }
 
     var body: some View {
@@ -5766,7 +5760,7 @@ private struct SignalDensityLegend: View {
         if mode == .weather {
             return [Color(hex: "#87827c"), Color(hex: "#D3BE7E"), Color(hex: "#BD4136")]
         }
-        return colorScheme == .dark ? [Color(hex: "#373532"), Color(hex: "#91836D"), Color(hex: "#D57E46")] : [Color(hex: "#E7DDCF"), Color(hex: "#B19A78"), Color(hex: "#B65227")]
+        return colorScheme == .dark ? [Color(hex: "#23394F"), Color(hex: "#52718F"), Color(hex: "#D57E46")] : [Color(hex: "#E8EDF2"), Color(hex: "#A6B9CB"), Color(hex: "#B65227")]
     }
 
     private func format(_ value: Double) -> String {
@@ -5843,7 +5837,7 @@ private enum SignalDensityColorScale {
         let ratio = mode == .transport ? CountryLinkHeatScale.intensity(value:point.colorValue,maximum:maximum) : min(1, max(0, (point.colorValue - minimum) / max(0.0001, maximum - minimum)))
 
         if mode == .weather {
-            let cold = dark ? (130.0, 126.0, 120.0) : (108.0, 104.0, 98.0)
+            let cold = dark ? (142.0, 166.0, 187.0) : (82.0, 113.0, 143.0)
             let mild = dark ? (211.0, 190.0, 126.0) : (190.0, 168.0, 105.0)
             let hot = dark ? (189.0, 65.0, 54.0) : (166.0, 54.0, 45.0)
             return ratio < 0.5
@@ -5851,8 +5845,8 @@ private enum SignalDensityColorScale {
                 : interpolate(mild, hot, (ratio - 0.5) * 2)
         }
 
-        let low = dark ? (55.0, 52.0, 48.0) : (231.0, 221.0, 207.0)
-        let middle = dark ? (145.0, 131.0, 109.0) : (177.0, 154.0, 120.0)
+        let low = dark ? (35.0, 57.0, 79.0) : (232.0, 237.0, 242.0)
+        let middle = dark ? (82.0, 113.0, 143.0) : (166.0, 185.0, 203.0)
         let high = dark ? (213.0, 126.0, 70.0) : (182.0, 82.0, 39.0)
         return ratio < 0.55
             ? interpolate(low, middle, ratio / 0.55)
@@ -6176,9 +6170,9 @@ private struct InteractiveCountryBubbleMap: View {
 
     private func pinGroups(size: CGSize) -> [SignalMapPinGroup] {
         SignalMapPinGroup.groups(regionallyRankedEvents.prefix(200).compactMap { event in
-            guard let latitude = event.latitude, let longitude = event.longitude,
-                  contains(latitude: latitude, longitude: longitude) else { return nil }
-            let pixel = project(CLLocationCoordinate2D(latitude: latitude, longitude: longitude), size: size)
+            guard let coordinate = event.overviewMapCoordinate,
+                  contains(latitude: coordinate.latitude, longitude: coordinate.longitude) else { return nil }
+            let pixel = project(coordinate, size: size)
             guard pixel.x >= 18, pixel.x <= size.width - 18, pixel.y >= 18, pixel.y <= size.height - 18 else { return nil }
             return SignalMapPinGroup(id: event.id, eventIDs: [event.id], x: pixel.x, y: pixel.y, hasImagery: event.earth_observation_available || event.imagery != nil)
         })
@@ -6186,7 +6180,7 @@ private struct InteractiveCountryBubbleMap: View {
 
     private func pinLabel(_ group: SignalMapPinGroup) -> String {
         if let event = regionallyRankedEvents.first(where: { group.eventIDs.contains($0.id) }) {
-            return String(event.title.prefix(38)) + (group.eventIDs.count > 1 ? " · \(group.eventIDs.count)" : "")
+            return String((event.isCountryReportingPin ? "Country reporting · \(event.primary_country_iso2 ?? "")" : event.title).prefix(38)) + (group.eventIDs.count > 1 ? " · \(group.eventIDs.count)" : "")
         }
         return "\(group.eventIDs.count) events"
     }
@@ -6274,10 +6268,10 @@ private struct InteractiveCountryBubbleMap: View {
                         Button { imagePreview = event } label: {
                             VStack(spacing: 3) {
                                 AuthenticatedEarthImage(path: image.preview_url, compact: true).frame(width:width,height:width*0.68).clipped().cornerRadius(5)
-                                Text(event.location_name ?? event.primary_country_iso2 ?? "Event location").font(.system(size: 8, weight: .semibold)).lineLimit(1)
+                                Text(event.isCountryReportingPin ? "Country reporting · \(event.primary_country_iso2 ?? "")" : (event.location_name ?? event.primary_country_iso2 ?? "Event location")).font(.system(size: 8, weight: .semibold)).lineLimit(1)
                             }.frame(width:width+8).padding(3).background(ClaritasPalette.shellSurface(for: colorScheme), in: RoundedRectangle(cornerRadius: 7))
                         }.buttonStyle(.plain).offset(y: -36)
-                        .accessibilityLabel("Image at \(event.location_name ?? "event location"), updated \(event.last_activity_time.formatted()): \(event.title)")
+                        .accessibilityLabel("\(event.isCountryReportingPin ? "Country reporting image" : "Image at \(event.location_name ?? "event location")"), updated \(event.last_activity_time.formatted()): \(event.title)")
                     }
                 }
         .accessibilityLabel(group.eventIDs.count > 1 ? "\(group.eventIDs.count) nearby developments\(group.hasImagery ? ", images available" : "")" : events.first(where: { $0.id == group.id })?.title ?? "Development")
@@ -6422,7 +6416,7 @@ private struct InteractiveCountryBubbleMap: View {
             let point = values[boundary.iso]
             let selected = boundary.iso == selectedCountry || boundary.iso == comparisonCountry
             let fill = point.map { Color(uiColor: SignalDensityColorScale.color(for: $0, mode: mode, points: points, dark: colorScheme == .dark)) }
-                ?? (colorScheme == .dark ? Color(hex: "#373532") : Color(hex: "#E7DDCF"))
+                ?? (colorScheme == .dark ? Color(hex: "#23394F") : Color(hex: "#E8EDF2"))
             context.fill(path, with: .color(fill), style: FillStyle(eoFill: true))
             context.stroke(path, with: .color(selected ? ClaritasPalette.shellAccent(for: colorScheme) : ClaritasPalette.shellBorderStrong(for: colorScheme)), lineWidth: selected ? 1.8 : 0.6)
         }
@@ -6700,5 +6694,22 @@ private struct ScopeMarketGlance: View {
             }
         }.padding(12).brandGlass(cornerRadius: 14)
         .task { await model.loadMarketGlance() }
+    }
+}
+
+
+private extension IntelligenceEvent {
+    var isCountryReportingPin: Bool {
+        let type = location_type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        return ["country", "country_centroid", "admin", "admin1", "administrative_area"].contains(type) || latitude == nil || longitude == nil
+    }
+
+    var overviewMapCoordinate: CLLocationCoordinate2D? {
+        if !isCountryReportingPin, let latitude, let longitude,
+           latitude.isFinite, longitude.isFinite, (-90...90).contains(latitude), (-180...180).contains(longitude) {
+            return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        }
+        guard imagery != nil, imagery?.source_kind != "satellite", let country = primary_country_iso2 else { return nil }
+        return CountryCentroidLookup.coordinate(for: country)
     }
 }

@@ -48,22 +48,26 @@ test("social acquisition retains totals even when independent retention would fa
   pool.connect = (async () => ({
     query: async (sql: string) => {
       statements.push(sql);
+      if (sql.includes("FROM user_social_source")) return { rows: [] };
       if (sql.includes("INSERT INTO source")) return { rows: [{ id: 1 }] };
       if (sql.includes("INSERT INTO social_signal")) return { rows: [{ inserted: true }] };
       throw new Error("retention or unrelated query must not run during acquisition");
     },
     release() {},
   })) as any;
-  globalThis.fetch = (async (url) => new Response(JSON.stringify(String(url).includes("getAuthorFeed") ? { feed: [] } : { posts: [{
-    uri: "at://did:plc:test/app.bsky.feed.post/one",
-    indexedAt: new Date().toISOString(),
-    record: { text: "Port disruption" },
-    author: { did: "did:plc:test", handle: "reporter.example" },
-  }] }))) as typeof fetch;
+  globalThis.fetch = (async (url) => {
+    const request = new URL(String(url));
+    assert.equal(request.pathname, "/xrpc/app.bsky.feed.getAuthorFeed", "Broad topic search must not enter the default feed");
+    const did = request.searchParams.get("actor");
+    return new Response(JSON.stringify({feed:[{post:{
+      uri:`at://${did}/app.bsky.feed.post/one`, indexedAt:new Date().toISOString(),
+      record:{text:"Port disruption"},author:{did,handle:"publisher.example"}
+    }}]}));
+  }) as typeof fetch;
   try {
     const result = await ingestSocialProvider("bluesky", { queries: ["port disruption"] });
-    assert.equal(result.inserted, 1);
-    assert.equal(result.successful_queries, 4);
+    assert.equal(result.inserted, 3);
+    assert.equal(result.successful_queries, 3);
     assert.equal(statements.some((sql) => sql.includes("DELETE")), false);
   } finally {
     pool.connect = originalConnect;
@@ -85,7 +89,7 @@ test("blocked AppViews stop a query storm and preserve actionable failure diagno
     assert.equal(requests, 2);
     assert.equal(result.requests, 2);
     assert.equal(result.failed_queries, 1);
-    assert.equal(result.deferred_queries, 7);
+    assert.equal(result.deferred_queries, 2);
     assert.match(result.failures[0].error, /Bluesky AppView.*HTTP 403/);
   } finally { pool.connect = originalConnect; globalThis.fetch = originalFetch; }
 });

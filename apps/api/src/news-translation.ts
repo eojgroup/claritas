@@ -539,6 +539,8 @@ export async function reuseCachedNewsTranslationHeadlines(targetLanguage: string
         translation.*,lower(COALESCE(original.language_code,'und')) AS source_language
       FROM item_translation translation JOIN item original ON original.id=translation.item_id
       WHERE translation.target_language_code=$1
+        AND EXISTS(SELECT 1 FROM recent WHERE md5(recent.title)=translation.source_title_hash
+          AND recent.source_language=lower(COALESCE(original.language_code,'und')))
       ORDER BY translation.source_title_hash,lower(COALESCE(original.language_code,'und')),translation.title_generated_at DESC,translation.item_id
     ), reused AS (
       INSERT INTO item_translation(item_id,target_language_code,translated_title,generated_summary,summary_status,
@@ -1121,8 +1123,14 @@ async function runPendingNewsHeadlineTranslationsInternal(options: {
   }
   const limit = Math.min(Math.max(options.limit ?? intFromEnv("NEWS_TRANSLATION_BATCH_SIZE", 100, 1, 100), 1), 100);
   if (!options.llmClient) {
-    const reused = await reuseCachedNewsTranslationHeadlines(targetLanguage);
-    if (reused) console.info(JSON.stringify({ event: "news_translation_cache_reused", target_language: targetLanguage, translated: reused }));
+    try {
+      const reused = await reuseCachedNewsTranslationHeadlines(targetLanguage);
+      if (reused) console.info(JSON.stringify({ event: "news_translation_cache_reused", target_language: targetLanguage, translated: reused }));
+    } catch (error) {
+      // Cache reuse is an optimisation; a busy historical lookup must not stop new translations.
+      if (!(error && typeof error === "object" && "code" in error && error.code === "57014")) throw error;
+      console.warn(JSON.stringify({event:"news_translation_cache_reuse_deferred",reason:"database_timeout"}));
+    }
   }
   const candidates = await loadPendingCandidates(targetLanguage, limit);
   if (candidates.length === 0) {

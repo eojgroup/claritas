@@ -30,17 +30,15 @@ export async function generateBriefingWithFallback<T>(
       return `${source}: ${title}${time ? ` (${time})` : ""}`;
     }).filter((value): value is string => Boolean(value));
     const events = context.intelligence_events.slice(0, 3).map((event) => clean(event.title)).filter(Boolean);
-    const coverage = Object.entries(context.counts).filter(([, count]) => count > 0).map(([name, count]) => `${count} ${name.replace(/_/g, " ")}`).join(", ");
     return {
       provider: "deterministic",
       model: null,
       output: {
         title: `Daily source digest · ${context.briefing_date}`,
         update_text: [
-          "Source digest: automated narrative generation is temporarily unavailable. This is a summary of retained coverage, not a synthesized assessment.",
-          coverage ? `Coverage in this briefing window: ${coverage}.` : "No source coverage was retained in this briefing window.",
-          events.length ? `Investigations to review: ${events.join("; ")}.` : "No linked investigations are available in this window.",
-          "Review linked evidence before drawing conclusions. Social and podcast claims remain attributed statements, not independent corroboration.",
+          "Source digest — narrative synthesis is temporarily unavailable.",
+          reports.length ? reports.slice(0,3).join(" ") : "No dated publisher reports were retained in this window.",
+          events.length ? `Related developments: ${events.join("; ")}.` : "",
         ].join(" "),
         key_takeaways: reports.length ? reports : ["No dated publisher reports are available in this briefing window; review source coverage."],
         data_quality_notes: ["Provider unavailable; source digest published without AI synthesis. No confidence assessment or causal inference was added."],

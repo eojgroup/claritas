@@ -24,7 +24,7 @@ struct OverviewMapVisual: View {
                 CGPoint(x: origin.x + (lon + 180) * scale, y: origin.y + (84 - min(84, max(-60, lat))) * scale)
             }
             let landColor: Color = monochrome ? .white.opacity(0.35) : colorScheme == .dark
-                ? Color(red: 0.39, green: 0.36, blue: 0.32) : Color(red: 0.77, green: 0.72, blue: 0.64)
+                ? Color(red: 0.24, green: 0.36, blue: 0.48) : Color(red: 0.69, green: 0.76, blue: 0.82)
             for ring in Self.land {
                 var path = Path()
                 for (index, coordinate) in ring.enumerated() where coordinate.count >= 2 {

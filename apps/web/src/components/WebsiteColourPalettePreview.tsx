@@ -2,56 +2,56 @@ import { useState } from "react";
 
 const themes = {
   light: {
-    canvas: "#F2EBDD",
-    surface: "#FFFAF0",
-    surfaceMuted: "#EAE2D1",
-    surfaceStrong: "#D7C7A6",
-    border: "#cbc4ba",
-    borderStrong: "#8c8780",
-    text: "#383633",
-    textMuted: "#6b6762",
-    textSubtle: "#74706a",
-    inverseText: "#FFFAF0",
-    navy: "#504d49",
-    navyHover: "#605d58",
-    blue: "#6d6964",
-    blueHover: "#605d58",
-    positiveText: "#605d58",
+    canvas: "#F8F5EE",
+    surface: "#FFFCF5",
+    surfaceMuted: "#EBE9E2",
+    surfaceStrong: "#D8DDE2",
+    border: "#B7C7D6",
+    borderStrong: "#8EA6BB",
+    text: "#172B40",
+    textMuted: "#526578",
+    textSubtle: "#526578",
+    inverseText: "#FFFCF5",
+    navy: "#23394F",
+    navyHover: "#405D78",
+    blue: "#52718F",
+    blueHover: "#405D78",
+    positiveText: "#405D78",
     orangeSoft: "#F3CDAA",
     orangeMuted: "#E8B98D",
     orangeText: "#532A16",
     orange: "#E6A06A",
     orangeStrong: "#A74720",
-    accentText: "#383633",
+    accentText: "#172B40",
     danger: "#A73B32",
     dangerSoft: "#F6D8D2",
-    infoSoft: "#E7DDCF",
+    infoSoft: "#E8EDF2",
   },
   dark: {
-    canvas: "#171615",
-    surface: "#262523",
-    surfaceMuted: "#393734",
-    surfaceStrong: "#33312f",
-    border: "#54514d",
-    borderStrong: "#89847d",
-    text: "#F2EBDD",
-    textMuted: "#c0b9b0",
-    textSubtle: "#aea89f",
-    inverseText: "#FFFAF0",
-    navy: "#5c5954",
-    navyHover: "#6b6762",
-    blue: "#6d6964",
-    blueHover: "#cdc6bc",
-    positiveText: "#c1bab1",
+    canvas: "#0B1623",
+    surface: "#14263A",
+    surfaceMuted: "#14263A",
+    surfaceStrong: "#1C344C",
+    border: "#334E68",
+    borderStrong: "#52718F",
+    text: "#F8F5EE",
+    textMuted: "#B7C7D6",
+    textSubtle: "#8EA6BB",
+    inverseText: "#FFFCF5",
+    navy: "#526578",
+    navyHover: "#526578",
+    blue: "#52718F",
+    blueHover: "#BACBDA",
+    positiveText: "#A6B9CB",
     orangeSoft: "#503827",
     orangeMuted: "#9A6847",
     orangeText: "#FFF4E8",
-    orange: "#ECA168",
+    orange: "#FF9D59",
     orangeStrong: "#F0B888",
-    accentText: "#383633",
+    accentText: "#172B40",
     danger: "#D96B62",
     dangerSoft: "#482C2B",
-    infoSoft: "#4d4a46",
+    infoSoft: "#334E68",
   },
 } as const;
 
@@ -59,12 +59,12 @@ type Mode = keyof typeof themes;
 type Theme = (typeof themes)[Mode];
 
 const chartSeries = [
-  { color: "#5e5b56", text: "#FFFAF0" },
-  { color: "#ECA168", text: "#383633" },
-  { color: "#b7b1a7", text: "#383633" },
-  { color: "#E8B98D", text: "#383633" },
-  { color: "#A74720", text: "#FFFAF0" },
-  { color: "#bfb8af", text: "#383633" },
+  { color: "#5e5b56", text: "#FFFCF5" },
+  { color: "#FF9D59", text: "#172B40" },
+  { color: "#A6B9CB", text: "#172B40" },
+  { color: "#E8B98D", text: "#172B40" },
+  { color: "#A74720", text: "#FFFCF5" },
+  { color: "#bfb8af", text: "#172B40" },
 ];
 
 function ColourSwatch({
@@ -204,8 +204,8 @@ export default function WebsiteColourPalettePreview() {
             </p>
             <h1 className="max-w-3xl text-4xl font-semibold md:text-5xl">Colour with a clear operational role</h1>
             <p className="max-w-3xl text-base leading-7 md:text-lg" style={{ color: theme.textMuted }}>
-              Warm greys create hierarchy, beige softens surfaces, orange directs attention, and layered
-              beige keeps dense intelligence surfaces calm.
+              Ink navy creates hierarchy, ivory softens surfaces, and orange directs attention.
+              Slate blue keeps dense intelligence surfaces clear.
             </p>
           </div>
 
@@ -283,8 +283,8 @@ export default function WebsiteColourPalettePreview() {
             <SectionLabel theme={theme}>Interaction contract</SectionLabel>
             <h2 className="text-2xl font-semibold">Controls stay readable in every state</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: theme.textMuted }}>
-              Selected controls use intentional foreground pairs. Light orange and beige use dark text; charcoal and grey
-              use warm light text.
+              Selected controls use intentional foreground pairs. Light orange and beige use dark text; navy and slate
+              use ivory text.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">

@@ -155,9 +155,14 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
       AND event->>'latitude' IS NOT NULL AND event->>'longitude' IS NOT NULL
       AND COALESCE(event->>'location_type','')<>'country'
     ) ranked ORDER BY country_rank,map_priority DESC,last_activity_time DESC,id LIMIT 200`, detailParams);
-  const { rows: visual } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM intelligence_overview_projection
-    WHERE ${detailScope}${warningCardScope} AND event->'imagery'<>'null'::jsonb
-    ORDER BY last_activity_time DESC,id LIMIT 8`, detailParams);
+  const { rows: visual } = await read<{ event: HydratedOverviewRow }>(`SELECT event FROM (
+      SELECT event,last_activity_time,id,${prioritySql} AS image_priority,
+        row_number() OVER (PARTITION BY COALESCE(country_iso2,'unlocated')
+          ORDER BY CASE WHEN event->'imagery'->>'source_kind'='satellite' THEN 0 ELSE 1 END,
+            ${prioritySql} DESC,last_activity_time DESC,id) AS country_rank
+      FROM intelligence_overview_projection
+      WHERE ${detailScope}${warningCardScope} AND event->'imagery'<>'null'::jsonb
+    ) images ORDER BY country_rank,image_priority DESC,last_activity_time DESC,id LIMIT 48`, detailParams);
   const inInterval = `(last_activity_time >= $7::timestamptz AND (last_activity_time < $8::timestamptz OR ($9::boolean AND last_activity_time=$8::timestamptz)))`;
   const previousInterval = inInterval.replaceAll("last_activity_time", "(last_activity_time+($10::double precision*interval '1 second'))");
   const selectedCountries = interval ? (await read<CountryAttentionInput & { country_iso2: string }>(`
@@ -198,7 +203,7 @@ export async function buildSavedIntelligenceOverview(state: State, options: Requ
     selection: interval, country_links: countryLinks, countries: selectedCountries.map((country) => ({ ...country, previous_event_count: country.previous_event_count ?? 0,
       peak_priority_score: country.peak_priority_score ?? 0, attention_score: countryAttentionScore(country) })), map_events: mapped.map(({ event: { source_refs: _refs, ...event } }) => ({ ...event,
         map_region: mapRegion(event.primary_country_iso2, Number(event.latitude), Number(event.longitude)) })),
-    visual_events: visual.map(({ event: { source_refs: _refs, ...event } }) => event), buckets,
+    visual_events: visual.map(({ event: { source_refs: _refs, ...event } }) => ({ ...event, map_region: mapRegion(event.primary_country_iso2, Number(event.latitude), Number(event.longitude)) })), buckets,
     coverage: { ...base.coverage, notice: "Key developments balance importance, recency and source/topic variety. Repeated updates are grouped in the list; chart totals cover every eligible saved investigation.", sample_limit: Math.max(aggregate.summary.event_count, aggregate.summary.previous_event_count),
       sampled_events: aggregate.summary.event_count + aggregate.summary.previous_event_count } };
 }

@@ -357,6 +357,14 @@ final class APIClient {
         try await request(URLRequest(url: baseURL.appendingPathComponent("/api/me/social/subscriptions")), as: SocialSubscriptions.self)
     }
 
+    func addSocialSource(handle: String) async throws -> SocialSubscriptions {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/me/social/sources"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["handle": handle])
+        return try await request(req, as: SocialSubscriptions.self)
+    }
+
     func saveSocialSubscriptions(accountIDs: [String]) async throws -> SocialSubscriptions {
         var req = URLRequest(url: baseURL.appendingPathComponent("/api/me/social/subscriptions"))
         req.httpMethod = "PUT"

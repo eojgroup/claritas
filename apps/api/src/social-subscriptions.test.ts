@@ -15,7 +15,7 @@ test("subscriptions accept reviewed identities and preserve an explicit empty se
   assert.deepEqual(parseSocialSubscriptions([did, did]), [did]);
   assert.deepEqual(parseSocialSubscriptions(BLUESKY_PUBLISHERS.map(p => p.did)), BLUESKY_PUBLISHERS.map(p => p.did));
   for (const invalid of [null, "all", {}, ["reuters.com"], ["did:plc:unknown"], [42], Array(4).fill(did)]) {
-    assert.throws(() => parseSocialSubscriptions(invalid), /reviewed Bluesky account IDs/);
+    assert.throws(() => parseSocialSubscriptions(invalid), /registered Bluesky account IDs/);
   }
 });
 
@@ -33,11 +33,19 @@ test("account choices filter integrated social-only developments without changin
   }
   const snapshot = JSON.stringify(overview);
   const none = applyOverviewSubscriptions(overview, []);
-  assert.deepEqual(none.timeline.map(entry => entry.event_id), ["mixed", "legacy"]);
-  assert.deepEqual(applyOverviewSubscriptions(overview, [reuters.did]).timeline.map(entry => entry.event_id), ["social-only", "mixed", "legacy"]);
+  assert.deepEqual(none.timeline.map(entry => entry.event_id), ["mixed"]);
+  assert.deepEqual(applyOverviewSubscriptions(overview, [reuters.did]).timeline.map(entry => entry.event_id), ["social-only", "mixed"]);
   assert.equal(none.summary, overview.summary);
   assert.equal(none.events, overview.events);
   assert.equal(none.map_events, overview.map_events);
   assert.equal(none.buckets, overview.buckets);
   assert.equal(JSON.stringify(overview), snapshot, "one user's choices cannot mutate another user's shared overview");
+});
+
+
+test("custom identities can only be selected when registered to the account", async () => {
+  const { parseSocialSubscriptions } = await subscriptions;
+  const custom = "did:plc:abcdefghijklmnopqrstuvwx";
+  assert.throws(() => parseSocialSubscriptions([custom]), /registered/);
+  assert.deepEqual(parseSocialSubscriptions([custom], [...BLUESKY_PUBLISHERS.map(p => p.did), custom]), [custom]);
 });

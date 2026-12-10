@@ -6,6 +6,7 @@ const button = "min-h-11 rounded-full border border-[var(--shell-border)] px-4 p
 export default function SocialSubscriptionsPanel({ onSaved }: { onSaved?: () => void }) {
   const [preferences, setPreferences] = useState<SocialSubscriptions | null>(null);
   const [draft, setDraft] = useState<string[]>([]);
+  const [handle, setHandle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -25,6 +26,17 @@ export default function SocialSubscriptionsPanel({ onSaved }: { onSaved?: () => 
     catch (e) { setError(e instanceof Error ? e.message : "Unable to save subscriptions"); }
     finally { setBusy(false); }
   };
+  const addAccount = async () => {
+    setBusy(true); setError(null);
+    try {
+      const response = await fetch("/api/me/social/sources", { method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({handle}) });
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.error || "Unable to add account");
+      setPreferences(value); setDraft(value.accounts.filter((account: SocialSubscriptions["accounts"][number]) => account.subscribed).map((account: SocialSubscriptions["accounts"][number]) => account.account_id));
+      setHandle(""); onSaved?.();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { setBusy(false); }
+  };
   return <section id="profile-social" className="space-y-4 rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-surface)] p-5">
     <h2 className="text-lg font-semibold">Bluesky subscriptions</h2>
     <p className="text-sm text-[var(--shell-muted)]">Choose the publisher accounts in your developments. Saved choices sync across your devices.</p>
@@ -37,6 +49,10 @@ export default function SocialSubscriptionsPanel({ onSaved }: { onSaved?: () => 
     </label>)}
     <p className="text-sm text-[var(--shell-muted)]">Posts from these accounts appear within developments. Other reporting and observations remain included.</p>
     {preferences && <button className={button} disabled={busy || unchanged} onClick={() => void save()}>{busy ? "Saving…" : "Save subscriptions"}</button>}
+    <form className="flex flex-wrap gap-2" onSubmit={event => {event.preventDefault();void addAccount();}}>
+      <label className="min-w-0 flex-1 text-sm">Follow another Bluesky account<input value={handle} onChange={event => setHandle(event.target.value)} placeholder="account.bsky.social" autoCapitalize="none" autoCorrect="off" required disabled={busy} className="mt-2 block w-full rounded-lg border border-[var(--shell-border)] bg-[var(--shell-bg)] p-3" /></label>
+      <button className={button} disabled={busy || !handle.trim()}>Add account</button>
+    </form>
     {saved && <p role="status" className="text-sm">Subscriptions saved</p>}
   </section>;
 }

@@ -189,8 +189,8 @@ struct RootView: View {
 
     private var sidebarItems: [Tab] {
         model.isAdmin
-            ? [.overview, .briefing, .podcasts, .admin, .profile, .policies]
-            : [.overview, .briefing, .podcasts, .profile, .policies]
+            ? [.overview, .briefing, .admin, .profile, .policies]
+            : [.overview, .briefing, .profile, .policies]
     }
 
     private var sidebar: some View {
@@ -198,7 +198,6 @@ struct RootView: View {
             Section("Workspace") {
                 sidebarLink(.overview)
                 sidebarLink(.briefing)
-                sidebarLink(.podcasts)
             }
             if model.isAdmin {
                 Section("Operations") {

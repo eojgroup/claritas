@@ -336,6 +336,7 @@ struct SocialSubscriptionsCard: View {
     @EnvironmentObject private var model: AppModel
     @State private var preferences: SocialSubscriptions?
     @State private var savedIDs: Set<String> = []
+    @State private var accountHandle = ""
     @State private var error: String?
     @State private var saving = false
     @State private var saved = false
@@ -367,6 +368,12 @@ struct SocialSubscriptionsCard: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Button(saving ? "Saving…" : "Save subscriptions") { Task { await save() } }
                     .buttonStyle(.borderedProminent).disabled(saving || selectedIDs == savedIDs)
+                TextField("account.bsky.social", text: $accountHandle)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder).disabled(saving)
+                    .accessibilityLabel("Bluesky account handle")
+                Button("Add account") { Task { await addAccount() } }
+                    .buttonStyle(.bordered).disabled(saving || accountHandle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if saved { Text("Subscriptions saved").font(.caption).accessibilityAddTraits(.updatesFrequently) }
             } else if error == nil { ProgressView("Loading accounts…") }
         }
@@ -382,6 +389,21 @@ struct SocialSubscriptionsCard: View {
             guard owner == model.authUser?.id else { return }
             preferences = result
             savedIDs = Set(result.accounts.filter(\.subscribed).map(\.account_id))
+        } catch { if !Task.isCancelled && owner == model.authUser?.id { self.error = error.localizedDescription } }
+    }
+
+    @MainActor private func addAccount() async {
+        let owner = model.authUser?.id
+        saving = true; error = nil; saved = false
+        defer { saving = false }
+        do {
+            let result = try await model.api.addSocialSource(handle: accountHandle)
+            try Task.checkCancellation()
+            guard owner == model.authUser?.id else { return }
+            preferences = result
+            savedIDs = Set(result.accounts.filter(\.subscribed).map(\.account_id))
+            accountHandle = ""; saved = true
+            await model.refreshIntelligenceOverview(force: true)
         } catch { if !Task.isCancelled && owner == model.authUser?.id { self.error = error.localizedDescription } }
     }
 

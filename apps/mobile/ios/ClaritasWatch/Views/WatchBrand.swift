@@ -1,12 +1,12 @@
 import SwiftUI
 
 enum WatchPalette {
-    static let navy = Color(hex: "#282725")
-    static let forest = Color(hex: "#262523")
-    static let sage = Color(hex: "#C9BFB0")
-    static let orange = Color(hex: "#ECA168")
-    static let beige = Color(hex: "#D7C7A6")
-    static let cream = Color(hex: "#F2EBDD")
+    static let navy = Color(hex: "#132437")
+    static let forest = Color(hex: "#14263A")
+    static let sage = Color(hex: "#BACBDA")
+    static let orange = Color(hex: "#FF9D59")
+    static let beige = Color(hex: "#D8DDE2")
+    static let cream = Color(hex: "#F8F5EE")
     static let negative = Color(hex: "#C77A72")
 }
 

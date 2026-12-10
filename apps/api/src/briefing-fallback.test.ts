@@ -11,14 +11,14 @@ test("embedded free router 404 publishes an attributed, clearly labelled digest"
   const result = await generateBriefingWithFallback<{ update_text: string; key_takeaways: string[] }>(failing(new LlmProviderError("OpenCode generation failed: APIError (404): No endpoints available for openrouter/free")), request, context);
   assert.equal(result.provider, "deterministic");
   assert.equal(result.metadata.fallback, true);
-  assert.match(result.output.update_text, /not a synthesized assessment/);
+  assert.match(result.output.update_text, /narrative synthesis is temporarily unavailable/);
   assert.match(result.output.update_text, /Port investigation/);
   assert.match(result.output.key_takeaways[0], /Publisher: Port closure reported/);
   assert.deepEqual(JSON.parse(JSON.stringify(result.metadata.source_references)), context.news);
 });
 test("outages with no source data do not invent reporting", async () => {
   const result = await generateBriefingWithFallback<{ update_text: string }>(failing(new LlmProviderError("Unavailable", 503)), request, { ...context, news: [], intelligence_events: [], counts: {} });
-  assert.match(result.output.update_text, /No source coverage/);
+  assert.match(result.output.update_text, /No dated publisher reports/);
 });
 test("authentication and programming failures remain failures", async () => {
   for (const error of [new LlmProviderError("Unauthorized", 401), new Error("bug")]) {

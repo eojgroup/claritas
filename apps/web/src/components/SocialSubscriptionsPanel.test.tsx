@@ -28,3 +28,19 @@ it("persists an explicit empty account selection and reports save failures witho
   expect(await screen.findByText("Subscriptions saved")).toBeTruthy();
   expect(saveSocialSubscriptions).toHaveBeenLastCalledWith([]);
 });
+
+it("adds a resolved custom account and makes it selectable alongside publishers", async () => {
+  const custom = { ...subscriptions.accounts[0], account_id: "did:plc:custom", display_name: "Custom source", handle: "custom.bsky.social" };
+  const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ accounts: [...subscriptions.accounts, custom] })));
+  vi.stubGlobal("fetch", request);
+  try {
+    const onSaved = vi.fn();
+    render(<SocialSubscriptionsPanel onSaved={onSaved} />);
+    await screen.findByRole("checkbox", { name: /Reuters/ });
+    fireEvent.change(screen.getByLabelText("Follow another Bluesky account"), { target: { value: "custom.bsky.social" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    expect(await screen.findByRole("checkbox", { name: /Custom source/ })).toHaveProperty("checked", true);
+    expect(request).toHaveBeenCalledWith("/api/me/social/sources", expect.objectContaining({ method: "POST", body: JSON.stringify({ handle: "custom.bsky.social" }) }));
+    expect(onSaved).toHaveBeenCalledOnce();
+  } finally { vi.unstubAllGlobals(); }
+});

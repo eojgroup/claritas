@@ -175,6 +175,10 @@ async function main() {
       FROM daily_signal_briefing_generation_job ORDER BY created_at DESC LIMIT 5`);
     console.log(JSON.stringify({ briefing_runtime: briefings.rows[0],
       recent_briefing_jobs: briefingJobs.rows.map(({ error, ...job }) => ({ ...job, error: classifyError(error) })) }));
+    const published = await client.query(`SELECT briefing_date,metadata->'llm'->>'fallback' AS fallback,
+      metadata->'llm'->>'provider_status' AS provider_status,metadata->'llm'->>'fallback_reason' AS fallback_reason
+      FROM daily_signal_briefing WHERE status='published' ORDER BY briefing_date DESC LIMIT 1`);
+    console.log(JSON.stringify({ published_briefing_runtime: published.rows[0] || null }));
     console.log(JSON.stringify({ narrative_runtime: {
       provider: process.env.BRIEFING_LLM_PROVIDER || "opencode",
       model: process.env.OPENCODE_MODEL || null,
@@ -209,6 +213,7 @@ async function main() {
       targets: process.env.NEWS_TRANSLATION_TARGET_LANGUAGES || "en",
       cache: translationCache.rows[0], usage: translationUsage.rows[0] || null,
     } }));
+    try {
     const social = await client.query(`SELECT
       (SELECT count(*)::int FROM social_signal WHERE expires_at > now()) AS retained_posts,
       (SELECT max(posted_at) FROM social_signal WHERE expires_at > now()) AS latest_post,
@@ -220,9 +225,10 @@ async function main() {
       (SELECT jsonb_build_object('id',id,'status',status,'started_at',started_at,'stats',stats)
        FROM ingestion_run WHERE pipeline='social' ORDER BY id DESC LIMIT 1) AS last_run`);
     console.log(JSON.stringify({ social_runtime: social.rows[0] }));
+    } catch (error) { console.log(JSON.stringify({ social_runtime: { error: classifyError(error) } })); }
     try {
       const { fetchBlueskySignals } = require(process.cwd() + "/dist/connectors/social-media.js");
-      const probe = await fetchBlueskySignals("geopolitics", 3);
+      const probe = await fetchBlueskySignals("from:did:plc:jbvnehrrdqoulco4rf5gxg5r", 3);
       console.log(JSON.stringify({ social_provider_probe: { provider: "bluesky", posts: probe.signals.length, requests: probe.requests } }));
     } catch (error) {
       console.log(JSON.stringify({ social_provider_probe: { provider: "bluesky", error: classifyError(error) } }));

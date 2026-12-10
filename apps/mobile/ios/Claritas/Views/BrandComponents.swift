@@ -3,24 +3,24 @@ import SwiftUI
 enum ClaritasPalette {
     // Orange directs attention; warm beige and grey provide structure in both modes.
     // Legacy colour names remain aliases for compatibility with existing views.
-    static let darkBlue = Color(hex: "#3c3a37")
-    static let darkGreen = Color(hex: "#4e4b47")
-    static let lightGreen = Color(hex: "#E7DDCF")
-    static let sage = Color(hex: "#a59f97")
+    static let darkBlue = Color(hex: "#102033")
+    static let darkGreen = Color(hex: "#334E68")
+    static let lightGreen = Color(hex: "#E8EDF2")
+    static let sage = Color(hex: "#8EA6BB")
     static let orange = Color("AccentColor")
-    static let orangeStrong = Color(hex: "#9D401D")
-    static let grey = Color(hex: "#625F5A")
-    static let beige = Color(hex: "#D7C7A6")
+    static let orangeStrong = Color(hex: "#B34713")
+    static let grey = Color(hex: "#526578")
+    static let beige = Color(hex: "#D8DDE2")
     static let brown = orangeStrong
-    static let offWhite = Color(hex: "#FFFAF0")
-    static let text = Color(hex: "#383633")
+    static let offWhite = Color(hex: "#FFFCF5")
+    static let text = Color(hex: "#172B40")
 
     static let positive = Color.primary
     static let negative = Color(hex: "#A73B32")
 
     static func eventSeverity(_ severity: IntelligenceSeverity, for scheme: ColorScheme) -> Color {
         switch severity {
-        case .low: return Color(hex: scheme == .dark ? "#bcb5ac" : "#6e6a65")
+        case .low: return Color(hex: scheme == .dark ? "#B7C7D6" : "#526578")
         case .medium: return Color(hex: scheme == .dark ? "#E0B86E" : "#9C7429")
         case .high: return Color(hex: scheme == .dark ? "#EE9463" : "#B9572F")
         case .critical: return Color(hex: scheme == .dark ? "#EF625C" : "#AD302E")
@@ -28,51 +28,51 @@ enum ClaritasPalette {
     }
 
     static func shellBackground(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#171615") : Color(hex: "#F2EBDD")
+        scheme == .dark ? Color(hex: "#0B1623") : Color(hex: "#F8F5EE")
     }
 
     static func mapBackground(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#282725") : Color(hex: "#F2EBDD")
+        scheme == .dark ? Color(hex: "#132437") : Color(hex: "#F8F5EE")
     }
 
     static func shellBackgroundElevated(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#201f1d") : Color(hex: "#E8DDC9")
+        scheme == .dark ? Color(hex: "#102033") : Color(hex: "#EEEAE1")
     }
 
     static func shellSurface(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#262523").opacity(0.96) : Color(hex: "#FFFAF0").opacity(0.94)
+        scheme == .dark ? Color(hex: "#14263A").opacity(0.96) : Color(hex: "#FFFCF5").opacity(0.94)
     }
 
     static func shellRaised(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#413f3b").opacity(0.98) : Color(hex: "#FFFCF5").opacity(0.98)
+        scheme == .dark ? Color(hex: "#23394F").opacity(0.98) : Color(hex: "#FFFFFF").opacity(0.98)
     }
 
     static func shellSurfaceMuted(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#393734").opacity(0.88) : Color(hex: "#EAE2D1").opacity(0.92)
+        scheme == .dark ? Color(hex: "#14263A").opacity(0.88) : Color(hex: "#EBE9E2").opacity(0.92)
     }
 
     static func shellBorder(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#b7b1a7").opacity(0.18) : darkBlue.opacity(0.14)
+        scheme == .dark ? Color(hex: "#A6B9CB").opacity(0.18) : darkBlue.opacity(0.14)
     }
 
     static func shellBorderStrong(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#b7b1a7").opacity(0.3) : darkBlue.opacity(0.24)
+        scheme == .dark ? Color(hex: "#A6B9CB").opacity(0.3) : darkBlue.opacity(0.24)
     }
 
     static func shellInk(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#F2EBDD") : text
+        scheme == .dark ? Color(hex: "#F8F5EE") : text
     }
 
     static func shellMuted(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#c0b9b0") : grey
+        scheme == .dark ? Color(hex: "#B7C7D6") : grey
     }
 
     static func shellSidebar(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#121110") : Color(hex: "#201f1d")
+        scheme == .dark ? Color(hex: "#0B1623") : Color(hex: "#102033")
     }
 
     static func shellHighlight(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#D7C7A6").opacity(0.16) : Color(hex: "#D7C7A6").opacity(0.7)
+        scheme == .dark ? Color(hex: "#D8DDE2").opacity(0.16) : Color(hex: "#D8DDE2").opacity(0.7)
     }
 
     static func shellAccent(for scheme: ColorScheme) -> Color {
@@ -80,11 +80,11 @@ enum ClaritasPalette {
     }
 
     static func shellAccentSecondary(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#b7b1a7") : Color(hex: "#605d58")
+        scheme == .dark ? Color(hex: "#A6B9CB") : Color(hex: "#405D78")
     }
 
     static func positiveText(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#c1bab1") : Color(hex: "#625F5A")
+        scheme == .dark ? Color(hex: "#A6B9CB") : Color(hex: "#526578")
     }
 
     static func negativeText(for scheme: ColorScheme) -> Color {
@@ -92,7 +92,7 @@ enum ClaritasPalette {
     }
 
     static func dataBlue(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "#c4bdb3") : Color(hex: "#6d6964")
+        scheme == .dark ? Color(hex: "#BACBDA") : Color(hex: "#52718F")
     }
 
     static func glassHighlight(for scheme: ColorScheme) -> Color {
@@ -142,8 +142,8 @@ struct BrandBackground<Content: View>: View {
                     ClaritasPalette.shellBackgroundElevated(for: colorScheme),
                     ClaritasPalette.shellBackground(for: colorScheme),
                     colorScheme == .dark
-                        ? Color(hex: "#171615")
-                        : Color(hex: "#E8DDC9")
+                        ? Color(hex: "#0B1623")
+                        : Color(hex: "#EEEAE1")
                 ],
                 startPoint: .top,
                 endPoint: .bottom

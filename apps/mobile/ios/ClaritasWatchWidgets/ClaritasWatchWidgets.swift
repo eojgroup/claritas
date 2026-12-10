@@ -470,7 +470,7 @@ private struct ClaritasWatchWidgetView: View {
 }
 
 private enum ClaritasWatchWidgetPalette {
-    static let background = Color(red: 28.0 / 255.0, green: 27.0 / 255.0, blue: 26.0 / 255.0)
+    static let background = Color(red: 11.0 / 255.0, green: 22.0 / 255.0, blue: 35.0 / 255.0)
     static let cream = Color(red: 242.0 / 255.0, green: 235.0 / 255.0, blue: 221.0 / 255.0)
     static let sage = Color(red: 197.0 / 255.0, green: 185.0 / 255.0, blue: 170.0 / 255.0)
     static let positive = Color(red: 243.0 / 255.0, green: 171.0 / 255.0, blue: 112.0 / 255.0)
