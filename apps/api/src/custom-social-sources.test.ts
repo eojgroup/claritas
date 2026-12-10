@@ -12,7 +12,8 @@ test('account input accepts handles and Bluesky profile links without treating a
 });
 
 test('resolved custom sources are added atomically and invalid identities never reach storage', async () => {
- const {pool} = await import('./db');
+ // Use the CommonJS database instance consumed by the API on Node 20/tsx.
+ const {pool} = require('./db') as typeof import('./db');
  const {addCustomSocialSource} = await import('./custom-social-sources');
  const originalConnect=pool.connect, originalFetch=globalThis.fetch;
  const writes: Array<{sql:string;params:unknown[]}> = [];
