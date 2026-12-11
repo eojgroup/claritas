@@ -148,3 +148,22 @@ it("submits a topic search for the shared map/timeline scope and clears it expli
  fireEvent.click(screen.getByRole("button",{name:"Clear search"}));
  expect(change).toHaveBeenLastCalledWith("");
 });
+
+
+it("keeps scope tabs outside scrolling content and preserves panel size when switching", async () => {
+  const {container} = render(<Workspace />);
+  const tabs = screen.getByRole("navigation", { name: "Explore selected scope" });
+  const body = document.getElementById("world-map-context")!;
+  expect(body.contains(tabs)).toBe(false);
+  const workspace = container.querySelector(".situation-map-workspace")!;
+  fireEvent.click(screen.getByRole("button", { name: "Widen context" }));
+  const size = workspace.className;
+  const developments = screen.getByRole("button", { name: "Developments" });
+  fireEvent.click(within(tabs).getByRole("button", { name: "Transport" }));
+  await screen.findByRole("region", { name: "Transport explorer" });
+  expect(workspace.className).toBe(size);
+  fireEvent.click(developments);
+  expect(workspace.className).toBe(size);
+  expect(screen.getByRole("button", { name: "Developments" })).toBe(developments);
+  expect(screen.getByLabelText("Overview snapshot").textContent).toContain("High priority");
+});

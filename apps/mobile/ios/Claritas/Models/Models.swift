@@ -48,6 +48,17 @@ enum SignalMapLayout {
     static func usesSidebar(width: Double, height: Double) -> Bool {
         width >= 980 && width >= height * 1.12
     }
+
+    static func contextWidth(width: Double, expanded: Bool) -> Double {
+        min(expanded ? 600 : 440, max(320, width * (expanded ? 0.46 : 0.34)))
+    }
+
+    static func sheetStops(height: Double) -> [Double] {
+        let full = max(0, height - 8)
+        let peek = min(104, full)
+        return [peek, min(full, max(240, height * 0.48)), full]
+    }
+
 }
 
 /// Natural Earth 1, matching the web map. A single scale preserves country

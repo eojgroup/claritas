@@ -12,6 +12,24 @@ final class SignalMapProjectionTests: XCTestCase {
         XCTAssertTrue(SignalMapLayout.usesSidebar(width: 1366, height: 940))
     }
 
+    func testReadingPanelLeavesRoomForMapAndSheetStopsStayOrdered() {
+        for width in [980.0, 1024, 1366, 1920] {
+            let standard = SignalMapLayout.contextWidth(width: width, expanded: false)
+            let expanded = SignalMapLayout.contextWidth(width: width, expanded: true)
+            XCTAssertGreaterThanOrEqual(standard, 320)
+            XCTAssertGreaterThanOrEqual(expanded, standard)
+            XCTAssertLessThanOrEqual(expanded, 600)
+            XCTAssertGreaterThanOrEqual(width - expanded, 480)
+        }
+        for height in [60.0, 180, 400, 720, 1100] {
+            let stops = SignalMapLayout.sheetStops(height: height)
+            XCTAssertEqual(stops.count, 3)
+            XCTAssertEqual(stops, stops.sorted())
+            XCTAssertGreaterThanOrEqual(stops[0], 0)
+            XCTAssertLessThanOrEqual(stops[2], max(0, height - 8))
+        }
+    }
+
     func testRotationPreservesThePannedCenterAndGeographicPixelScale() {
         let old = world.fitted(width: 390, height: 430, zoom: 4, offsetX: 70, offsetY: -40)
         let camera = world.resizedViewport(width: 390, height: 430, newWidth: 900, newHeight: 610,

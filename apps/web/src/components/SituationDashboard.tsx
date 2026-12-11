@@ -1,6 +1,6 @@
 import type { TransportMapState } from "./TransportScopeContext";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, FileText, Maximize2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Maximize2, PanelRightClose, PanelRightOpen, X } from "lucide-react";
 import type { DailySignalBriefing, IntelligenceEvent, IntelligenceOverview, TransportPositionSelection, IntelligenceEventDetail, TransportEntity, OverviewTopic } from "../lib/api";
 import { fetchIntelligenceOverview } from "../lib/api";
 import { readWithDeadline } from "../lib/readDeadline";
@@ -153,8 +153,6 @@ export default function SituationDashboard(props: Props) {
   const stops = ["peek", "half", "full"] as const;
   const movePanel = (index: number) => setPanelStop(stops[Math.min(2, Math.max(0, index))]);
   const overviewControls = <>
-        <p className="situation-map-key">Map images: satellite captures from the past 7 days first, then reporting photos. Capture dates are shown; zoom to reveal more.</p>
-        <p className="situation-map-key"><span><i />Pin = located event · colour = severity</span><span><i />Ring = image available</span></p>
           {props.onSearchChange && <form className="situation-topic-search" role="search" aria-label="Search developments" onSubmit={event=>{event.preventDefault();props.onSearchChange?.(searchDraft.trim());}}><input aria-label="Search developments" placeholder="Search topics, events or places" maxLength={200} value={searchDraft} onChange={event=>setSearchDraft(event.target.value)}/><button type="submit">Search</button>{props.searchQuery && <button type="button" onClick={()=>{setSearchDraft("");props.onSearchChange?.("");}}>Clear search</button>}<small>Search the current map scope and period · use quotes for an exact phrase</small></form>}
           <div id="world-event-stream" tabIndex={-1}>
             <SituationOverview variant="summary" compact {...props} selectedId={selectedId}
@@ -164,6 +162,14 @@ export default function SituationDashboard(props: Props) {
           </div>
   </>;
   const workspace = <div className={`situation-workspace situation-map-workspace panel-${panelStop}${wideContext ? " context-wide" : ""}`}>
+    <header className="situation-desk-status" aria-label="Overview snapshot">
+      <div className="situation-desk-scope"><span className="situation-eyebrow">{country ? `${new Intl.DisplayNames(undefined, { type: "region" }).of(country)} coverage` : "Global coverage"}</span><span>{props.hours === 24 ? "Past 24 hours" : props.hours === 72 ? "Past 3 days" : "Past 7 days"}</span></div>
+      <dl className="situation-desk-metrics">
+        <div><dt>Developments</dt><dd>{scopeMatches && overview ? overview.summary.event_count.toLocaleString() : "—"}</dd></div>
+        <div><dt>High priority</dt><dd>{scopeMatches && overview ? overview.summary.high_priority_count.toLocaleString() : "—"}</dd></div>
+        <div><dt>Places</dt><dd>{scopeMatches && overview ? overview.summary.location_count.toLocaleString() : "—"}</dd></div>
+      </dl>
+    </header>
     <section className={`situation-map-canvas${!intervalMatches ? " is-updating" : ""}`} aria-busy={!intervalMatches} aria-label="Development map">
       {map}
       <div className="situation-map-heading"><span className="situation-eyebrow">Global signal map</span><h2>{scopeView === "transport" ? "Live transport tracking" : "Where it’s happening"}</h2><span>{isTransport ? `${displayedVehicles.length} current positions · ${mapCountries.length} linked countries` : props.loading ? "Updating…" : overview?.snapshot?.status === "warming" ? "Preparing…" : `${countries.length} countries · ${points.length} located events`}</span>
@@ -203,15 +209,15 @@ export default function SituationDashboard(props: Props) {
         }}><span /><span className="sr-only">Drag up for details; down for more map</span></button>
       <header className="situation-panel-heading"><div><h2>{selectedId ? "Event context" : profileCountry ? new Intl.DisplayNames(undefined, { type: "region" }).of(profileCountry) : "World overview"}</h2><p>{overview && scopeMatches ? `${overview.summary.event_count.toLocaleString()} developments · ` : ""}{props.hours === 24 ? "Past 24 hours" : props.hours === 72 ? "Past 3 days" : "Past 7 days"}</p></div>
         {country && <button type="button" className="situation-country-clear" onClick={() => changeScope(props.onCountryChange)(null)}>Clear {country} ×</button>}
-        <button type="button" className="situation-panel-widen" onClick={() => setWideContext(!wideContext)} aria-label={wideContext ? "Narrow context" : "Widen context"} aria-pressed={wideContext}>{wideContext ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}</button>
+        <button type="button" className="situation-panel-widen" onClick={() => setWideContext(!wideContext)} aria-label={wideContext ? "Narrow context" : "Widen context"} aria-pressed={wideContext}>{wideContext ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
         <button type="button" className="situation-panel-toggle" onClick={() => setPanelStop(panelStop === "peek" ? "half" : "peek")} aria-label={panelStop === "peek" ? "Show context" : "Show more map"} aria-expanded={panelStop !== "peek"} aria-controls="world-map-context">{panelStop === "peek" ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</button>
       </header>
-      <div ref={contextScroll} id="world-map-context" className="situation-context-scroll" inert={panelStop === "peek"}>
-        {!selectedId && <>
+      {!selectedId && <>
           <nav className="scope-view-switch" aria-label="Explore selected scope">
             {([['developments', 'Developments'], ['transport', 'Transport']] as const).map(([key, label]) => <button type="button" key={key} aria-pressed={scopeView === key} onClick={() => { setScopeView(key); revealContext(); }}>{label}</button>)}
           </nav>
         </>}
+      <div ref={contextScroll} id="world-map-context" className="situation-context-scroll" inert={panelStop === "peek"}>
         {!selectedId && isTransport && <Suspense fallback={<p role="status">Loading transport visuals…</p>}><TransportScopeContext country={country} selection={transportSelection} onSelectionChange={setTransportSelection} onMapChange={setTransportMap} onSelectVehicle={setMappedVehicle} selectedVehicle={mappedVehicle} events={relatedEvents} relatedEventIds={relatedEventIds} onSelectCountry={iso=>{selectCountry(iso);setScopeView("transport");}} onOpenEvent={selectEvent}/></Suspense>}
         {(selectedId || scopeView === "developments") && <>
         {!selectedId && !profileCountry && overviewControls}

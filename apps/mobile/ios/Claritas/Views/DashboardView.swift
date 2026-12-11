@@ -5347,10 +5347,14 @@ struct WorldMapWorkspace: View {
     var body: some View {
         GeometryReader { geometry in
             let wide = SignalMapLayout.usesSidebar(width: Double(geometry.size.width), height: Double(geometry.size.height))
-            let sideWidth = wideContext ? min(680.0, geometry.size.width * 0.55) : min(480.0, geometry.size.width * 0.38)
-            let stops: [CGFloat] = [112, geometry.size.height * 0.46, geometry.size.height - 12]
+            let sideWidth = CGFloat(SignalMapLayout.contextWidth(width: Double(geometry.size.width), expanded: wideContext))
+            let workspaceHeight = max(0, geometry.size.height - 60)
+            let stops = SignalMapLayout.sheetStops(height: Double(workspaceHeight)).map { CGFloat($0) }
+            let dockWidth = panelStop == 0 ? CGFloat(56) : sideWidth
             let panelHeight = min(stops[2], max(stops[0], stops[panelStop] - panelDrag))
-            ZStack(alignment: wide ? .topLeading : .bottom) {
+            VStack(spacing: 0) {
+                overviewStatus(wide: wide).frame(height: 60)
+            ZStack(alignment: wide ? .topTrailing : .bottom) {
                 ClaritasPalette.mapBackground(for: colorScheme).ignoresSafeArea()
                 NativeSignalMap(points: points, events: exploration == "transport" ? [] : events, mode: exploration == "transport" ? .transport : .signals, mapRegion: .global,
                     compactPresentation: geometry.size.width < 600, selectedCountry: model.selectedCountry,
@@ -5362,16 +5366,30 @@ struct WorldMapWorkspace: View {
                     onSelectPort: { port in transportSelection = TransportVisualSelection(mode:.maritime,port:port.name) }, focusedTransportID: mappedTransportEntity?.id, selectedPort:transportSelection.port)
                     // Fit the geography to the unobstructed area. Opening context
                     // leaves this map instance (and its camera) mounted.
-                    .padding(.leading, wide && panelStop != 0 ? sideWidth + 16 : 0)
+                    .padding(.trailing, wide ? dockWidth : 0)
                     .padding(.bottom, wide ? 0 : stops[panelStop == 0 ? 0 : 1] + 8)
 
-                contextPanel(wide: wide)
-                    .frame(width: wide ? sideWidth : geometry.size.width, height: wide ? (panelStop == 0 ? 88 : geometry.size.height - 24) : panelHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    .background(ClaritasPalette.shellBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(ClaritasPalette.shellBorderStrong(for: colorScheme), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.22), radius: 24, y: -4)
-                    .padding(wide ? 12 : 0)
+                ZStack(alignment: .top) {
+                    contextPanel(wide: wide)
+                        .opacity(wide && panelStop == 0 ? 0 : 1)
+                        .accessibilityHidden(wide && panelStop == 0)
+                        .allowsHitTesting(!(wide && panelStop == 0))
+                    if wide && panelStop == 0 {
+                        VStack {
+                            Button { panelStop = 1 } label: { Image(systemName: "sidebar.right").frame(width: 44, height: 44) }
+                                .accessibilityLabel("Show context")
+                            Spacer(minLength: 0)
+                        }.padding(.top, 8)
+                    }
+                }
+                    .frame(width: wide ? dockWidth : geometry.size.width, height: wide ? workspaceHeight : panelHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 16))
+                    .background(ClaritasPalette.shellBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: wide ? 0 : 16))
+                    .overlay(alignment: wide ? .leading : .top) {
+                        Rectangle().fill(ClaritasPalette.shellBorderStrong(for: colorScheme))
+                            .frame(width: wide ? 1 : nil, height: wide ? nil : 1)
+                    }
+                    .shadow(color: .black.opacity(wide ? 0 : 0.14), radius: 12, y: -3)
                     .overlay(alignment: .top) {
                         if !wide {
                             panelHandle
@@ -5386,8 +5404,9 @@ struct WorldMapWorkspace: View {
                         }
                     }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: wide ? .topLeading : .bottom)
+            .frame(width: geometry.size.width, height: workspaceHeight, alignment: wide ? .topTrailing : .bottom)
             .clipped()
+            }
         }
         .task(id: "\(model.overviewScope.requestKey)|\(scenePhase == .active)") {
             guard refreshesAutomatically, scenePhase == .active else { return }
@@ -5445,6 +5464,34 @@ struct WorldMapWorkspace: View {
         }
     }
 
+    private func overviewStatus(wide: Bool) -> some View {
+        let overview = model.intelligenceOverview?.matches(scope: model.overviewScope) == true ? model.intelligenceOverview : nil
+        return HStack(spacing: 0) {
+            if wide {
+                Text(model.selectedCountry.map(countryName) ?? "Global coverage")
+                    .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    .padding(.horizontal, 16)
+                Spacer(minLength: 0)
+            }
+            overviewMetric("Developments", value: overview?.summary.event_count)
+            overviewMetric("High priority", value: overview?.summary.high_priority_count)
+                .overlay(alignment: .top) { Rectangle().fill(ClaritasPalette.shellAccent(for: colorScheme)).frame(height: 2) }
+            overviewMetric("Places", value: overview?.summary.location_count)
+        }
+        .background(ClaritasPalette.shellBackgroundElevated(for: colorScheme))
+        .overlay(alignment: .bottom) { Rectangle().fill(ClaritasPalette.shellBorderStrong(for: colorScheme)).frame(height: 1) }
+    }
+
+    private func overviewMetric(_ label: String, value: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label.uppercased()).font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
+            Text(value?.formatted() ?? "—").font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .overlay(alignment: .leading) { Rectangle().fill(ClaritasPalette.shellBorder(for: colorScheme)).frame(width: 1) }
+        .accessibilityElement(children: .combine)
+    }
+
     private func contextPanel(wide: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
@@ -5474,7 +5521,7 @@ struct WorldMapWorkspace: View {
                             .frame(width: 44, height: 44)
                     }.accessibilityLabel(wideContext ? "Narrow context" : "Widen context")
                     Button { withAnimation { panelStop = panelStop == 0 ? 1 : 0 } } label: {
-                        Image(systemName: "sidebar.left").frame(width: 44, height: 44)
+                        Image(systemName: "sidebar.right").frame(width: 44, height: 44)
                     }.accessibilityLabel(panelStop == 0 ? "Show context" : "Show more map")
                 } else {
                     Button { withAnimation(.easeInOut(duration: 0.22)) { panelStop = panelStop == 0 ? 1 : 0 } } label: {
@@ -5484,7 +5531,20 @@ struct WorldMapWorkspace: View {
             }
             .padding(.horizontal, 18).padding(.top, wide ? 12 : 28).padding(.bottom, 10)
             Divider()
-            if !showsBriefing && model.selectedIntelligenceEventID == nil {
+            if panelStop != 0 && !showsBriefing && model.selectedIntelligenceEventID == nil {
+                HStack(spacing: 0) {
+                    ForEach(["developments", "transport"], id: \.self) { scope in
+                        Button { exploration = scope; revealContext() } label: {
+                            Text(scope == "developments" ? "Developments" : "Transport")
+                                .font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
+                                .foregroundStyle(exploration == scope ? ClaritasPalette.shellInk(for: colorScheme) : ClaritasPalette.shellMuted(for: colorScheme))
+                                .frame(maxWidth: .infinity).frame(height: 44)
+                                .background(ClaritasPalette.shellAccent(for: colorScheme).opacity(exploration == scope ? 0.08 : 0))
+                                .overlay(alignment: .bottom) { Rectangle().fill(exploration == scope ? ClaritasPalette.shellAccent(for: colorScheme) : .clear).frame(height: 2) }
+                        }.buttonStyle(.plain).accessibilityValue(exploration == scope ? "Selected" : "")
+                    }
+                }.frame(height: 44).fixedSize(horizontal: false, vertical: true)
+                Divider()
                 HStack(spacing:8) {
                     Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
                     TextField("Search topics, events or places",text:$topicSearch)
@@ -5495,11 +5555,7 @@ struct WorldMapWorkspace: View {
                     }
                     Button("Search") { applyTopicSearch() }.font(.caption).frame(minHeight:40)
                 }.padding(.horizontal,14).padding(.vertical,6)
-                Picker("Explore the selected scope", selection: $exploration) {
-                    Text("Developments").tag("developments")
-                    Text("Transport").tag("transport")
-                }
-                .pickerStyle(.segmented).padding(.horizontal, 14).padding(.vertical, 10)
+                Divider()
             }
             Group {
             if showsBriefing {
