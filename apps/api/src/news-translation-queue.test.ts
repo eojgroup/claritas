@@ -37,7 +37,7 @@ async function withEnabledRuntime<T>(key: string, action: () => Promise<T>): Pro
 const freshBudget = { request_count: 0, automatic_request_count: 0, input_characters: 0,
   token_units_reserved: 0, next_attempt_at: null, last_status: null };
 
-test("self-hosted worker runs without an OpenRouter key or external quota requests", async () => {
+test("self-hosted worker saves translations without external quota calls even when the optional queue count times out", async () => {
   const { getNewsTranslationRuntimeConfig, runPendingNewsHeadlineTranslations } = await subject;
   const names = ["NEWS_TRANSLATION_PROVIDER", "NEWS_TRANSLATION_ENABLED", "TRANSLATION_SERVICE_URL", "OPENROUTER_API_KEY"];
   const saved = names.map(name => process.env[name]);
@@ -61,10 +61,11 @@ test("self-hosted worker runs without an OpenRouter key or external quota reques
       if (sql.includes("SELECT id,title,summary,language_code FROM pending")) return [{ id: 1, title: "Fermeture du port signalée", summary: null, language_code: "fr" }];
       if (sql.includes("WITH reservation")) return [{ reserved: true }];
       if (sql.includes("INSERT INTO item_translation")) persisted = true;
-      if (sql.includes("COUNT(*)::int AS count")) return [{ count: 0 }];
+      if (sql.includes("COUNT(*)::int AS count")) throw Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
       return [{ ...freshBudget }];
     }, () => runPendingNewsHeadlineTranslations({ targetLanguage: "en" }));
     assert.equal(result.translated, 1);
+    assert.equal(result.remaining, null, "unavailable queue telemetry must not be reported as zero remaining work");
     assert.equal(persisted, true);
     assert.equal(requests, 2, "private inventory and inference requests only; no external quota check");
   } finally {

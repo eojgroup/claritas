@@ -61,7 +61,7 @@ export type NewsTranslationBatchResult = {
   translated: number;
   summaries_generated: number;
   summaries_insufficient: number;
-  remaining: number;
+  remaining: number | null;
   status: "completed" | "partial" | "disabled" | "budget_exhausted";
   requests_reserved: number;
   failed: number;
@@ -1191,8 +1191,10 @@ async function runPendingNewsHeadlineTranslationsInternal(options: {
       / Math.max(1, runtime.automatic_daily_request_limit));
     await updateTranslationDispatch(targetLanguage, "pending", new Date(Date.now() + interval * processed.requestsReserved), "The next automatic batch is scheduled within the free allowance.");
   }
-  const remainingResult = await query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count
+  let remaining: number | null = null;
+  try {
+    const remainingResult = await query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
      FROM item i
      LEFT JOIN item_translation translation
        ON translation.item_id = i.id
@@ -1207,15 +1209,22 @@ async function runPendingNewsHeadlineTranslationsInternal(options: {
        AND COALESCE(i.payload->>'quality_status', 'accepted') = 'accepted'
        AND COALESCE(i.event_time, i.created_at) >= now() - interval '48 hours'
        AND COALESCE(i.event_time, i.created_at) <= now() + interval '5 minutes'`,
-    [targetLanguage],
-  );
+      [targetLanguage],
+    );
+    remaining = Number(remainingResult.rows[0]?.count ?? 0);
+  } catch (error) {
+    // Queue telemetry is optional after persisted inference. A slow count must
+    // not replace the scheduled state with a provider-unavailable cooldown.
+    if (!(error && typeof error === "object" && "code" in error && error.code === "57014")) throw error;
+    console.warn(JSON.stringify({ event: "news_translation_queue_count_deferred", reason: "database_timeout" }));
+  }
   return {
     target_language_code: targetLanguage,
     requested: candidates.length,
     translated: processed.translated,
     summaries_generated: processed.summariesGenerated,
     summaries_insufficient: processed.summariesInsufficient,
-    remaining: Number(remainingResult.rows[0]?.count ?? 0),
+    remaining,
     status: processed.budgetExhausted
       ? "budget_exhausted"
       : processed.failedIds.length > 0
