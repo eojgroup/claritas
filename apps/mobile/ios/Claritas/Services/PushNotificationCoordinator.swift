@@ -15,15 +15,6 @@ final class PushNotificationDelegate: NSObject, UIApplicationDelegate, UNUserNot
         return true
     }
 
-    #if DEBUG
-    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-qa-map-snapshot") {
-            return arguments.contains("-qa-landscape") ? .landscapeLeft : .portrait
-        }
-        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
-    }
-    #endif
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()

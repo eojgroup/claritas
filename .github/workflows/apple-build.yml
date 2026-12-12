@@ -54,6 +54,9 @@ jobs:
             build
 
       - name: Capture native map on iPhone and iPad
+        timeout-minutes: 30
+        env:
+          MAP_SNAPSHOT_DESTINATIONS: "map country event"
         run: bash apps/mobile/ios/capture_map_snapshots.sh "$RUNNER_TEMP/claritas-derived/Build/Products/Debug-iphonesimulator/Claritas.app" "$RUNNER_TEMP/claritas-map-snapshots"
 
       - name: Upload native map review

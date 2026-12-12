@@ -13500,5 +13500,28 @@
         ]
       }
     ]
-  }
+  },
+  "leadership": [
+    {
+      "country": "JP",
+      "country_name": "Japan",
+      "wikidata_country_id": "Q17",
+      "government_type": "Fixture reference",
+      "summary": "Synthetic leadership for native layout review.",
+      "roles": [
+        {
+          "role_type": "head_of_government",
+          "person_name": "Example leader",
+          "person_wikidata_id": "Q0",
+          "started_at": null,
+          "source_url": "https://example.test/leadership"
+        }
+      ],
+      "source_name": "Fixture reference",
+      "source_url": "https://example.test/leadership",
+      "source_license": "Fixture",
+      "source_updated_at": null,
+      "retrieved_at": "2026-11-12T15:00:00Z"
+    }
+  ]
 }

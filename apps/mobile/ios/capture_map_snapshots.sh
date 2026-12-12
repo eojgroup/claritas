@@ -5,6 +5,23 @@ output_dir="$2"
 mkdir -p "$output_dir"
 bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app_path/Info.plist")
 devices_file=$(mktemp)
+# Every simulator/XCTest subprocess has a deadline, including startup itself.
+run_bounded() {
+  python3 - "$@" <<'PYBOUND'
+import os,signal,subprocess,sys
+seconds=float(sys.argv[1])
+process=subprocess.Popen(sys.argv[2:],start_new_session=True)
+try: raise SystemExit(process.wait(timeout=seconds))
+except subprocess.TimeoutExpired:
+    os.killpg(process.pid,signal.SIGTERM)
+    try: process.wait(timeout=5)
+    except subprocess.TimeoutExpired: os.killpg(process.pid,signal.SIGKILL)
+    print('Native review subprocess exceeded its deadline',file=sys.stderr)
+    raise SystemExit(124)
+PYBOUND
+}
+orientation_project=$(ruby apps/mobile/ios/generate_snapshot_runner.rb "$output_dir/orientation-runner")
+read -r -a review_destinations <<< "${MAP_SNAPSHOT_DESTINATIONS:-map briefing country event transport transport-map markets}"
 capture_failure() {
   python3 - "$device_id" "$output_dir/$prefix$suffix" <<'PY'
 import subprocess,sys
@@ -20,7 +37,7 @@ PY
 xcrun simctl list devices available --json > "$devices_file"
 while IFS=' ' read -r kind device_id; do
   xcrun simctl boot "$device_id" || true
-  xcrun simctl bootstatus "$device_id" -b
+  run_bounded 300 xcrun simctl bootstatus "$device_id" -b
   xcrun simctl status_bar "$device_id" override --time '9:41' --batteryState charged --batteryLevel 100
   xcrun simctl install "$device_id" "$app_path"
   container_path=$(xcrun simctl get_app_container "$device_id" "$bundle_id" data)
@@ -28,7 +45,8 @@ while IFS=' ' read -r kind device_id; do
   cp apps/mobile/ios/Tests/Fixtures/MapOverview.json "$container_path/Documents/MapOverview.json"
   cp apps/mobile/ios/Tests/Fixtures/DailyBriefing.json "$container_path/Documents/DailyBriefing.json"
   cp apps/mobile/ios/Tests/Fixtures/WorldContext.json "$container_path/Documents/WorldContext.json"
-  for destination in map briefing country event transport transport-map markets; do
+  last_orientation=""
+  for destination in "${review_destinations[@]}"; do
     for appearance in dark light; do
       rm -f "$container_path/Documents/map-review-ready" "$container_path/Documents/map-review-error"
       launch_args=(-qa-map-snapshot)
@@ -42,7 +60,21 @@ while IFS=' ' read -r kind device_id; do
       if [[ "$destination" == markets ]]; then launch_args+=(-qa-markets-snapshot); prefix="$kind-markets"; fi
       if [[ "$kind" == ipad && ( "$destination" == country || "$destination" == event ) ]]; then launch_args+=(-qa-landscape); fi
       if [[ "$appearance" == light ]]; then launch_args+=(-qa-map-light); suffix="-light"; fi
-      xcrun simctl launch "$device_id" "$bundle_id" "${launch_args[@]}"
+      orientation=Portrait
+      if [[ "$kind" == ipad && ( "$destination" == country || "$destination" == event ) ]]; then orientation=Landscape; fi
+      if [[ "$orientation" != "$last_orientation" ]]; then
+        if ! run_bounded 300 xcodebuild test -project "$orientation_project" -scheme MapOrientationTests \
+          -destination "platform=iOS Simulator,id=$device_id" -destination-timeout 120 \
+          -derivedDataPath "$output_dir/orientation-derived" -parallel-testing-enabled NO \
+          -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
+          -only-testing:"MapOrientationTests/MapOrientationTests/test$orientation" CODE_SIGNING_ALLOWED=NO \
+          > "$output_dir/$kind-$orientation.log" 2>&1; then
+          capture_failure; exit 1
+        fi
+        last_orientation="$orientation"
+      fi
+      rm -f "$container_path/Documents/map-review-ready" "$container_path/Documents/map-review-error"
+      run_bounded 90 xcrun simctl launch "$device_id" "$bundle_id" "${launch_args[@]}"
       ready=false
       # Cold hosted simulators can spend tens of seconds starting the scene.
       # This bounded bootstrap wait does not change production read budgets.
@@ -53,7 +85,7 @@ while IFS=' ' read -r kind device_id; do
       done
       [[ "$ready" == true ]] || { echo "Native $kind $destination $appearance review was not ready within 90 seconds"; capture_failure; exit 1; }
       sleep 3
-      xcrun simctl io "$device_id" screenshot "$output_dir/$prefix$suffix.png"
+      run_bounded 30 xcrun simctl io "$device_id" screenshot "$output_dir/$prefix$suffix.png"
       python3 - "$output_dir/$prefix$suffix.png" "$kind" "$destination" <<'PYDIM'
 import struct,sys
 path,kind,destination=sys.argv[1:]
@@ -65,7 +97,7 @@ if (width>height)!=landscape:
     raise SystemExit(f'Wrong snapshot orientation: {path} is {width}x{height}')
 print(f'Verified native viewport: {path} {width}x{height}')
 PYDIM
-      xcrun simctl terminate "$device_id" "$bundle_id"
+      run_bounded 30 xcrun simctl terminate "$device_id" "$bundle_id"
     done
   done
   xcrun simctl shutdown "$device_id"

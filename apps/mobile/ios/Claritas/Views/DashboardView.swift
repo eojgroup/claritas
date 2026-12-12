@@ -6688,6 +6688,7 @@ struct SignalMapSnapshotReview: View {
     private struct ContextFixture: Decodable {
         let event: IntelligenceEventDetail
         let transport: EventTransportDetail?
+        let leadership: [CountryLeadership]?
         let weather: [CountryWeather]
         let market: CountryMarketDetail
         let scoped_transport: TransportOverview?
@@ -6714,6 +6715,7 @@ struct SignalMapSnapshotReview: View {
             UserDefaults.standard.set(!ProcessInfo.processInfo.arguments.contains("-qa-map-light"), forKey: "THEME_DARK")
             if ["-qa-country-snapshot", "-qa-event-snapshot", "-qa-transport-snapshot", "-qa-markets-snapshot"].contains(where: { ProcessInfo.processInfo.arguments.contains($0) }) {
                 let context = try decoder.decode(ContextFixture.self, from: Data(contentsOf: documents.appendingPathComponent("WorldContext.json")))
+                review.leadership = context.leadership ?? []
                 review.weather = context.weather
                 review.countryMarkets = [context.market.summary]
                 review.mapReviewEvent = context.event
