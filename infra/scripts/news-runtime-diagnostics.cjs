@@ -9,6 +9,7 @@ function classifyError(value) {
   const message = typeof value === "string" ? value : String(value.message || "");
   const result = { fingerprint: createHash("sha256").update(message).digest("hex").slice(0, 16) };
   const patterns = [
+    ["provider_budget_limit", /processing-unit ceiling.*reached/i],
     ["provider_policy_restriction", /guardrail|data policy|privacy settings|data collection/i],
     ["provider_tool_restriction", /support tool|tool use|tool calling/i],
     ["briefing_provider_unavailable", /no endpoints (?:available|found)/i],
@@ -190,13 +191,18 @@ async function main() {
         max(captured_at) AS latest_capture,max(updated_at) AS latest_update FROM earth_observation GROUP BY status,product_type,analysis_kind`);
       const jobs = await client.query(`SELECT provider,job_type,status,count(*)::int AS count,max(updated_at) AS latest_update
         FROM earth_processing_job GROUP BY provider,job_type,status`);
+      const usage = await client.query(`SELECT COALESCE(sum(processing_units) FILTER (WHERE usage_date=(now() AT TIME ZONE 'UTC')::date),0) AS daily_used,
+        COALESCE(sum(processing_units),0) AS monthly_used FROM earth_provider_usage WHERE provider='copernicus'
+          AND usage_date>=date_trunc('month',now() AT TIME ZONE 'UTC')::date
+          AND usage_date<(date_trunc('month',now() AT TIME ZONE 'UTC')+interval '1 month')::date`);
       const failures = await client.query(`SELECT provider,job_type,status,last_error,updated_at FROM earth_processing_job
         WHERE last_error IS NOT NULL ORDER BY updated_at DESC LIMIT 8`);
       console.log(JSON.stringify({ satellite_collection_runtime: {
         enabled: process.env.EARTH_OBSERVATION_ENABLED, copernicus_enabled: process.env.COPERNICUS_ENABLED,
         credentials_configured: Boolean(process.env.COPERNICUS_CLIENT_ID && process.env.COPERNICUS_CLIENT_SECRET),
         providers: providers.rows.map(({last_error,...row}) => ({...row,error:classifyError(last_error)})),
-        observations: observations.rows, jobs: jobs.rows,
+        observations: observations.rows, jobs: jobs.rows, budget_usage: usage.rows[0],
+        daily_ceiling: Number(process.env.EO_MAX_DAILY_PROCESSING_UNITS || 100), monthly_ceiling: Number(process.env.EO_MAX_MONTHLY_PROCESSING_UNITS || 3000),
         failures: failures.rows.map(({last_error,...row}) => ({...row,error:classifyError(last_error)})),
       } }));
     } catch (error) { console.log(JSON.stringify({ satellite_collection_runtime: { error: classifyError(error) } })); }

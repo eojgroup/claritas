@@ -1240,18 +1240,51 @@ async function processVisionEnrichment(job: any) {
   };
 }
 
-async function claimEarthJob() {
-  return withTransaction(async (client) => {
+export async function claimEarthJob(transaction = withTransaction) {
+  const dailyBudget = Math.max(0, Number(process.env.EO_MAX_DAILY_PROCESSING_UNITS ?? 100));
+  const monthlyBudget = Math.max(0, Number(process.env.EO_MAX_MONTHLY_PROCESSING_UNITS ?? 3_000));
+  const estimatedUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
+  return transaction(async (client) => {
     const { rows } = await client.query<any>(
-      `WITH candidate AS (
-         SELECT id FROM earth_processing_job
-         WHERE status IN ('queued','failed','budget_deferred') AND available_at <= now() AND attempts < max_attempts
-         ORDER BY priority, available_at, created_at
-         FOR UPDATE SKIP LOCKED LIMIT 1
+      `WITH budget AS (
+         SELECT COALESCE(sum(processing_units) FILTER (WHERE usage_date=(now() AT TIME ZONE 'UTC')::date),0) AS daily_used,
+                COALESCE(sum(processing_units),0) AS monthly_used
+         FROM earth_provider_usage WHERE provider='copernicus'
+           AND usage_date>=date_trunc('month',now() AT TIME ZONE 'UTC')::date
+           AND usage_date<(date_trunc('month',now() AT TIME ZONE 'UTC')+interval '1 month')::date
+       ), coverage AS (
+         SELECT COALESCE(event.primary_country_iso2,location.country_iso2) AS country,
+                max(observation.captured_at) AS latest_capture
+         FROM earth_observation observation
+         LEFT JOIN intelligence_event event ON event.id=observation.event_id
+         LEFT JOIN intelligence_location location ON location.id=observation.location_id
+         WHERE observation.status='available' AND observation.product_type='true_color'
+           AND observation.captured_at BETWEEN now()-interval '7 days' AND now()
+           AND EXISTS(SELECT 1 FROM earth_observation_asset asset WHERE asset.observation_id=observation.id
+             AND asset.asset_type='preview' AND (asset.expires_at IS NULL OR asset.expires_at>now()))
+         GROUP BY COALESCE(event.primary_country_iso2,location.country_iso2)
+       ), candidate AS (
+         SELECT job.id FROM earth_processing_job job CROSS JOIN budget
+         LEFT JOIN earth_observation observation ON observation.id=job.observation_id
+         LEFT JOIN intelligence_event event ON event.id=job.event_id
+         LEFT JOIN intelligence_location location ON location.id=job.location_id
+         LEFT JOIN coverage ON coverage.country=COALESCE(event.primary_country_iso2,location.country_iso2)
+         WHERE job.status IN ('queued','failed','budget_deferred') AND job.available_at <= now() AND job.attempts < job.max_attempts
+           AND (job.job_type<>'render' OR job.provider<>'copernicus'
+             OR (budget.daily_used+$3<=$1 AND budget.monthly_used+$3<=$2))
+         ORDER BY CASE
+           WHEN job.job_type='render' AND observation.captured_at BETWEEN now()-interval '7 days' AND now()
+             THEN CASE WHEN observation.product_type='true_color' THEN 0 ELSE 1 END
+           WHEN job.job_type='scene_discovery' THEN 2
+           WHEN job.job_type='vision_enrichment' THEN 3 ELSE 4 END,
+           coverage.latest_capture ASC NULLS FIRST, job.priority, observation.captured_at DESC NULLS LAST,
+           job.available_at,job.created_at,job.id
+         FOR UPDATE OF job SKIP LOCKED LIMIT 1
        )
        UPDATE earth_processing_job job SET status='running', attempts=attempts+1,
               started_at=now(), last_error=NULL, updated_at=now()
        FROM candidate WHERE job.id=candidate.id RETURNING job.*`,
+      [dailyBudget, monthlyBudget, estimatedUnits],
     );
     return rows[0] ?? null;
   });
@@ -1366,8 +1399,8 @@ export async function recoverStaleEarthJobs() {
  * Previous worker versions only claim queued/failed/budget_deferred jobs, so
  * there is no rollout interval in which they can execute this refresh.
  */
-export async function claimPendingImageryRefresh() {
-  return withTransaction(async (client) => {
+export async function claimPendingImageryRefresh(transaction = withTransaction) {
+  return transaction(async (client) => {
     const { rows: candidates } = await client.query<any>(
       `SELECT job.*,observation.id AS refresh_observation_id
        FROM earth_observation observation
@@ -1375,9 +1408,10 @@ export async function claimPendingImageryRefresh() {
         AND job.job_type='render' AND job.provider='copernicus'
        WHERE observation.methodology->'refresh_pending'->>'policy'=$1
          AND job.status='success' AND job.available_at<=now()
+         AND observation.captured_at BETWEEN now()-interval '7 days' AND now()
          AND (job.parameters->>'required_worker_policy' IS DISTINCT FROM $1
               OR job.attempts<job.max_attempts)
-       ORDER BY observation.updated_at,observation.id
+       ORDER BY observation.captured_at DESC,observation.updated_at,observation.id
        FOR UPDATE OF observation,job SKIP LOCKED
        LIMIT 1`,
       [EVENT_FOCUSED_REFRESH_POLICY],
