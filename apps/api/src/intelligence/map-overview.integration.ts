@@ -28,5 +28,15 @@ test("weekly map captures include unlinked retained scenes and exclude stale, fu
     assert.ok(rows[0].latitude >= 50 && rows[0].latitude <= 52);
     assert.ok(rows[0].longitude >= 12 && rows[0].longitude <= 14);
     assert.match(rows[0].preview_url, /^\/api\/earth-observation\/assets\//);
+    const eventId = randomUUID(), locationId = randomUUID();
+    await client.query(`INSERT INTO intelligence_location(id,slug,location_type,canonical_name,country_iso2,latitude,longitude)
+      VALUES($1::uuid,$1::text,'region','Regional reference','DE',52.52,13.405)`, [locationId]);
+    await client.query(`INSERT INTO intelligence_event(id,dedupe_key,event_type,title,summary,start_time,last_activity_time,primary_location_id,primary_country_iso2,geography,metadata)
+      VALUES($1::uuid,$1::text,'earthquake','Source-located event','Fixture',now(),now(),$2::uuid,'DE',ST_SetSRID(ST_MakePoint(13.2,51.3),4326),'{"exact_geography":true}')`, [eventId,locationId]);
+    await client.query("UPDATE earth_observation SET event_id=$2,location_id=$3 WHERE id=$1",[observations[0],eventId,locationId]);
+    const linked = (await client.query(statement.sql,statement.params)).rows.find(row=>row.id===observations[0]);
+    assert.equal(linked.latitude,51.3,"an event-focused preview uses its actual source geography rather than the regional reference point");
+    assert.equal(linked.longitude,13.2);
+    assert.equal(linked.country_iso2,"DE");
   } finally { await client.query("ROLLBACK"); client.release(); }
 });
