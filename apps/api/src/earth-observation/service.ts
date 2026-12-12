@@ -1273,7 +1273,7 @@ export async function claimEarthJob(transaction = withTransaction) {
          LEFT JOIN earth_observation observation ON observation.id=job.observation_id
          LEFT JOIN intelligence_event event ON event.id=job.event_id
          LEFT JOIN intelligence_location location ON location.id=job.location_id
-         LEFT JOIN coverage ON coverage.country=COALESCE(event.primary_country_iso2,location.country_iso2)
+         LEFT JOIN coverage ON COALESCE(coverage.country,'')=COALESCE(event.primary_country_iso2,location.country_iso2,'')
          WHERE job.status IN ('queued','failed','budget_deferred') AND job.available_at <= now() AND job.attempts < job.max_attempts
            AND (job.job_type<>'render' OR job.provider<>'copernicus'
              OR (budget.daily_used+$3<=$1 AND budget.monthly_used+$3<=$2))
