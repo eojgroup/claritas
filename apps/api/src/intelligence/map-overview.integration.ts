@@ -38,5 +38,11 @@ test("weekly map captures include unlinked retained scenes and exclude stale, fu
     assert.equal(linked.latitude,51.3,"an event-focused preview uses its actual source geography rather than the regional reference point");
     assert.equal(linked.longitude,13.2);
     assert.equal(linked.country_iso2,"DE");
+    await client.query(`UPDATE earth_observation SET methodology='{"render_context":{"aoi_bbox":[12.9,50.9,13.1,51.1]}}' WHERE id=$1`,[observations[0]]);
+    await client.query("UPDATE intelligence_event SET geography=ST_SetSRID(ST_MakePoint(13.5,51.5),4326) WHERE id=$1",[eventId]);
+    const retained = (await client.query(statement.sql,statement.params)).rows.find(row=>row.id===observations[0]);
+    assert.equal(retained.latitude,51,"the immutable rendered footprint wins if an event location later changes");
+    assert.equal(retained.longitude,13);
+
   } finally { await client.query("ROLLBACK"); client.release(); }
 });
