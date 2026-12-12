@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import OverviewCountryProfile from "./OverviewCountryProfile";
 import { overviewFixture } from "../test/situationFixture";
@@ -10,7 +10,7 @@ afterEach(cleanup);
 it("publishes available country data while a provider is slow", async () => {
   let finishWeather!: (items: unknown[]) => void;
   api.weather.mockImplementation(() => { return new Promise((resolve) => { finishWeather = resolve; }); });
-  api.leadership.mockResolvedValue([{ country: "SE", summary: "Swedish leadership reference", roles: [] }]);
+  api.leadership.mockResolvedValue([{ country: "SE", summary: "Swedish leadership reference", source_name: "Wikidata", roles: [{ role_type: "head_of_government", person_name: "Example leader", source_url: "https://example.test/leader" }] }]);
   api.market.mockResolvedValue({ summary: { index_name: "OMX", index_change_percent: 1.2 } });
   const view = render(<OverviewCountryProfile country="SE" overview={overviewFixture()} onClose={vi.fn()} />);
   expect(await screen.findByText("Swedish leadership reference")).toBeTruthy();
@@ -24,6 +24,15 @@ it("publishes available country data while a provider is slow", async () => {
   expect(screen.getByRole("region", { name: "Country weather" })).toBeTruthy();
   expect(screen.getByText("4°–12°")).toBeTruthy();
   expect(screen.getByText("Heavy rain warning · Stockholm")).toBeTruthy();
+  screen.getByRole("button", { name: "Refresh country context" }).focus();
+  view.rerender(<OverviewCountryProfile compact country="SE" overview={overviewFixture()} onClose={vi.fn()} />);
+  const leader = await screen.findByRole("link", { name: /head of government Example leader/ });
+  expect(leader.getAttribute("href")).toBe("https://example.test/leader");
+  expect(screen.queryByText("Swedish leadership reference")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Country weather" })).toBeNull();
+  expect(document.activeElement).not.toBe(screen.getByRole("region", { name: "Country profile" }));
+  fireEvent.click(screen.getByRole("button", { name: "More country context" }));
+  expect(screen.getByText("Swedish leadership reference")).toBeTruthy();
   view.unmount();
 });
 

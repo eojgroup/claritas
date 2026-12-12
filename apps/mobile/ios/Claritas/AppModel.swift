@@ -1404,7 +1404,7 @@ final class AppModel: ObservableObject {
     private func updateWidgetSnapshot() {
         WidgetSnapshotStore.save(
             news: widgetNews,
-            intelligenceEvents: intelligenceOverview?.map_events ?? intelligenceOverview?.events ?? [],
+            intelligenceEvents: intelligenceOverview?.mappedEvents ?? [],
             newsTotal: widgetNewsTotal,
             newsScopeCountry: widgetNewsCountry,
             countryStats: countryStats,

@@ -35,7 +35,6 @@ export default function SituationDashboard(props: Props) {
   useEffect(()=>setSearchDraft(props.searchQuery ?? ""),[props.searchQuery]);
   const [selectedEvent, setSelectedEvent] = useState<IntelligenceEvent | null>(null);
   const [profileCountry, setProfileCountry] = useState<string | null>(null);
-  const [countryContextOpen, setCountryContextOpen] = useState(false);
   const [scopeView, setScopeView] = useState<"developments" | "transport">("developments");
   const [transportMap,setTransportMap] = useState<TransportMapState|null>(null);
   const [transportSelection,setTransportSelection] = useState<TransportPositionSelection>({mode:"all",corridor:"",port:"",window:null});
@@ -73,7 +72,7 @@ export default function SituationDashboard(props: Props) {
   const [wideContext, setWideContext] = useState(false);
   const contextScroll = useRef<HTMLDivElement>(null);
   const [panelStop, setPanelStop] = useState<"peek" | "half" | "full">("half");
-  useEffect(()=>{if(props.searchQuery){setScopeView("developments");setMappedVehicle(null);setCountryContextOpen(false);setPanelStop(stop=>stop === "peek" ? "half" : stop);}},[props.searchQuery,props.searchRevision]);
+  useEffect(()=>{if(props.searchQuery){setScopeView("developments");setMappedVehicle(null);setPanelStop(stop=>stop === "peek" ? "half" : stop);}},[props.searchQuery,props.searchRevision]);
   const panelDrag = useRef<{ y: number; stop: number } | null>(null);
   const suppressPanelClick = useRef(false);
   const [mapMetric, setMapMetric] = useState<"attention" | "activity" | "priority">("attention");
@@ -84,7 +83,7 @@ export default function SituationDashboard(props: Props) {
   const intervalMatches = (overview?.filters.bucket ?? null) === (props.bucket ?? null);
   const events = useMemo(() => {
     if (!scopeMatches || !overview) return [];
-    const mapped = new Map((overview.map_events ?? overview.events).map((event) => [event.id, event]));
+    const mapped = new Map([...overview.events, ...(overview.map_events ?? [])].map((event) => [event.id, event]));
     for (const event of overview.visual_events ?? []) if (eventMapAnchor(event)) mapped.set(event.id, event);
     return [...mapped.values()];
   }, [scopeMatches, overview]);
@@ -121,7 +120,7 @@ export default function SituationDashboard(props: Props) {
   }, [events, overview, scopeMatches, mapMetric]);
   const revealContext = () => setPanelStop((stop) => stop === "peek" ? "half" : stop);
   const selectEvent = (id: string | null) => { onSelect(id); if (id) { setProfileCountry(null); revealContext(); } };
-  const selectCountry = (iso: string) => { setScopeView("developments"); setCountryContextOpen(false); setMappedVehicle(null); setTransportSelection({mode:"all",corridor:"",port:"",window:null}); setProfileCountry(iso); onSelect(null, { focus: false }); props.onCountryChange(iso); revealContext(); contextScroll.current?.scrollTo?.({ top: 0 }); };
+  const selectCountry = (iso: string) => { setScopeView("developments"); setMappedVehicle(null); setTransportSelection({mode:"all",corridor:"",port:"",window:null}); setProfileCountry(iso); onSelect(null, { focus: false }); props.onCountryChange(iso); revealContext(); contextScroll.current?.scrollTo?.({ top: 0 }); };
   const changeScope = <T,>(setter: (value: T) => void) => (value: T) => { onSelect(null); setProfileCountry(null); setter(value); };
   const leadingCountries = [...countries].sort((a, b) => b.count - a.count).filter((item) => item.count > 0).slice(0, 4);
   const mappedHighlight = [...events].sort((a, b) => (b.priority_score ?? b.relevance_score) - (a.priority_score ?? a.relevance_score))[0];
@@ -231,9 +230,8 @@ export default function SituationDashboard(props: Props) {
           </Suspense>
         </section>{overviewControls}</> : <>
           {profileCountry && <>
+            <OverviewCountryProfile key={profileCountry} compact country={profileCountry} overview={overview} onClose={() => props.onCountryChange(null)} />
             {overviewControls}
-            <button type="button" className="scope-context-related-event" aria-expanded={countryContextOpen} aria-controls="selected-country-reference" onClick={() => setCountryContextOpen(!countryContextOpen)}>Weather, markets & country profile {countryContextOpen ? "−" : "+"}</button>
-            {countryContextOpen && <div id="selected-country-reference"><OverviewCountryProfile country={profileCountry} overview={overview} onClose={() => setCountryContextOpen(false)} /></div>}
           </>}
           <SituationOverview variant="history" {...props} onBucketChange={props.onBucketChange ? changeScope(props.onBucketChange) : undefined} selectedId={selectedId} />
           {profileCountry && <SituationOverview variant="developments" {...props} onSelect={selectEvent} selectedId={selectedId} />}

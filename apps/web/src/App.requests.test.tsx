@@ -91,7 +91,7 @@ it("loads the overview and briefing without an optional-feed request burst and s
   expect(await screen.findByRole("button", { name: event.title })).toBeTruthy();
   expect(requests.sort()).toEqual(["/api/auth/me", "/api/auth/providers", "/api/briefings/daily/latest", "/api/intelligence/overview?hours=24&priority=all"].sort());
   expect(peak).toBeLessThanOrEqual(3);
-  expect(screen.getByTestId("overview-map").getAttribute("data-point-count")).toBe("3");
+  expect(screen.getByTestId("overview-map").getAttribute("data-point-count")).toBe("4");
   expect(screen.getByTestId("overview-map").getAttribute("data-country-total")).toBe("72");
   expect(screen.queryByRole("region", { name: "Images from this period" })).toBeNull();
   fireEvent.click(screen.getByText("Filters"));
@@ -129,16 +129,15 @@ it("loads the overview and briefing without an optional-feed request burst and s
   fireEvent.click(screen.getByRole("button", { name: "Map Sweden" }));
   await waitFor(() => expect(requests).toContain("/api/intelligence/overview?hours=24&country=SE&priority=high"));
   expect(await screen.findByRole("button", { name: "Clear SE ×" })).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "Country profile" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   expect(await screen.findByRole("region", { name: "Latest developments" })).toBeTruthy();
-  expect(requests).not.toContain("/api/weather/country-latest");
+  await waitFor(() => expect(requests).toContain("/api/weather/country-latest"));
   fireEvent.change(screen.getByRole("textbox",{name:"Search developments"}),{target:{value:"Outlook"}});
   fireEvent.submit(screen.getByRole("search",{name:"Search developments"}));
   await waitFor(()=>expect(requests).toContain("/api/intelligence/overview?hours=24&country=SE&q=Outlook&priority=high"));
-  await waitFor(()=>expect(screen.getByTestId("overview-map").getAttribute("data-point-count")).toBe("3"));
+  await waitFor(()=>expect(screen.getByTestId("overview-map").getAttribute("data-point-count")).toBe("4"));
   fireEvent.click(screen.getByRole("button",{name:"Clear search"}));
   await screen.findByRole("region",{name:"Latest developments"});
-  fireEvent.click(screen.getByRole("button", { name: /Weather, markets & country profile/ }));
   expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   const navigation = within(screen.getByRole("navigation", { name: "Main navigation" }));
   expect(navigation.queryByRole("button", { name: "Podcasts" })).toBeNull();

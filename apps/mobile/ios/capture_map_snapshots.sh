@@ -54,6 +54,17 @@ while IFS=' ' read -r kind device_id; do
       [[ "$ready" == true ]] || { echo "Native $kind $destination $appearance review was not ready within 90 seconds"; capture_failure; exit 1; }
       sleep 3
       xcrun simctl io "$device_id" screenshot "$output_dir/$prefix$suffix.png"
+      python3 - "$output_dir/$prefix$suffix.png" "$kind" "$destination" <<'PYDIM'
+import struct,sys
+path,kind,destination=sys.argv[1:]
+with open(path,'rb') as image:
+    header=image.read(24)
+width,height=struct.unpack('>II',header[16:24])
+landscape=kind=='ipad' and destination in ('country','event')
+if (width>height)!=landscape:
+    raise SystemExit(f'Wrong snapshot orientation: {path} is {width}x{height}')
+print(f'Verified native viewport: {path} {width}x{height}')
+PYDIM
       xcrun simctl terminate "$device_id" "$bundle_id"
     done
   done

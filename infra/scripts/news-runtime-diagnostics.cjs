@@ -165,6 +165,23 @@ async function main() {
   });
   try {
     await client.connect();
+    try {
+      const snapshots = await client.query(`SELECT snapshot.hours,snapshot.priority,snapshot.generated_at,snapshot.payload
+        FROM intelligence_overview_state state JOIN intelligence_overview_snapshot snapshot
+          ON snapshot.generation_id=state.generation_id
+        WHERE state.singleton=true AND snapshot.hours IN (24,168) AND snapshot.priority='all'`);
+      console.log(JSON.stringify({ overview_map_runtime: snapshots.rows.map(({ payload, ...snapshot }) => {
+        const events = [...new Map([...(payload.events || []), ...(payload.map_events || []), ...(payload.visual_events || [])].map(event => [event.id,event])).values()];
+        const types = {};
+        for (const event of events) types[event.event_type] = (types[event.event_type] || 0) + 1;
+        const captures = (payload.satellite_captures || []).filter(capture => Date.parse(capture.captured_at) >= Date.now()-7*86400_000
+          && Date.parse(capture.captured_at) <= Date.now() && (!capture.expires_at || Date.parse(capture.expires_at) > Date.now()));
+        return { ...snapshot, event_count: payload.summary?.event_count, card_count: payload.events?.length,
+          map_count: payload.map_events?.length, visual_count: payload.visual_events?.length,
+          available_weekly_satellite_captures: captures.length, event_types: types,
+          image_sources: events.reduce((counts,event) => { if (event.imagery) { const kind=event.imagery.source_kind || "unknown"; counts[kind]=(counts[kind] || 0)+1; } return counts; }, {}) };
+      }) }));
+    } catch (error) { console.log(JSON.stringify({ overview_map_runtime: { error: classifyError(error) } })); }
     const briefings = await client.query(`SELECT
       (SELECT max(briefing_date) FROM daily_signal_briefing WHERE status='published') AS latest_published_date,
       (SELECT count(*)::int FROM user_daily_briefing_schedule WHERE enabled=true) AS enabled_schedules,

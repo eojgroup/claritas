@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import SituationDashboard from "./SituationDashboard";
 import { event, overviewFixture } from "../test/situationFixture";
 
-vi.mock("./WorldMapBubbles", () => ({ default: ({ onSelect, onSelectPoint, data, corridors=[] }: { data:unknown; corridors?:unknown[]; onSelect: (iso: string) => void; onSelectPoint: (point: { id: string }) => void }) => <div data-testid="map-camera" data-countries={JSON.stringify(data)} data-corridors={JSON.stringify(corridors)}><button onClick={() => onSelect("SE")}>Select Sweden</button><button onClick={() => onSelect("NO")}>Select Norway</button><button onClick={() => onSelectPoint({ id: event.id })}>Select port event</button></div> }));
+vi.mock("./WorldMapBubbles", () => ({ default: ({ onSelect, onSelectPoint, data, points=[], satellitePoints=[], corridors=[] }: { data:unknown; points?:unknown[]; satellitePoints?:unknown[]; corridors?:unknown[]; onSelect: (iso: string) => void; onSelectPoint: (point: { id: string }) => void }) => <div data-testid="map-camera" data-points={JSON.stringify(points)} data-satellites={JSON.stringify(satellitePoints)} data-countries={JSON.stringify(data)} data-corridors={JSON.stringify(corridors)}><button onClick={() => onSelect("SE")}>Select Sweden</button><button onClick={() => onSelect("NO")}>Select Norway</button><button onClick={() => onSelectPoint({ id: event.id })}>Select port event</button></div> }));
 vi.mock("./OverviewCountryProfile", () => ({ default: () => <section aria-label="Country profile">Sweden profile</section> }));
 vi.mock("./IntelligenceWorkspace", () => ({ default: () => <h3>Selected event evidence</h3> }));
 vi.mock("./MarketScopeContext", () => ({ default: ({ country, expanded }: { country?: string; expanded: boolean }) => <section aria-label="Market glance">{country || "World"} markets{expanded && <h3>Market explorer</h3>}</section> }));
@@ -29,8 +29,6 @@ it("keeps the expanded map and its camera mounted while country and event contex
   const map = screen.getByTestId("map-camera");
   fireEvent.click(screen.getByRole("button", { name: "Select Sweden" }));
   expect(screen.getByRole("dialog", { name: "Expanded development map" })).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "Country profile" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /Weather, markets & country profile/ }));
   expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   expect(screen.getByTestId("map-camera")).toBe(map);
   fireEvent.click(screen.getByRole("button", { name: "All countries ×" }));
@@ -72,11 +70,10 @@ it("leads with country developments and keeps reference context available withou
   render(<Workspace />);
   const map = screen.getByTestId("map-camera");
   fireEvent.click(screen.getByRole("button", { name: "Select Sweden" }));
-  expect(screen.queryByRole("region", { name: "Country profile" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   const developments = screen.getByRole("region", { name: "Latest developments" });
   const briefing = screen.getByRole("region", { name: "Daily briefing" });
   expect(developments.compareDocumentPosition(briefing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /Weather, markets & country profile/ }));
   expect(screen.getByRole("region", { name: "Country profile" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Widen context" }));
   expect(screen.getByRole("button", { name: "Narrow context" }).getAttribute("aria-pressed")).toBe("true");
@@ -166,4 +163,16 @@ it("keeps scope tabs outside scrolling content and preserves panel size when swi
   expect(workspace.className).toBe(size);
   expect(screen.getByRole("button", { name: "Developments" })).toBe(developments);
   expect(screen.getByLabelText("Overview snapshot").textContent).toContain("High priority");
+});
+
+it("retains earthquake and satellite context when the dedicated map list is empty", () => {
+  const overview = overviewFixture("all");
+  overview.events = [{ ...event, id: "quake", event_type: "earthquake", title: "Observed earthquake" }];
+  overview.map_events = [];
+  overview.visual_events = [{ ...event, id: "reporting", imagery: { preview_url: "/photo", captured_at: null, attribution: "Publisher" } }];
+  overview.satellite_captures = [{ id: "capture", event_id: null, country_iso2: "GR", latitude: 38, longitude: 24, location_name: "Aegean", captured_at: "2026-11-10T09:00:00Z", preview_url: "/capture", attribution: "Copernicus", map_region: "Europe" }];
+  render(<SituationDashboard overview={overview} loading={false} error={null} hours={24} topic={null} priority="all" country={null} selectedId={null} dark briefing={null} briefingError={null} onHoursChange={vi.fn()} onTopicChange={vi.fn()} onPriorityChange={vi.fn()} onCountryChange={vi.fn()} onSelect={vi.fn()} onOpenImagery={vi.fn()} onRefresh={vi.fn()} onRefreshBriefing={async()=>{}} />);
+  const map = screen.getByTestId("map-camera");
+  expect(JSON.parse(map.getAttribute("data-points")!).map((point: {id:string}) => point.id)).toEqual(["quake", "reporting"]);
+  expect(JSON.parse(map.getAttribute("data-satellites")!)[0]).toMatchObject({ id: "capture:capture", satellite: true, imageUrl: "/capture" });
 });

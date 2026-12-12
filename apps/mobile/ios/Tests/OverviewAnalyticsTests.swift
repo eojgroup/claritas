@@ -216,6 +216,26 @@ final class OverviewAnalyticsTests: XCTestCase {
         XCTAssertTrue(try decode(raw).timelineEvents.isEmpty)
     }
 
+    func testMapListsSupplementEventsWithoutDroppingPhysicalSignalsOrUpdatedImages() throws {
+        var raw = payload()
+        var earthquake = try XCTUnwrap((raw["events"] as? [[String: Any]])?.first)
+        earthquake["event_type"] = "earthquake"
+        raw["events"] = [earthquake]
+        raw["map_events"] = []
+        XCTAssertEqual(try decode(raw).mappedEvents.map(\.event_type), ["earthquake"])
+        var satellite = earthquake
+        satellite["id"] = "satellite-event"
+        satellite["imagery"] = ["preview_url": "/api/earth-observation/assets/1", "captured_at": "2026-11-03T10:00:00Z", "attribution": "Copernicus", "source_kind": "satellite"]
+        var updatedQuake = earthquake
+        updatedQuake["title"] = "Updated earthquake context"
+        raw["map_events"] = [earthquake]
+        raw["visual_events"] = [satellite, updatedQuake]
+        let merged = try decode(raw).mappedEvents
+        XCTAssertEqual(merged.map(\.id), ["event-1", "satellite-event"])
+        XCTAssertEqual(merged.first?.title, "Updated earthquake context")
+        XCTAssertEqual(merged.last?.imagery?.source_kind, "satellite")
+    }
+
     private func decode(_ raw: [String: Any]) throws -> IntelligenceOverview {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

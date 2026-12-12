@@ -4342,6 +4342,16 @@ struct IntelligenceOverview: Codable {
     var visual_events: [IntelligenceEvent]? = nil
     var snapshot: Snapshot? = nil
     var selection: Selection? = nil
+    /// Map/visual lists supplement the reading list, including during partial refreshes.
+    var mappedEvents: [IntelligenceEvent] {
+        var orderedIDs: [String] = []
+        var byID: [String: IntelligenceEvent] = [:]
+        for event in events + (map_events ?? []) + (visual_events ?? []) {
+            if byID[event.id] == nil { orderedIDs.append(event.id) }
+            byID[event.id] = event
+        }
+        return orderedIDs.compactMap { byID[$0] }
+    }
     var currentEvents: [IntelligenceEvent] { events.filter { !$0.isArchived } }
     /// Map candidates are the developments available in the timeline, even
     /// when the response includes additional event cards for other summaries.

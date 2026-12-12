@@ -12,17 +12,21 @@ import CountryMarketHistory from "./CountryMarketHistory";
 // without adding any work to startup. Each selected-country resource publishes
 // independently, so one slow provider cannot hold the entire profile hostage.
 const reference: { leadership?: { at: number; value: CountryLeadership[] }; weather?: { at: number; value: CountryWeather[] } } = {};
-export default function OverviewCountryProfile({ country, overview, onClose }: {
-  country: string; overview: IntelligenceOverview | null; onClose: () => void;
+export default function OverviewCountryProfile({ country, overview, onClose, compact = false }: {
+  country: string; overview: IntelligenceOverview | null; onClose: () => void; compact?: boolean;
 }) {
   const panel = useRef<HTMLElement>(null);
   const [refresh, setRefresh] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState<{ country: string; leadership?: CountryLeadership; weather?: CountryWeather; market?: CountryMarketDetail; loading: boolean; error: boolean }>({ country, loading: true, error: false });
   useEffect(() => {
     const controller = new AbortController();
     const active = () => !controller.signal.aborted;
-    panel.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-    panel.current?.focus({ preventScroll: true });
+    if (!compact) {
+      panel.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      panel.current?.focus({ preventScroll: true });
+    }
+    setExpanded(false);
     setState({ country, loading: true, error: false });
     const update = (patch: Partial<{ leadership: CountryLeadership; weather: CountryWeather; market: CountryMarketDetail; loading: boolean; error: boolean }>) => {
       if (active()) setState((current) => current.country === country ? { ...current, ...patch } : current);
@@ -44,13 +48,22 @@ export default function OverviewCountryProfile({ country, overview, onClose }: {
         .then((market) => update({ market })),
     ]).then((results) => update({ loading: false, error: results.some((result) => result.status === "rejected") }));
     return () => controller.abort();
-  }, [country, refresh]);
+  }, [country, refresh, compact]);
   const data = state.country === country ? state : null;
   const name = new Intl.DisplayNames(undefined, { type: "region" }).of(country) || country;
   const count = overview?.countries?.find((item) => item.country_iso2 === country);
   const market = data?.market?.summary;
-  return <section ref={panel} tabIndex={-1} className="overview-country-profile" aria-label="Country profile" aria-busy={data?.loading ?? true}>
-    <header><h3><CountryFlag country={country} />{name} <small>Country profile</small></h3><button type="button" disabled={data?.loading} onClick={() => { reference.weather = undefined; reference.leadership = undefined; setRefresh((value) => value + 1); }} aria-label="Refresh country context">Refresh</button><button type="button" onClick={onClose} aria-label="Close country profile"><X size={18} /></button></header>
+  return <section ref={panel} tabIndex={-1} className={`overview-country-profile${compact ? " is-glance" : ""}`} aria-label="Country profile" aria-busy={data?.loading ?? true}>
+    {!compact && <header><h3><CountryFlag country={country} />{name} <small>Country profile</small></h3><button type="button" disabled={data?.loading} onClick={() => { reference.weather = undefined; reference.leadership = undefined; setRefresh((value) => value + 1); }} aria-label="Refresh country context">Refresh</button><button type="button" onClick={onClose} aria-label="Close country profile"><X size={18} /></button></header>}
+    {compact && <>
+      <div className="country-glance-tags" aria-label={`${name} at a glance`}>
+        {data?.leadership?.roles.map(role => <a key={role.role_type} href={role.source_url} target="_blank" rel="noreferrer" title={`${role.role_type.replace(/_/g, " ")} · ${data.leadership?.source_name}`}><span>{role.role_type.replace(/_/g, " ")}</span><strong>{role.person_name}</strong></a>)}
+        {data?.weather && <span title={`${data.weather.location_name || name} · ${data.weather.source_name || "Weather"} · ${data.weather.observed_at}`}><span>Weather</span><strong>{data.weather.temp_c != null ? `${Math.round(data.weather.temp_c)}°C · ` : ""}{data.weather.weather_desc || data.weather.weather_main}</strong></span>}
+        {market?.index_change_percent != null && <span title={`${market.index_name || "National benchmark"} · ${market.index_period_end || ""}`}><span>{market.index_name || "Benchmark"}</span><strong>{market.index_change_percent > 0 ? "+" : ""}{market.index_change_percent.toFixed(2)}%</strong></span>}
+      </div>
+      <button type="button" className="country-glance-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Less country context" : "More country context"}</button>
+    </>}
+    {(!compact || expanded) && <>
     {count && <p>{count.event_count.toLocaleString()} developments · {count.high_priority_count} high priority in this period</p>}
     <dl className="overview-country-metrics">
       {data?.weather && <div><dt>Weather</dt><dd>{data.weather.temp_c != null ? `${Math.round(data.weather.temp_c)}°C · ` : ""}{data.weather.weather_desc || data.weather.weather_main}</dd></div>}
@@ -69,7 +82,8 @@ export default function OverviewCountryProfile({ country, overview, onClose }: {
       {data?.market?.related_instruments?.map((quote) => <p key={quote.symbol}><strong>{quote.company_name || quote.symbol}</strong> · {quote.percent_change == null ? "—" : `${quote.percent_change.toFixed(2)}%`}</p>)}</details>}
     {data?.leadership && <><p>{data.leadership.summary}</p><dl className="overview-country-metrics">{data.leadership.roles.map((role) => <div key={role.role_type}><dt>{role.role_type.replace(/_/g, " ")}</dt><dd><a href={role.source_url} target="_blank" rel="noreferrer">{role.person_name}</a></dd></div>)}</dl>
       <details><summary>Country facts & reference maps</summary><CountryFacts context={data.leadership.country_context} country={country} name={name} /></details></>}
-    {data?.loading && <p role="status">Loading country context…</p>}
-    {data?.error && !data.loading && <p>Some country context could not be loaded. Developments and map filters remain available.</p>}
+    </>}
+    {data?.loading && (!compact || !data.leadership && !data.weather && !market) && <p role="status">Loading country context…</p>}
+    {data?.error && !data.loading && <p>Some country context is unavailable.</p>}
   </section>;
 }

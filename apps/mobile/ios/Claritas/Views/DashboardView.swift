@@ -4342,7 +4342,7 @@ struct SignalMapPanel: View {
     @State private var resetToken = 0
     private var events: [IntelligenceEvent] {
         guard let overview = model.intelligenceOverview else { return [] }
-        return overviewOnly ? (overview.map_events ?? overview.events) : overview.events
+        return overviewOnly ? overview.mappedEvents : overview.events
     }
     private var eventLoadError: String? { model.intelligenceOverviewError }
     private var eventLoading: Bool { model.isRefreshingIntelligenceOverview }
@@ -5299,7 +5299,7 @@ struct WorldMapWorkspace: View {
         if ProcessInfo.processInfo.arguments.contains("-qa-transport-snapshot") { _exploration = State(initialValue: "transport") }
         if ProcessInfo.processInfo.arguments.contains("-qa-map-focus") { _panelStop = State(initialValue:0); _wideContext = State(initialValue:false) }
         if ProcessInfo.processInfo.arguments.contains("-qa-markets-snapshot") { _exploration = State(initialValue: "developments") }
-        if ProcessInfo.processInfo.arguments.contains("-qa-country-snapshot") || ProcessInfo.processInfo.arguments.contains("-qa-markets-snapshot") { _countryContextExpanded = State(initialValue: true) }
+        if ProcessInfo.processInfo.arguments.contains("-qa-markets-snapshot") { _countryContextExpanded = State(initialValue: true) }
         #endif
     }
 
@@ -5334,10 +5334,7 @@ struct WorldMapWorkspace: View {
 
     private var events: [IntelligenceEvent] {
         let overview = model.intelligenceOverview
-        var candidates = overview?.map_events ?? overview?.events ?? []
-        for event in overview?.visual_events ?? [] where !candidates.contains(where: { $0.id == event.id }) {
-            candidates.append(event)
-        }
+        var candidates = overview?.mappedEvents ?? []
         if let event = model.selectedIntelligenceEvent, !candidates.contains(where: { $0.id == event.id }) {
             candidates.append(event)
         }
@@ -5363,10 +5360,9 @@ struct WorldMapWorkspace: View {
                     onSelectEvent: { model.selectIntelligenceEvent($0); revealContext() },
                     immersive: true, satelliteCaptures: exploration == "transport" ? [] : model.intelligenceOverview?.satellite_captures ?? [], corridors: [],
                     onSelectTransportEntity: { mappedTransportEntity = $0 }, transportPorts: exploration == "transport" ? currentTransport?.ports ?? [] : [],
-                    onSelectPort: { port in transportSelection = TransportVisualSelection(mode:.maritime,port:port.name) }, focusedTransportID: mappedTransportEntity?.id, selectedPort:transportSelection.port)
-                    // Fit the geography to the unobstructed area. Opening context
-                    // leaves this map instance (and its camera) mounted.
-                    .padding(.trailing, wide ? dockWidth : 0)
+                    onSelectPort: { port in transportSelection = TransportVisualSelection(mode:.maritime,port:port.name) }, focusedTransportID: mappedTransportEntity?.id, selectedPort:transportSelection.port, overlayTrailingInset: wide ? dockWidth + 24 : 0)
+                    // The reading panel floats over the same continuous map.
+                    // Keep the map and its camera mounted while context changes.
                     .padding(.bottom, wide ? 0 : stops[panelStop == 0 ? 0 : 1] + 8)
 
                 ZStack(alignment: .top) {
@@ -5382,14 +5378,13 @@ struct WorldMapWorkspace: View {
                         }.padding(.top, 8)
                     }
                 }
-                    .frame(width: wide ? dockWidth : geometry.size.width, height: wide ? workspaceHeight : panelHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 16))
-                    .background(ClaritasPalette.shellBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: wide ? 0 : 16))
-                    .overlay(alignment: wide ? .leading : .top) {
-                        Rectangle().fill(ClaritasPalette.shellBorderStrong(for: colorScheme))
-                            .frame(width: wide ? 1 : nil, height: wide ? nil : 1)
-                    }
-                    .shadow(color: .black.opacity(wide ? 0 : 0.14), radius: 12, y: -3)
+                    .frame(width: wide ? dockWidth : geometry.size.width, height: wide ? max(0, workspaceHeight - 24) : panelHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .background(ClaritasPalette.shellBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(ClaritasPalette.shellBorderStrong(for: colorScheme), lineWidth: 1) }
+                    .shadow(color: .black.opacity(0.22), radius: 16, y: 4)
+                    .padding(.top, wide ? 12 : 0)
+                    .padding(.trailing, wide ? 12 : 0)
                     .overlay(alignment: .top) {
                         if !wide {
                             panelHandle
@@ -5573,7 +5568,8 @@ struct WorldMapWorkspace: View {
                         VStack(alignment: .leading, spacing: 16) {
                             Color.clear.frame(height: 0).id("context-top")
                             if let profileCountry {
-                                DisclosureGroup("Weather, markets & country profile", isExpanded: $countryContextExpanded) {
+                                CountryOverviewGlance(country: profileCountry)
+                                DisclosureGroup("More country context", isExpanded: $countryContextExpanded) {
                                     if countryContextExpanded { CountryProfileView(selectedCountry: profileCountry) }
                                 }
                             }
@@ -5633,6 +5629,46 @@ struct WorldMapWorkspace: View {
     private func countryName(_ code: String) -> String { Locale.current.localizedString(forRegionCode: code) ?? code }
 }
 
+private struct CountryOverviewGlance: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var colorScheme
+    let country: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let leadership = model.leadership.first(where: { $0.country.uppercased() == country.uppercased() }) {
+                ForEach(leadership.roles) { role in
+                    if let url = URL(string: role.source_url), ["https", "http"].contains(url.scheme ?? "") {
+                        Link(destination: url) { tag(role.roleLabel, value: role.person_name) }
+                            .accessibilityLabel("\(role.roleLabel): \(role.person_name), source \(leadership.source_name)")
+                    } else { tag(role.roleLabel, value: role.person_name) }
+                }
+            }
+            if let weather = model.weather.first(where: { $0.country.uppercased() == country.uppercased() }), let temperature = weather.temp_c {
+                tag("Weather", value: "\(Int(temperature.rounded()))°C · \(weather.weather_desc ?? weather.weather_main ?? "")")
+                    .accessibilityLabel("Weather at \(weather.location_name ?? country): \(Int(temperature.rounded())) degrees, \(weather.source_name ?? "Weather provider"), \(weather.observed_at)")
+            }
+        }
+        .task(id: country) {
+            // Publish independently: an unavailable weather provider must not hide leaders.
+            async let leadership: Void = model.loadOptionalContext("leadership")
+            async let weather: Void = model.loadOptionalContext("weather")
+            _ = await (leadership, weather)
+        }
+    }
+
+    private func tag(_ label: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 9).padding(.vertical, 7)
+        .background(ClaritasPalette.shellSurface(for: colorScheme), in: RoundedRectangle(cornerRadius: 6))
+        .overlay { RoundedRectangle(cornerRadius: 6).stroke(ClaritasPalette.shellBorderStrong(for: colorScheme), lineWidth: 1) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct NativeSignalMap: View {
     @Environment(\.colorScheme) private var colorScheme
     let points: [CountryBubblePoint]
@@ -5656,6 +5692,7 @@ private struct NativeSignalMap: View {
     var onSelectPort: ((TransportPortActivity.Port) -> Void)? = nil
     var focusedTransportID: String? = nil
     var selectedPort: String = ""
+    var overlayTrailingInset: CGFloat = 0
 
     var body: some View {
         InteractiveCountryBubbleMap(
@@ -5676,7 +5713,7 @@ private struct NativeSignalMap: View {
             satelliteCaptures: satelliteCaptures,
             corridors: corridors,
             onSelectTransportEntity: onSelectTransportEntity,
-            transportPorts:transportPorts,onSelectPort:onSelectPort,focusedTransportID:focusedTransportID,selectedPort:selectedPort
+            transportPorts:transportPorts,onSelectPort:onSelectPort,focusedTransportID:focusedTransportID,selectedPort:selectedPort,overlayTrailingInset:overlayTrailingInset
         )
         .overlay(alignment: .bottomLeading) {
             Text("Natural Earth · Claritas")
@@ -5690,7 +5727,7 @@ private struct NativeSignalMap: View {
         }
         .overlay(alignment: .bottomTrailing) {
             SignalDensityLegend(mode: mode, points: points, events: events, compact: compactPresentation)
-                .padding(8)
+                .padding(8).padding(.trailing, overlayTrailingInset)
                 .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
@@ -5713,7 +5750,7 @@ private struct SignalMapInteractionKey: View {
     @State private var expanded = false
     private var mappedStory: IntelligenceEvent? {
         guard overviewOnly else { return nil }
-        return model.intelligenceOverview?.map_events?.filter {
+        return model.intelligenceOverview?.mappedEvents.filter {
             $0.latitude != nil && $0.longitude != nil && !["country", "country_centroid", "admin", "admin1", "administrative_area"].contains($0.location_type ?? "")
         }.max { ($0.priority_score ?? $0.relevance_score) < ($1.priority_score ?? $1.relevance_score) }
     }
@@ -5996,6 +6033,7 @@ private struct InteractiveCountryBubbleMap: View {
     var onSelectPort: ((TransportPortActivity.Port) -> Void)? = nil
     var focusedTransportID: String? = nil
     var selectedPort: String = ""
+    var overlayTrailingInset: CGFloat = 0
 
     @State private var expandedGroup: SignalMapPinGroup?
     @State private var imagePreview: IntelligenceEvent?
@@ -6081,8 +6119,8 @@ private struct InteractiveCountryBubbleMap: View {
                 }
                 .contentShape(Rectangle())
 
-                viewportControls
-                if points.isEmpty && transportEntities.isEmpty && mode != .transport {
+                viewportControls.padding(.trailing, overlayTrailingInset)
+                if points.isEmpty && events.isEmpty && satelliteCaptures.isEmpty && transportEntities.isEmpty && mode != .transport {
                     Text("No mapped \(mapRegion.label.lowercased()) data for this layer.")
                         .font(.footnote)
                         .foregroundStyle(ClaritasPalette.shellInk(for: colorScheme))
@@ -6703,13 +6741,29 @@ struct SignalMapSnapshotReview: View {
         .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("-qa-map-light") ? .light : .dark)
         .task {
             let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            if ProcessInfo.processInfo.arguments.contains("-qa-landscape"),
-               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeLeft))
-                try? await Task.sleep(nanoseconds: 500_000_000)
+            let landscape = ProcessInfo.processInfo.arguments.contains("-qa-landscape")
+            var orientationError: String?
+            var geometryReady = false
+            for attempt in 0..<40 {
+                if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
+                   let window = scene.windows.first(where: { $0.isKeyWindow }) {
+                    if attempt % 8 == 0 {
+                        window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscapeLeft : .portrait)) { error in
+                            orientationError = error.localizedDescription
+                        }
+                    }
+                    let bounds = window.bounds
+                    if landscape ? bounds.width > bounds.height : bounds.height > bounds.width {
+                        geometryReady = true
+                        break
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 250_000_000)
             }
-            let filename = fixtureError == nil ? "map-review-ready" : "map-review-error"
-            try? Data((fixtureError ?? "ready").utf8).write(to: documents.appendingPathComponent(filename))
+            let error = fixtureError ?? (geometryReady ? nil : "Snapshot orientation not reached: \(orientationError ?? "window size did not change")")
+            let filename = error == nil ? "map-review-ready" : "map-review-error"
+            try? Data((error ?? "ready").utf8).write(to: documents.appendingPathComponent(filename))
         }
     }
 }
