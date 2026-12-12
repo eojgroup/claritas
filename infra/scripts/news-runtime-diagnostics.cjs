@@ -182,6 +182,24 @@ async function main() {
           image_sources: events.reduce((counts,event) => { if (event.imagery) { const kind=event.imagery.source_kind || "unknown"; counts[kind]=(counts[kind] || 0)+1; } return counts; }, {}) };
       }) }));
     } catch (error) { console.log(JSON.stringify({ overview_map_runtime: { error: classifyError(error) } })); }
+    try {
+      const providers = await client.query(`SELECT provider,enabled,last_attempt_at,last_success_at,consecutive_failures,
+        circuit_open_until,rate_limited_until,last_error FROM provider_runtime_state
+        WHERE provider IN ('copernicus','nasa_gibs')`);
+      const observations = await client.query(`SELECT status,product_type,analysis_kind,count(*)::int AS count,
+        max(captured_at) AS latest_capture,max(updated_at) AS latest_update FROM earth_observation GROUP BY status,product_type,analysis_kind`);
+      const jobs = await client.query(`SELECT provider,job_type,status,count(*)::int AS count,max(updated_at) AS latest_update
+        FROM earth_processing_job GROUP BY provider,job_type,status`);
+      const failures = await client.query(`SELECT provider,job_type,status,last_error,updated_at FROM earth_processing_job
+        WHERE last_error IS NOT NULL ORDER BY updated_at DESC LIMIT 8`);
+      console.log(JSON.stringify({ satellite_collection_runtime: {
+        enabled: process.env.EARTH_OBSERVATION_ENABLED, copernicus_enabled: process.env.COPERNICUS_ENABLED,
+        credentials_configured: Boolean(process.env.COPERNICUS_CLIENT_ID && process.env.COPERNICUS_CLIENT_SECRET),
+        providers: providers.rows.map(({last_error,...row}) => ({...row,error:classifyError(last_error)})),
+        observations: observations.rows, jobs: jobs.rows,
+        failures: failures.rows.map(({last_error,...row}) => ({...row,error:classifyError(last_error)})),
+      } }));
+    } catch (error) { console.log(JSON.stringify({ satellite_collection_runtime: { error: classifyError(error) } })); }
     const briefings = await client.query(`SELECT
       (SELECT max(briefing_date) FROM daily_signal_briefing WHERE status='published') AS latest_published_date,
       (SELECT count(*)::int FROM user_daily_briefing_schedule WHERE enabled=true) AS enabled_schedules,
