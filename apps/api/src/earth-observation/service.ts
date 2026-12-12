@@ -1243,7 +1243,12 @@ async function processVisionEnrichment(job: any) {
 export async function claimEarthJob(transaction = withTransaction) {
   const dailyBudget = Math.max(0, Number(process.env.EO_MAX_DAILY_PROCESSING_UNITS ?? 100));
   const monthlyBudget = Math.max(0, Number(process.env.EO_MAX_MONTHLY_PROCESSING_UNITS ?? 3_000));
-  const estimatedUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
+  const baseUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
+  // Use the configured canvas ceiling, not the base 1024×768 estimate: a
+  // 1024-square preview needs six reserved units and cannot fit in four.
+  const estimatedUnits = Math.min(25, Math.max(baseUnits, Math.ceil(baseUnits
+    * integerEnv("EO_RENDER_MAX_WIDTH", 1024, 64, 2048)
+    * integerEnv("EO_RENDER_MAX_HEIGHT", 1024, 64, 2048) / (1024 * 768))));
   return transaction(async (client) => {
     const { rows } = await client.query<any>(
       `WITH budget AS (
