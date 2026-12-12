@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { pool, withTransaction } from "../db";
+import { renderPlanForBudget } from "../earth-observation/image-quality";
 import { claimEarthJob, claimPendingImageryRefresh } from "../earth-observation/service";
 
 after(() => pool.end());
@@ -50,9 +51,12 @@ test("current true-colour coverage wins over the historical backlog without rais
       VALUES($1,'scene_discovery','copernicus',1) RETURNING id`, [randomUUID()])).rows[0].id;
     await client.query(`INSERT INTO earth_provider_usage(provider,usage_date,processing_units)
       VALUES('copernicus',(now() AT TIME ZONE 'UTC')::date,96)`);
+    assert.equal((await claimEarthJob(transaction))?.id,repeatedCountry.job,"remaining quota may fund a smaller current preview");
+    const preview = renderPlanForBudget([10,0,10.1,.1],1024,1024,4,4)!;
+    await client.query("UPDATE earth_provider_usage SET processing_units=processing_units+$1 WHERE provider='copernicus'",[preview.estimatedUnits]);
     assert.equal((await claimEarthJob(transaction))?.id, discovery, "free discovery remains available when the rendering budget is exhausted");
-    assert.equal(await claimEarthJob(transaction), null, "the last four units cannot fit a six-unit preview and must not churn the render queue");
-    assert.deepEqual((await client.query("SELECT status,attempts FROM earth_processing_job WHERE id=$1", [repeatedCountry.job])).rows[0], {status:"queued",attempts:0});
+    assert.equal(await claimEarthJob(transaction), null, "budget-blocked renders stay queued instead of consuming worker cycles");
+    assert.deepEqual((await client.query("SELECT status,attempts FROM earth_processing_job WHERE id=$1", [old.job])).rows[0], {status:"queued",attempts:0});
     await client.query("UPDATE earth_provider_usage SET processing_units=3000 WHERE provider='copernicus'");
     process.env.EO_MAX_DAILY_PROCESSING_UNITS = "10000";
     assert.equal(await claimEarthJob(transaction), null, "the monthly ceiling also blocks rendering");

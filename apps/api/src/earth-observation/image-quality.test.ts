@@ -7,6 +7,7 @@ import {
   earthObservationToApi,
   earthProductPresentation,
   renderDimensionsForAoi,
+  renderPlanForBudget,
   renderWindowForScene,
 } from "./image-quality";
 
@@ -100,4 +101,18 @@ test("observation contracts prefer full previews and explain event/news linkage"
   assert.equal(result.event_context.news.items[0].title, "Terminal access interrupted");
   assert.match(result.event_context.linkage.limitation, /does not by itself prove/);
   assert.equal(earthProductPresentation("burn_index").visual_class, "analytical");
+});
+
+test("a smaller preview uses remaining quota without changing the captured region or spending limit", () => {
+  const bbox: [number,number,number,number] = [10,0,10.1,.1];
+  const full = renderPlanForBudget(bbox,1024,1024,4,100)!;
+  const remainder = renderPlanForBudget(bbox,1024,1024,4,4)!;
+  assert.equal(full.dimensions.width,1024);
+  assert.ok(full.estimatedUnits > remainder.estimatedUnits);
+  assert.equal(remainder.estimatedUnits,4);
+  assert.ok(remainder.dimensions.width >= 768 && remainder.dimensions.height >= 768);
+  assert.equal(remainder.dimensions.ground_width_m,full.dimensions.ground_width_m);
+  assert.equal(remainder.dimensions.ground_height_m,full.dimensions.ground_height_m);
+  assert.equal(renderPlanForBudget(bbox,1024,1024,4,3.9),null);
+  assert.equal(renderPlanForBudget(bbox,1024,1024,4,NaN),null);
 });

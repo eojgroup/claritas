@@ -23,6 +23,7 @@ import {
   earthObservationToApi,
   earthProductPresentation,
   renderDimensionsForAoi,
+  renderPlanForBudget,
   renderWindowForScene,
 } from "./image-quality";
 import { CopernicusProvider } from "./providers/copernicus";
@@ -712,7 +713,7 @@ async function processRender(job: any) {
   // operator raises the general render ceiling during or after rollout.
   const maximumWidth = protectedRefresh ? Math.min(1_024, configuredMaximumWidth) : configuredMaximumWidth;
   const maximumHeight = protectedRefresh ? Math.min(1_024, configuredMaximumHeight) : configuredMaximumHeight;
-  const renderDimensions = renderDimensionsForAoi(renderAoi.bbox, maximumWidth, maximumHeight);
+  let renderDimensions = renderDimensionsForAoi(renderAoi.bbox, maximumWidth, maximumHeight);
   const renderWindow = renderWindowForScene(
     new Date(target.capture_start),
     target.capture_end ? new Date(target.capture_end) : null,
@@ -733,7 +734,10 @@ async function processRender(job: any) {
   const dailyBudget = Math.max(0, Number(process.env.EO_MAX_DAILY_PROCESSING_UNITS ?? 100));
   const monthlyBudget = Math.max(0, Number(process.env.EO_MAX_MONTHLY_PROCESSING_UNITS ?? 3_000));
   const baseEstimatedUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
-  const estimatedUnits = Math.min(25, Math.max(baseEstimatedUnits, Math.ceil(
+  const renderPlan = renderPlanForBudget(renderAoi.bbox, maximumWidth, maximumHeight, baseEstimatedUnits,
+    Math.min(dailyBudget - dailyUsed, monthlyBudget - monthlyUsed));
+  if (renderPlan) renderDimensions = renderPlan.dimensions;
+  const estimatedUnits = renderPlan?.estimatedUnits ?? Math.min(25, Math.max(baseEstimatedUnits, Math.ceil(
     baseEstimatedUnits * (renderDimensions.width * renderDimensions.height) / (1_024 * 768),
   )));
   const dailyAvailable = hasProcessingBudget(dailyUsed, dailyBudget, estimatedUnits);
@@ -1243,12 +1247,8 @@ async function processVisionEnrichment(job: any) {
 export async function claimEarthJob(transaction = withTransaction) {
   const dailyBudget = Math.max(0, Number(process.env.EO_MAX_DAILY_PROCESSING_UNITS ?? 100));
   const monthlyBudget = Math.max(0, Number(process.env.EO_MAX_MONTHLY_PROCESSING_UNITS ?? 3_000));
-  const baseUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
-  // Use the configured canvas ceiling, not the base 1024×768 estimate: a
-  // 1024-square preview needs six reserved units and cannot fit in four.
-  const estimatedUnits = Math.min(25, Math.max(baseUnits, Math.ceil(baseUnits
-    * integerEnv("EO_RENDER_MAX_WIDTH", 1024, 64, 2048)
-    * integerEnv("EO_RENDER_MAX_HEIGHT", 1024, 64, 2048) / (1024 * 768))));
+  // The renderer can fit a smaller preview when only the base allowance remains.
+  const estimatedUnits = integerEnv("EO_ESTIMATED_PROCESSING_UNITS_PER_RENDER", 4, 1, 25);
   return transaction(async (client) => {
     const { rows } = await client.query<any>(
       `WITH budget AS (

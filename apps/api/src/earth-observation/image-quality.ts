@@ -129,6 +129,19 @@ export function renderDimensionsForAoi(bbox: BoundingBox, maxWidth: number, maxH
   };
 }
 
+/** Fit a real preview into remaining quota; never issue a speculative provider request. */
+export function renderPlanForBudget(bbox: BoundingBox, maxWidth: number, maxHeight: number, baseUnits: number, availableUnits: number) {
+  if (!Number.isFinite(availableUnits) || !Number.isFinite(baseUnits) || baseUnits < 1 || availableUnits < baseUnits) return null;
+  let dimensions = renderDimensionsForAoi(bbox, maxWidth, maxHeight);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const estimatedUnits = Math.min(25, Math.max(baseUnits, Math.ceil(baseUnits * dimensions.width * dimensions.height / (1024 * 768))));
+    if (estimatedUnits <= availableUnits) return { dimensions, estimatedUnits };
+    const ratio = Math.sqrt(availableUnits / estimatedUnits) * .99;
+    dimensions = renderDimensionsForAoi(bbox, Math.floor(dimensions.width * ratio), Math.floor(dimensions.height * ratio));
+  }
+  return null;
+}
+
 /** Keeps Process API mosaicking tied to the catalogued acquisition. */
 export function renderWindowForScene(captureStart: Date, captureEnd?: Date | null) {
   if (Number.isNaN(captureStart.getTime())) throw new Error("Scene capture start is invalid.");
